@@ -67,7 +67,9 @@ pendiente. El hook lo inyecta al final del mapa.
   registrar en el `.pbxproj`), que reenvía los enlaces a
   `ApplicationDelegateProxy`, y el `UIApplicationSceneManifest` en el
   Info.plist con el storyboard `Main`. Y el build pasa a **3**, porque el 2 ya
-  se subió. Queda: comprobar en el teléfono que avisos, Apple y la cámara
+  se subió. **Y el entitlement de Sign in with Apple** lo escribe ahora el
+  parche en `App.entitlements`: se marcaba a mano en Xcode, se perdió al
+  regenerar `ios/` y «Continuar con Apple» fallaba con el error 1000. Queda: comprobar en el teléfono que avisos, Apple y la cámara
   siguen funcionando con escenas; y Capacitor 8.5 trae esto de serie, así que
   al subir de Capacitor el parche sobra.
 - **iOS 26 como mínimo, y también en el Mac.** El Xcode actual ya no compila
