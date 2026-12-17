@@ -1,6 +1,7 @@
 // Aplica al proyecto iOS generado por Capacitor lo que no cabe en la web: el
 // mínimo de iOS 26, el uso en el Mac, el arreglo del rebote del scroll, la declaración de que esto es una aplicación de
-// iPhone, el cumplimiento de exportación y el entitlement de los avisos remotos.
+// iPhone, el cumplimiento de exportación, el entitlement de los avisos remotos
+// y el ciclo de vida por escenas que exige el SDK de iOS 27.
 // Es idempotente y se engancha a `npm run sync:ios`.
 //
 // El «rubber-band» del WKWebView es lo que más delata que dentro hay una web.
@@ -89,7 +90,7 @@ if (existsSync(rutaProyecto)) {
 // tiene que subir en cada subida a TestFlight**, aunque la versión no cambie:
 // App Store Connect rechaza un build repetido. Se cambia aquí, antes de archivar.
 const VERSION_DE_LA_APP = '1.3';
-const BUILD_DE_LA_APP = '2';
+const BUILD_DE_LA_APP = '3';
 
 if (existsSync(rutaProyecto)) {
   const antes = readFileSync(rutaProyecto, 'utf8');
@@ -450,5 +451,105 @@ if (existsSync(rutaStoryboard)) {
       '[patch-ios] ⚠ El storyboard no tiene la clase que esperaba.\n' +
       '            Ponla a mano: Main.storyboard → clase de la vista → MainViewController.',
     );
+  }
+}
+
+// 7) El ciclo de vida por escenas.
+//
+// Compilada con el SDK de iOS 27 (Xcode 27), una aplicación de UIKit que no
+// adopta las escenas **no arranca**: se para en `UIApplicationMain` con
+// EXC_BREAKPOINT y la consola pide «migrating to the UIKit scene-based life
+// cycle». La plantilla de Capacitor 7 es solo de AppDelegate, así que hacen
+// falta dos cosas: un `SceneDelegate` y el manifiesto de escenas en el
+// Info.plist, que dice qué clase es y qué storyboard carga (el mismo `Main`
+// de siempre, con `MainViewController`).
+//
+// El `SceneDelegate` va dentro de `AppDelegate.swift` y no en un fichero
+// propio para no tener que registrar otro fuente en el `.pbxproj`. Con
+// escenas, los enlaces que abren la aplicación llegan a la escena y no al
+// AppDelegate, así que se reenvían a `ApplicationDelegateProxy`, que es por
+// donde Capacitor los espera.
+if (existsSync(rutaDelegado)) {
+  const delegado = readFileSync(rutaDelegado, 'utf8');
+
+  if (delegado.includes('UIWindowSceneDelegate')) {
+    console.log('[patch-ios] El SceneDelegate ya estaba.');
+  } else {
+    const escena = `
+
+/// El delegado de la escena. El SDK de iOS 27 no arranca una aplicación sin
+/// él; la ventana y el controlador los crea el storyboard \`Main\`, que nombra
+/// el manifiesto de escenas del Info.plist.
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
+               options connectionOptions: UIScene.ConnectionOptions) {
+        abrir(connectionOptions.urlContexts)
+        if let actividad = connectionOptions.userActivities.first {
+            continuar(actividad)
+        }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        abrir(URLContexts)
+    }
+
+    func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        continuar(userActivity)
+    }
+
+    private func abrir(_ contextos: Set<UIOpenURLContext>) {
+        for contexto in contextos {
+            _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: contexto.url, options: [:])
+        }
+    }
+
+    private func continuar(_ actividad: NSUserActivity) {
+        _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: actividad,
+                                                        restorationHandler: { _ in })
+    }
+}
+`;
+    writeFileSync(rutaDelegado, delegado.trimEnd() + escena);
+    console.log('[patch-ios] SceneDelegate añadido ✅');
+  }
+}
+
+if (existsSync(rutaPlist)) {
+  const plist = readFileSync(rutaPlist, 'utf8');
+
+  if (plist.includes('UIApplicationSceneManifest')) {
+    console.log('[patch-ios] El manifiesto de escenas ya estaba.');
+  } else {
+    const cierre = plist.lastIndexOf('</dict>');
+    if (cierre === -1) {
+      console.warn('[patch-ios] ⚠ Info.plist no tiene la forma esperada; añada el manifiesto de escenas en Xcode.');
+    } else {
+      const manifiesto = [
+        '\t<key>UIApplicationSceneManifest</key>',
+        '\t<dict>',
+        '\t\t<key>UIApplicationSupportsMultipleScenes</key>',
+        '\t\t<false/>',
+        '\t\t<key>UISceneConfigurations</key>',
+        '\t\t<dict>',
+        '\t\t\t<key>UIWindowSceneSessionRoleApplication</key>',
+        '\t\t\t<array>',
+        '\t\t\t\t<dict>',
+        '\t\t\t\t\t<key>UISceneConfigurationName</key>',
+        '\t\t\t\t\t<string>Default Configuration</string>',
+        '\t\t\t\t\t<key>UISceneDelegateClassName</key>',
+        '\t\t\t\t\t<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>',
+        '\t\t\t\t\t<key>UISceneStoryboardFile</key>',
+        '\t\t\t\t\t<string>Main</string>',
+        '\t\t\t\t</dict>',
+        '\t\t\t</array>',
+        '\t\t</dict>',
+        '\t</dict>',
+        '',
+      ].join('\n');
+      writeFileSync(rutaPlist, plist.slice(0, cierre) + manifiesto + plist.slice(cierre));
+      console.log('[patch-ios] Manifiesto de escenas declarado ✅');
+    }
   }
 }
