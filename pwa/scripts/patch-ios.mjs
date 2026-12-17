@@ -334,8 +334,14 @@ const rutaEntitlements = join(APP_IOS, 'App.entitlements');
 // justificarlo —eso es lo de las alertas críticas—: basta con declararlo. Sin
 // él, iOS entrega el aviso igual pero como uno corriente, y el fallo no se ve
 // hasta que alguien tiene el teléfono en concentración a las siete y media.
+//
+// El tercero es el de Sign in with Apple. Sin él, «Continuar con Apple» falla
+// con `AuthorizationError error 1000` y nada más. Se marcaba a mano en Xcode
+// (Signing & Capabilities), y por eso se perdió al borrar `ios/` y volver a
+// generarlo: escrito aquí, sobrevive al siguiente `cap add ios`.
 const ENTITLEMENTS = {
   'aps-environment': '\t<string>development</string>',
+  'com.apple.developer.applesignin': '\t<array>\n\t\t<string>Default</string>\n\t</array>',
   'com.apple.developer.usernotifications.time-sensitive': '\t<true/>',
 };
 
@@ -351,7 +357,7 @@ ${claves}
 </dict>
 </plist>
 `);
-  console.log('[patch-ios] App.entitlements escrito (avisos y urgencia) ✅');
+  console.log('[patch-ios] App.entitlements escrito (Apple, avisos y urgencia) ✅');
 } else {
   // Ya existe —lo habitual si la capacidad se marcó a mano en Xcode—, así que
   // solo se le añade lo que le falte, sin tocar lo que ya diga.
