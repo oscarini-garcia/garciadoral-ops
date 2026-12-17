@@ -59,6 +59,17 @@ pendiente. El hook lo inyecta al final del mapa.
   hoja. Queda: si la base crece
   demasiado con fotos, pasar los bytes a R2 sin tocar la ficha; y la
   demostración guarda las fotos solo en memoria.
+- **El ciclo de vida por escenas (build 3 de la 1.3).** Compilada con el SDK
+  de iOS 27, la app se paraba al arrancar en `UIApplicationMain` con
+  EXC_BREAKPOINT: el SDK ya no arranca una aplicación de UIKit sin escenas, y
+  la plantilla de Capacitor 7 es solo de AppDelegate. `patch-ios.mjs` añade un
+  `SceneDelegate` al final de `AppDelegate.swift` (así no hay otro fuente que
+  registrar en el `.pbxproj`), que reenvía los enlaces a
+  `ApplicationDelegateProxy`, y el `UIApplicationSceneManifest` en el
+  Info.plist con el storyboard `Main`. Y el build pasa a **3**, porque el 2 ya
+  se subió. Queda: comprobar en el teléfono que avisos, Apple y la cámara
+  siguen funcionando con escenas; y Capacitor 8.5 trae esto de serie, así que
+  al subir de Capacitor el parche sobra.
 - **iOS 26 como mínimo, y también en el Mac.** El Xcode actual ya no compila
   con el iOS 14.0 que deja Capacitor 7 en el Podfile y en el proyecto: cada pod
   fallaba con «IPHONEOS_DEPLOYMENT_TARGET is set to 14.0». `patch-ios.mjs`
@@ -70,7 +81,7 @@ pendiente. El hook lo inyecta al final del mapa.
   `SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`: la app de iPhone corre tal
   cual en un Mac con Apple Silicon, sin Mac Catalyst y sin dejar de ser solo de
   iPhone. Y fija la versión de la app en **1.3** (`VERSION_DE_LA_APP`,
-  `MARKETING_VERSION`) y el build en **2** (`BUILD_DE_LA_APP`,
+  `MARKETING_VERSION`) y el build en **3** (`BUILD_DE_LA_APP`,
   `CURRENT_PROJECT_VERSION`), que hay que subir en el script antes de cada
   subida a TestFlight. Queda:
   marcar la disponibilidad en Mac en App Store Connect, y que un
