@@ -334,9 +334,15 @@ const rutaEntitlements = join(APP_IOS, 'App.entitlements');
 // justificarlo —eso es lo de las alertas críticas—: basta con declararlo. Sin
 // él, iOS entrega el aviso igual pero como uno corriente, y el fallo no se ve
 // hasta que alguien tiene el teléfono en concentración a las siete y media.
+//
+// Y el tercero es **Sign in with Apple**, que antes se marcaba a mano en Xcode:
+// al regenerar el proyecto con `cap add ios` se perdía, y entrar fallaba con
+// «error 1000» (`ASAuthorizationError.unknown`), que es lo que dice iOS cuando
+// la app pide entrar con Apple sin tener el permiso.
 const ENTITLEMENTS = {
   'aps-environment': '\t<string>development</string>',
   'com.apple.developer.usernotifications.time-sensitive': '\t<true/>',
+  'com.apple.developer.applesignin': '\t<array>\n\t\t<string>Default</string>\n\t</array>',
 };
 
 if (!existsSync(rutaEntitlements)) {
