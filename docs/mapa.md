@@ -67,7 +67,7 @@ tener que recorrer la aplicación entera cada vez.
   COMENTABLES · esComentable · comentariosVisibles
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 24 más
+  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 25 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -150,7 +150,7 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeComentarios
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 24 más
+  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 25 más
 - **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
   hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosSinIngredientes
   componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato

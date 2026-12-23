@@ -36,6 +36,8 @@ import { toque } from '../native.js';
 import { VERSION_APP } from '../version.js';
 import { lugaresDe, nombreDeLugar } from '../sitios.js';
 import { abrirFormularioEvento, fechaQuePropone } from './semana.js';
+import { TIPO_COMIDA } from '../compra-reglas.js';
+import { hayCompra } from '../compra.js';
 import { festivosApuntados, festivosOficiales, previsionesDe } from '../festivos.js';
 
 /** ¿Es de casa quien mira? Lío y Sitios solo existen para quien lo es. */
@@ -824,13 +826,19 @@ export function quienesVan(evento, ctx) {
 export function abrirMenuDeNuevo(ctx, { fecha = fechaQuePropone() } = {}) {
   const datos = ctx.vista.datos;
   const filas = [
-    { id: 'puntuales', texto: 'Evento', pista: 'una cena, una cita, lo que sea de un día', abrir: () => abrirFormularioEvento(ctx, { fecha }) },
+    { id: 'puntuales', texto: 'Evento', pista: 'una cita, una fiesta, lo que sea de un día', abrir: () => abrirFormularioEvento(ctx, { fecha }) },
+    // No es un plugin: es un evento puntual que lleva menú y compra. Va aparte
+    // porque su tipo, dentro de «Más», no lo encontraba nadie.
+    ...(hayCompra(datos) ? [{
+      id: 'comida', texto: 'Comida o cena con invitados', pista: 'con su menú y su compra', emoji: '🍽️',
+      abrir: () => abrirFormularioEvento(ctx, { fecha, tipo: TIPO_COMIDA }),
+    }] : []),
     { id: 'extraescolares', texto: 'Recurrente', pista: 'lo que se repite cada semana, con sus días y su hora', abrir: () => abrirFormularioActividad(ctx, { fecha }) },
     { id: 'finde', texto: 'Fin de semana', pista: 'una escapada, con su sitio y quién va', abrir: () => abrirFormularioEscapada(ctx, { fecha }) },
   ];
   abrirHoja('Nuevo', (cuerpo) => {
     for (const fila of filas) {
-      const ajustes = ajustesDe(datos, fila.id);
+      const ajustes = fila.emoji ? { emoji: fila.emoji, nombre: fila.texto } : ajustesDe(datos, fila.id);
       cuerpo.append(el('button', { class: 'eleccion', type: 'button', onclick: fila.abrir }, [
         el('span', { class: 'eleccion-emoji', 'aria-hidden': 'true', texto: emojiVisible(ajustes.emoji) }),
         el('span', { class: 'eleccion-texto' }, [

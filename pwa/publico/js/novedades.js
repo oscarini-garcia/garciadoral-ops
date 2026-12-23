@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.0.0',
+    fecha: '2026-12-23',
+    titulo: 'Añadir una comida con invitados, a la vista',
+    lineas: [
+      'El «+» de la agenda ofrece «Comida o cena con invitados», y la cesta también, en «Con invitados».',
+      'Al crearla se abre su hoja, con el menú listo para rellenar.',
+      '«Con invitados» enseña todas las comidas que vienen, también las que aún no tienen compra.',
+    ],
+  },
+  {
     version: '1.102.0',
     fecha: '2026-12-23',
     titulo: 'La compra y las comidas con invitados',

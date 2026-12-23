@@ -22,14 +22,16 @@ import { formatearFechaLarga, hoy, iso, parsearMomento } from '../semana.js';
 import { leerVistaDeCompra, recordarVistaDeCompra } from '../almacen.js';
 import { nuevoId } from '../modelo.js';
 import {
-  PARTES, SECCIONES, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES,
-  articulosDe, comensalesDe, comidasConCompra, esComida, estaComprado, menuDe, numeroDe, partirArticulo,
+  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES,
+  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, menuDe, numeroDe, partirArticulo,
   pendientes, platosDe, porPlato, porSeccion, textoDeCantidad, textoParaCompartir,
 } from '../compra-reglas.js';
 import {
   alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, faltaDelPlato, hayCompra,
   ordenDelUltimo, platosSinIngredientes,
 } from '../compra.js';
+
+import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const diaDe = (evento) => formatearFechaLarga(parsearMomento(evento.inicio));
@@ -110,13 +112,15 @@ function pintarGeneral(nodo, ctx) {
 
 function pintarConInvitados(nodo, ctx) {
   const lista = el('div', { class: 'compra-lista' });
+  const vista = segmentadoDeVista(() => pintar());
   const pintar = () => {
     const datos = ctx.vista.datos;
-    const comidas = comidasConCompra(datos, iso(hoy()));
+    const comidas = comidasDeLaCesta(datos, iso(hoy()));
+    vista.hidden = !comidas.some((e) => articulosDe(datos, e.id).length);
     vaciar(lista);
     if (!comidas.length) {
       lista.append(el('p', {
-        class: 'vacio', texto: 'Aquí sale la compra de las comidas y cenas con invitados que están por venir.',
+        class: 'vacio', texto: 'No hay ninguna comida con invitados por venir. Añade una y prepara aquí su compra.',
       }));
       return;
     }
@@ -125,20 +129,29 @@ function pintarConInvitados(nodo, ctx) {
       lista.append(el('div', { class: 'compra-comida' }, [
         el('button', {
           class: 'compra-comida-nombre', type: 'button',
-          onclick: () => { toque(); abrirCompraDeComida(ctx, evento.id, { alVolver: () => abrirCesta(ctx, 'invitados') }); },
+          onclick: () => { toque(); abrirDe(evento, articulos); },
         }, [
           el('span', { class: 'cena-plato', texto: evento.titulo }),
-          el('span', { class: 'cena-ninas', texto: `${diaDe(evento)} · ${resumenDe(articulos)}` }),
+          el('span', { class: 'cena-ninas', texto: `${diaDe(evento)} · ${articulos.length ? resumenDe(articulos) : 'sin compra todavía'}` }),
         ]),
         pendientes(articulos).length ? botonIcono('compartir', {
           etiqueta: `Compartir la compra de ${evento.titulo}`, tono: 'discreto',
           onclick: () => compartirCompra(evento.titulo, articulosDe(ctx.vista.datos, evento.id)),
         }) : null,
       ]));
-      pintarGrupos(lista, ctx, gruposDe(datos, evento.id), () => abrirCesta(ctx, 'invitados'));
+      if (articulos.length) pintarGrupos(lista, ctx, gruposDe(datos, evento.id), () => abrirCesta(ctx, 'invitados'));
     }
   };
-  nodo.append(segmentadoDeVista(pintar), lista);
+  // Sin compra todavía se va a la hoja del evento, que es donde está el menú.
+  const abrirDe = (evento, articulos) => (articulos.length
+    ? abrirCompraDeComida(ctx, evento.id, { alVolver: () => abrirCesta(ctx, 'invitados') })
+    : abrirDetalleEvento(evento.id, ctx));
+  nodo.append(el('div', { class: 'compra-verbos' }, [
+    el('button', {
+      class: 'boton-mini', type: 'button',
+      onclick: () => { toque(); abrirFormularioEvento(ctx, { tipo: TIPO_COMIDA }); },
+    }, ['+ Comida o cena']),
+  ]), vista, lista);
   alCambiarLosDatos(lista, pintar);
 }
 
