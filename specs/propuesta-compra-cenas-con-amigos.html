@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>La compra de una cena con amigos</title>
+<meta name="claude:search" content="Ronda de opciones para llevar la lista de la compra de Xmas OPS a García Doral OPS, para cenas con amigos: dónde vive, de qué sale y qué más añadir. Se elige tocando tarjetas y se copia la decisión.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  h2.qtitle{line-height:1.3} .obody{display:block}
+  .ph{display:block;max-width:400px;font-size:13.5px;line-height:1.35}
+  .ph i{font-style:normal;color:var(--sub);text-align:right}
+  .h,.r{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .h{padding-bottom:6px;font-size:16px}.h em{font-style:normal;font-size:13px;color:var(--ac);border:1px solid var(--ac);border-radius:99px;padding:1px 8px;margin-right:6px}
+  .r{padding:7px 0;border-top:1px solid var(--line)}.r.ac,.r.ac i{color:var(--ac);font-weight:600}
+  .g{display:block;color:var(--sub);font-size:12.5px;padding:7px 0 4px}
+  .t>span{display:flex;align-items:center;gap:8px}.t u{width:15px;height:15px;border:1.5px solid var(--line-hard);border-radius:50%;flex:none}
+  .s{display:flex;background:var(--line);border-radius:8px;padding:2px;margin-bottom:6px}.s span{flex:1;text-align:center;padding:3px;border-radius:6px;color:var(--sub)}.s .on{background:var(--card);color:var(--ink)}
+  .tabs{display:flex;justify-content:space-between;gap:4px;border-top:1px solid var(--line-hard);margin-top:6px;padding-top:7px;font-size:11.5px;color:var(--sub)}.tabs .on{color:var(--ac);font-weight:600}
+  .rec{font-size:10px}.copy{min-height:44px}details.note summary{padding:10px 0}details.note textarea{font-size:16px}
+  #plain{white-space:pre-wrap;user-select:all;max-width:680px;margin:0 auto 10px;font-size:13px}
+  @media(max-width:480px){.optrow{flex-wrap:wrap}.oname{flex:1}.count{white-space:normal}}
+</style></head><body>
+<div class="wrap"><h1>La compra de una cena con amigos</h1>
+<p class="stand">Llevar a García Doral OPS la compra de Xmas OPS, <em>como lista para cuando se organiza una cena con amigos, y no para el día a día</em>. Los nombres y las cantidades de los dibujos son de ejemplo.</p>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · Dónde vive</p><h2 class="qtitle">¿Desde dónde se abre la compra de una cena con amigos?</h2><p class="qwhy">La cena ya se apunta en la agenda como evento. Queda por decidir dónde están su menú y su compra, y cuántos toques hay hasta la lista en el supermercado. La pantalla de la lista es la misma en todas.</p><div class="opts"><button class="opt" data-t="A1" aria-pressed="false"><span class="optrow"><span class="tok">A1</span><span class="oname">En el evento, con una cesta en la cabecera</span><span class=rec>RECOMENDADA</span></span><span class="mock ph"><span class="h"><b>Agenda</b><i><em>🛒 12</em> ⚙︎</i></span><span class="g">Hoja del evento</span><span class="r "><span>🍽️ Cena con amigos</span><i>sáb 16 · 21:00</i></span><span class="r ac"><span>Menú y compra</span><i>12 por comprar ›</i></span><span class="tabs"><span class=on>Agenda</span><span>Regalos</span><span>Gente</span><span>Sitios</span><span>Cenas</span></span></span><span class="obody">El menú y la compra son una parte del evento. Mientras haya algo por comprar aparece una cesta arriba, junto a Ajustes, y desaparece al terminar, como hace ya el sobre. <b>Un toque desde cualquier pantalla y ninguna pestaña nueva.</b> Coste: otro icono en la cabecera algunos días.</span></button>
+<button class="opt" data-t="A2" aria-pressed="false"><span class="optrow"><span class="tok">A2</span><span class="oname">Solo en el evento</span></span><span class="mock ph"><span class="h"><b>Agenda</b><i>⚙︎</i></span><span class="g">Hoja del evento</span><span class="r "><span>🍽️ Cena con amigos</span><i>sáb 16 · 21:00</i></span><span class="r ac"><span>Menú y compra</span><i>12 por comprar ›</i></span><span class="tabs"><span class=on>Agenda</span><span>Regalos</span><span>Gente</span><span>Sitios</span><span>Cenas</span></span></span><span class="obody">Lo mismo, sin cesta. Es lo más sobrio y lo más corto de construir. Coste: <b>en el supermercado hay que ir al día de la cena, abrir el evento y entrar en la compra</b>, y casi nunca se compra el mismo día.</span></button>
+<button class="opt" data-t="A3" aria-pressed="false"><span class="optrow"><span class="tok">A3</span><span class="oname">Dentro de Cenas, como «Especiales»</span></span><span class="mock ph"><span class="h"><b>Cenas</b><i>⚙︎</i></span><span class="s"><span class=on>Especiales</span><span>Semana</span></span><span class="r ac"><span>Cena con amigos · sáb 16</span><i>12 por comprar ›</i></span><span class="r "><span>Comida de cumpleaños · dom 31</span><i>sin menú ›</i></span><span class="tabs"><span>Agenda</span><span>Regalos</span><span>Gente</span><span>Sitios</span><span class=on>Cenas</span></span></span><span class="obody">Todo lo de comer en un sitio, con el recetario al lado. Coste: Cenas gana dos modos, y <b>cada cena especial tendría que aparecer también en la agenda</b>, así que hay que mantener las dos partes unidas.</span></button>
+<button class="opt" data-t="A4" aria-pressed="false"><span class="optrow"><span class="tok">A4</span><span class="oname">Una pestaña propia, «Planes»</span></span><span class="mock ph"><span class="h"><b>Planes</b><i>⚙︎</i></span><span class="r ac"><span>Cena con amigos · sáb 16</span><i>12 por comprar ›</i></span><span class="r "><span>Comida de cumpleaños · dom 31</span><i>sin menú ›</i></span><span class="r "><span>Barbacoa de junio</span><i>terminada ›</i></span><span class="tabs"><span>Agenda</span><span>Regalos</span><span>Gente</span><span>Sitios</span><span>Cenas</span><span class=on>Planes</span></span></span><span class="obody">Lo más visible. Coste: <b>una pestaña más en una barra que ya va justa</b>, para algo que se usa unas pocas veces al año. No la recomiendo, salvo que quieras retirar otra.</span></button>
+<button class="opt" data-t="A5" aria-pressed="false"><span class="optrow"><span class="tok">A5</span><span class="oname">Como un sitio, junto a «Llevar»</span></span><span class="mock ph"><span class="h"><b>Sitios › Cena con amigos</b><i>⚙︎</i></span><span class="g">Comprar · 12</span><span class="r t"><span><u></u>Solomillo</span><i>1,2 kg</i></span><span class="r t"><span><u></u>Patatas</span><i>2 kg</i></span><span class="g">Llevar · 2</span><span class="tabs"><span>Agenda</span><span>Regalos</span><span>Gente</span><span class=on>Sitios</span><span>Cenas</span></span></span><span class="obody">Aprovecha una lista que ya existe, con su casilla. Coste: <b>una cena no es un lugar</b>, los sitios se acumularían y no hay fecha ni menú de los que sacar cantidades.</span></button>
+<button class="opt none" data-t="A0" aria-pressed="false"><span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Escribe en la nota qué echas en falta.</span></button></div><details class="note"><summary>Añadir una nota sobre A</summary><textarea id="nA" data-n="A" aria-label="Nota sobre A" placeholder="Va con su letra en lo que se copia."></textarea></details></section><section class="q" data-q="B"><p class="qhead">Pregunta B · De qué sale la lista</p><h2 class="qtitle">¿Qué se escribe para tener la compra?</h2><p class="qwhy">En Xmas OPS sale del menú y de las raciones. Aquí las recetas aún no tienen cantidades separadas ni raciones, de modo que esta respuesta decide buena parte del trabajo.</p><div class="opts"><button class="opt" data-t="B1" aria-pressed="false"><span class="optrow"><span class="tok">B1</span><span class="oname">Menú y número de comensales</span><span class=rec>RECOMENDADA</span></span><span class="mock ph"><span class="r "><span>Comensales</span><i>8</i></span><span class="g">Menú</span><span class="r "><span>Ensalada de burrata</span><i>entrante</i></span><span class="r "><span>Solomillo con patatas</span><i>principal</i></span><span class="r ac"><span>Repasar los ingredientes</span><i>14 ›</i></span></span><span class="obody">Se escriben los platos y cuántos sois. La IA propone los ingredientes con cantidad y sección, ajustados a ese número, y <b>tú los repasas antes de añadirlos</b>. Coste: hay que dar estructura a los ingredientes de las recetas, que es la parte más laboriosa.</span></button>
+<button class="opt" data-t="B2" aria-pressed="false"><span class="optrow"><span class="tok">B2</span><span class="oname">Menú y lista de invitados</span></span><span class="mock ph"><span class="r "><span>Vienen</span><i>5 adultos · 3 niños</i></span><span class="g">Menú</span><span class="r "><span>Ensalada de burrata</span><i>entrante</i></span><span class="r "><span>Solomillo con patatas</span><i>principal</i></span><span class="r ac"><span>Repasar los ingredientes</span><i>14 ›</i></span></span><span class="obody">Como en Xmas OPS: se marca quién viene de Gente y los niños cuentan media ración. Más preciso y queda recuerdo de quién vino. Coste: <b>obliga a dar de alta a los amigos</b> para una cena de una noche.</span></button>
+<button class="opt" data-t="B3" aria-pressed="false"><span class="optrow"><span class="tok">B3</span><span class="oname">Solo la lista, escrita a mano</span></span><span class="mock ph"><span class="g">Carne</span><span class="r t"><span><u></u>Solomillo</span><i>1,2 kg</i></span><span class="g">Fruta y verdura</span><span class="r t"><span><u></u>Patatas</span><i>2 kg</i></span><span class="r t"><span><u></u>Tomates</span><i>6</i></span><span class="r ac"><span>＋ Añadir</span><i></i></span></span><span class="obody">Sin menú: artículos, cantidades y secciones. Se puede tener pronto y sirve para cualquier evento. Coste: <b>desaparecen la vista por plato y el cálculo de cantidades</b>. Puede ser la primera entrega de B1.</span></button>
+<button class="opt none" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Escribe en la nota qué echas en falta.</span></button></div><details class="note"><summary>Añadir una nota sobre B</summary><textarea id="nB" data-n="B" aria-label="Nota sobre B" placeholder="Va con su letra en lo que se copia."></textarea></details></section><section class="q" data-q="C" data-multi=true><p class="qhead">Pregunta C · Qué más merece la pena</p><h2 class="qtitle">¿Qué añadimos para una cena con amigos?</h2><p class="qwhy">Puedes elegir varias. Ninguna es necesaria para empezar.</p><div class="opts"><button class="opt" data-t="C1" aria-pressed="false"><span class="optrow"><span class="tok">C1</span><span class="oname">Platos que trae otro</span><span class=rec>RECOMENDADA</span></span><span class="mock ph"><span class="g">Menú</span><span class="r "><span>Solomillo con patatas</span><i>en casa</i></span><span class="r ac"><span>Tarta de queso</span><i>la trae Marta</i></span></span><span class="obody">Un plato puede llevar «lo trae…». Sigue en el menú y <b>no suma nada a la compra</b>. Cuesta poco: un texto en cada plato.</span></button>
+<button class="opt" data-t="C2" aria-pressed="false"><span class="optrow"><span class="tok">C2</span><span class="oname">Quién compra cada cosa</span></span><span class="mock ph"><span class="g">Por comprar</span><span class="r t"><span><u></u>Solomillo</span><i>1,2 kg · Óscar</i></span><span class="r t"><span><u></u>Vino</span><i>4 botellas · Ana</i></span></span><span class="obody">Para repartirse la compra, con un filtro «lo mío». Coste: <b>una decisión más por artículo</b>, que con una sola compra sobra.</span></button>
+<button class="opt" data-t="C3" aria-pressed="false"><span class="optrow"><span class="tok">C3</span><span class="oname">Repetir una cena anterior</span></span><span class="mock ph"><span class="r "><span>Cena de octubre</span><i>4 platos · 6 personas</i></span><span class="r ac"><span>Copiar el menú</span><i>para 8 ›</i></span></span><span class="obody">Copia el menú de otra cena y ajusta las cantidades a los que sois. Coste: <b>no aporta nada hasta la segunda cena</b>, así que puede esperar.</span></button>
+<button class="opt" data-t="C4" aria-pressed="false"><span class="optrow"><span class="tok">C4</span><span class="oname">Compartir la lista</span></span><span class="mock ph"><span class="r ac"><span>Enviar la lista</span><i>WhatsApp ›</i></span><span class="g">Texto</span><span class="r "><span>Solomillo 1,2 kg · Patatas 2 kg · Tomates 6</span><i></i></span></span><span class="obody">Envía lo que falta como texto, para quien no tiene la aplicación. Coste: <b>es una copia</b>; lo que esa persona compre lo marcas tú.</span></button>
+<button class="opt none" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Se empieza sin añadidos.</span></button></div><details class="note"><summary>Añadir una nota sobre C</summary><textarea id="nC" data-n="C" aria-label="Nota sobre C" placeholder="Va con su letra en lo que se copia."></textarea></details></section>
+<div class="foot"><p><b>Decidido: A1 · B1 · C1+C4</b>, el 23 de diciembre de 2026, con una enmienda: la cesta está siempre en la cabecera, y no solo cuando hay una cena por comprar, porque la lista lleva también un grupo «General» para la compra que no es de ninguna cena.</p><p><b>También decidido:</b> los ingredientes se repasan antes de entrar en la lista.</p><p><b>Se reabre por la enmienda:</b> cuándo sale de la lista lo ya comprado, porque «General» no termina con ningún evento.</p><p><b>Igual en todas:</b> las vistas «Por plato» (si hay menú) y «Por sección», la casilla redonda, lo comprado al final, y marcar sin cobertura. Lo ve solo quien vive en casa. Xmas OPS no se toca.</p></div></div>
+<div class="bar"><pre id="plain" hidden></pre><div class="barin"><span class="count" id="count" role="status"></span><button class="copy" id="copy">Copiar</button></div></div>
+<script>
+  const KEY = "options.compra-para-cenas-con-amigos";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — faltan: " + missing.join(", ") : "")
+      : "Toca una opción, o «Ninguna de estas».";
+    copy.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    copy.textContent = ok ? "Copiado" : "Cópialo a mano";
+    if (!ok) { const p = document.getElementById("plain"); p.hidden = false; p.textContent = text; }
+    setTimeout(() => { copy.textContent = "Copiar"; }, 2000);
+  });
+
+  paint();
+</script></body></html>

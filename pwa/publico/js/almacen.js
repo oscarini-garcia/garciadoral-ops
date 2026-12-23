@@ -169,6 +169,21 @@ function olvidarUltimos() {
   }
 }
 
+// ------------------------------------------- La compra, por plato o sección --
+
+const CLAVE_VISTA_COMPRA = 'agenda.compra.vista';
+
+/** Cómo se miró la última vez la compra de una comida. De este aparato. */
+export const leerVistaDeCompra = () => (localStorage.getItem(CLAVE_VISTA_COMPRA) === 'seccion' ? 'seccion' : 'plato');
+
+export function recordarVistaDeCompra(vista) {
+  try {
+    localStorage.setItem(CLAVE_VISTA_COMPRA, vista);
+  } catch {
+    /* sin sitio en el almacén local, la preferencia no se guarda */
+  }
+}
+
 // -------------------------------------------- Secciones plegadas, por sitio --
 
 const CLAVE_PLEGADAS = 'agenda.sitios.plegadas';

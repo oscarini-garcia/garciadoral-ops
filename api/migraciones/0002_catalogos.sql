@@ -13,7 +13,8 @@ INSERT OR REPLACE INTO tipo_evento (id, nombre, emoji, lleva_regalos, orden) VAL
   ('cita_medica',   'Cita médica',   '🩺', 0,  9),
   ('otro',          'Otro',          '📌', 0, 10),
   ('recurrente',    'Recurrente',    '🔁', 0, 11),
-  ('festivo',       'Festivo',       '📅', 0, 12);
+  ('festivo',       'Festivo',       '📅', 0, 12),
+  ('comida',        'Comida o cena', '🍽️', 0, 13);
 
 INSERT OR REPLACE INTO categoria (id, nombre, regla, orden) VALUES
   ('general',       'General',             'publica',  1),

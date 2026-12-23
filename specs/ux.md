@@ -895,6 +895,16 @@ La sexta pestaña, decidida en `propuesta-cenas.html` (A4 · B1 · C1 · D1 · E
 
 ---
 
+### 12.6 La cesta y las comidas con invitados
+
+La especificación entera está en `compra-y-comidas-con-invitados.md`; aquí, dónde está cada cosa.
+
+**La cesta va en la cabecera**, entre el sobre y Ajustes, que conserva la esquina. Está siempre para quien vive en casa, también vacía, y no existe para los demás. Su número es lo que falta en General y en las comidas de hoy a siete días.
+
+**Abre una hoja con dos listas.** General, por secciones, con la fila de escribir arriba. Y «Con invitados», las comidas por venir que tengan compra, por plato o por sección. La casilla es redonda y marca; el nombre abre el artículo. La hoja se repinta sola cuando cambia algo, sin quitar el foco a quien está escribiendo.
+
+**La comida lleva su bloque en la hoja del evento**: comensales con «−» y «+», el menú por partes, «Repasar los ingredientes» y «Compra · N por comprar». El repaso enseña los ingredientes con casilla y cantidad escribible antes de añadirlos.
+
 ## 13. Fuentes
 
 - Apple, *Human Interface Guidelines*: barras de pestañas, navegación y presentación modal.

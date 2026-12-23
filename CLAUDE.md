@@ -27,6 +27,28 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **La compra y las comidas con invitados (1.102.0).** Traída de Xmas OPS y
+  especificada en `specs/compra-y-comidas-con-invitados.md`. **La cesta** está
+  en la cabecera, entre el sobre y Ajustes, solo para quien vive en casa
+  (`abrirCesta` en `pwa/publico/js/vistas/compra.js`): General y «Con invitados».
+  **Una comida con invitados es un evento de tipo `comida`**, con los comensales
+  en `extra` y su menú en la tabla `plato`; la compra, General o de una comida,
+  en `compra` (migración `0034`, `.unavez`). **Las reglas son un solo módulo en
+  dos copias idénticas**, `pwa/publico/js/compra-reglas.js` y
+  `api/src/compra-reglas.js`: se edita la primera y se copia, y
+  `pwa/test/compra.test.js` falla si se separan. **El repaso** propone los
+  ingredientes (`POST /api/comida/ingredientes`, que no guarda ni envía la dieta
+  de casa) y solo toca lo que él mismo propuso: lo escrito o corregido a mano
+  (`origen: 'mano'`) y lo comprado se quedan. **Los platos repasados entran en el
+  recetario con `para_invitados`** y no salen en las propuestas de diario;
+  `ingredientes_datos` se vacía al cambiar el texto de los ingredientes. **Ocho
+  herramientas de Claude** (`api/src/asistente-compra.js`, `SERVIDOR.version`
+  1.3.0), que nombran los artículos por referencia o por su nombre y, si es
+  ambiguo, no marcan nada. Una hoja abierta no la repinta `refrescar()`:
+  `alCambiarLosDatos` se suscribe y repinta solo la lista. Queda: **si en Capas ›
+  Puntuales hay una selección de tipos hecha a mano, hay que marcar «Comida o
+  cena» allí**; una comida que se repite solo tiene una compra, la de su primer
+  día; y lo que quedó fuera a propósito está en el §12.
 - **Adjuntos en ideas y regalos (1.101.0).** Fotos —hechas con la cámara o
   elegidas del carrete— y PDF, en la hoja de una idea y de un regalo
   (`bloqueDeAdjuntos` en `pwa/publico/js/adjuntos.js`, antes de los

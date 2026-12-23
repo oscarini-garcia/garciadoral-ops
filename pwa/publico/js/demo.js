@@ -80,7 +80,8 @@ export function componerDemo(registro, observadorId) {
   const observador = registro.personas.find((p) => p.id === observadorId);
   if (!observador) throw new Error(`observador desconocido: ${observadorId}`);
 
-  const eventos = registro.eventos.filter((e) => visible(registro, e, 'evento', observador));
+  const comida = comidaDeDemostracion();
+  const eventos = [...registro.eventos, comida.evento].filter((e) => visible(registro, e, 'evento', observador));
   const ideas = registro.ideas.filter((i) => visible(registro, i, 'idea', observador));
   const regalos = registro.regalos.filter((r) => visible(registro, r, 'regalo', observador));
 
@@ -132,6 +133,55 @@ export function componerDemo(registro, observadorId) {
     recetas: deLaCasa ? registro.recetas || [] : undefined,
     cenas: deLaCasa ? [...(registro.cenas || []), ...cenasDeLaSemana(registro.recetas || [])] : undefined,
     cenas_casa: deLaCasa ? registro.cenas_casa || {} : undefined,
+    platos: deLaCasa ? comida.platos : undefined,
+    compras: deLaCasa ? comida.compras : undefined,
+  };
+}
+
+/**
+ * Una cena con invitados dentro de tres días, con su menú a medio repasar, y
+ * cuatro cosas en General: lo que enseña la cesta. Se compone sobre el día de
+ * hoy por lo mismo que las cenas de abajo.
+ */
+function comidaDeDemostracion() {
+  const dia = new Date();
+  dia.setDate(dia.getDate() + 3);
+  const dos = (n) => String(n).padStart(2, '0');
+  const inicio = `${dia.getFullYear()}-${dos(dia.getMonth() + 1)}-${dos(dia.getDate())}T21:00:00`;
+  const plato = (id, nombre, parte, campos = {}) => ({ id, evento_id: 'ev-invitados', nombre, parte, orden: 0, activo: true, ...campos });
+  const articulo = (id, nombre, seccion, campos = {}) => ({
+    id, evento_id: null, nombre, seccion, cantidad: null, unidad: null, nota: null, platos: [], origen: 'mano',
+    comprado_en: null, activo: true, ...campos,
+  });
+  const de = (platos, cantidad, unidad) => ({ evento_id: 'ev-invitados', platos, cantidad, unidad, origen: 'propuesta' });
+  return {
+    evento: {
+      id: 'ev-invitados', titulo: 'Cena con los del tercero', tipo_id: 'comida', inicio, jornada_completa: false,
+      origen: 'manual', repeticion: 'ninguna', activo: true, participantes: [], extra: { comensales: 8 },
+    },
+    platos: [
+      plato('pl-jamon', 'Jamón y queso', 'aperitivo'),
+      plato('pl-ensalada', 'Ensalada de tomate', 'entrante'),
+      plato('pl-cordero', 'Cordero al horno', 'principal', {
+        raciones: 8,
+        ingredientes_datos: [
+          { nombre: 'Pierna de cordero', cantidad: 3, unidad: 'kg', seccion: 'carne' },
+          { nombre: 'Patatas', cantidad: 2, unidad: 'kg', seccion: 'frutas' },
+          { nombre: 'Romero', cantidad: 1, unidad: 'manojo', seccion: 'frutas' },
+        ],
+      }),
+      plato('pl-tarta', 'Tarta de queso', 'postre', { lo_trae: 'Laura' }),
+    ],
+    compras: [
+      articulo('co-cordero', 'Pierna de cordero', 'carne', de(['pl-cordero'], 3, 'kg')),
+      articulo('co-patatas', 'Patatas', 'frutas', de(['pl-cordero'], 2, 'kg')),
+      articulo('co-tomates', 'Tomates', 'frutas', { ...de(['pl-ensalada'], 6, 'ud'), nota: 'de los feos', origen: 'mano' }),
+      articulo('co-vino', 'Vino tinto', 'bebidas', { ...de([], 3, 'botella'), comprado_en: inicio, origen: 'mano' }),
+      articulo('co-leche', 'Leche', 'lacteos', { cantidad: 6, unidad: 'ud' }),
+      articulo('co-papel', 'Papel de cocina', 'otros'),
+      articulo('co-huevos', 'Huevos', 'lacteos', { cantidad: 12, unidad: 'ud' }),
+      articulo('co-pan', 'Pan de molde', 'panaderia', { comprado_en: inicio }),
+    ],
   };
 }
 

@@ -106,6 +106,14 @@ comprueba que conecta.
 | `marcar_hecho` | Marca, o desmarca, lo de Llevar de un sitio y las mejoras. |
 | `marcar_paseo_de_lio` | Que quien habla ha sacado a Lío en un turno, o que en su turno no salió. |
 | `comentar` | Un comentario en un evento, una idea, un regalo o un apunte, firmado por quien habla. |
+| `ver_compra` | La compra: General, la de una comida con invitados o todas; por sección o por plato, con lo ya comprado si se pide. |
+| `apuntar_compra` | Añade uno o varios artículos a la vez, a General o a una comida, con cantidad, unidad, sección, nota y platos. |
+| `editar_compra` | Corrige un artículo o lo pasa a otra lista. |
+| `marcar_compra` | Marca como comprados uno o varios artículos por su nombre, o los desmarca. |
+| `quitar_comprado` | Quita de General lo ya comprado, después de preguntarlo. |
+| `ver_menu` | El menú de una comida: comensales, platos, quién trae cada uno, ingredientes y lo que falta. |
+| `apuntar_plato` | Añade un plato al menú de una comida, y quién lo trae si no se hace en casa. |
+| `editar_plato` | Cambia un plato: nombre, parte, puesto, receta o quién lo trae. |
 
 Lo apuntado desde Claude es igual que lo apuntado a mano y llega a los teléfonos
 en la siguiente sincronización. Pedir dos veces lo mismo no lo duplica. Cada
@@ -117,6 +125,14 @@ corchetes al final de cada línea de las consultas —`[evento:…]`, `[idea:…
 la busca en lo que ve la cuenta del enlace: lo que esa cuenta no ve no se puede
 tocar, aunque se sepa cómo se llama. Después de cambiar algo, la respuesta enseña
 cómo ha quedado.
+
+**La compra se lleva hablando.** «Apunta leche y dos kilos de patatas» va a General;
+«ya he comprado el pan» lo marca sin consultar antes. Si un nombre encaja con dos
+líneas no se marca ninguna, y Claude pregunta cuál. Lo que ya está pendiente no se
+repite, y si algo de lo dictado no vale, lo demás se guarda y se dice qué ha
+faltado. También puede preparar la compra de una comida: mira su menú, propone los
+ingredientes para sus comensales y los añade cuando se le dice que sí. Todo esto
+es solo para quien vive en casa.
 
 **Borrar es lo mismo que en la aplicación**: lo borrado deja de verse, pero la
 fila no desaparece de la base. Claude pregunta antes de borrar, y hay dos casos

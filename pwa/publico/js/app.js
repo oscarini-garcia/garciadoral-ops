@@ -61,6 +61,9 @@ import { abrirBandeja as abrirBandejaDeSolicitudes } from './bandeja.js';
 import {
   abrirApunte, hayFabEnSitios, nuevoDesdeSitios, pintarSitios, reiniciarSitios, tituloDeSitios,
 } from './vistas/sitios.js';
+import { abrirCesta } from './vistas/compra.js';
+import { hayCompra } from './compra.js';
+import { numeroDeLaCesta } from './compra-reglas.js';
 import { pintarCenas, reiniciarCenas } from './vistas/cenas.js';
 import { hayCenas } from './cenas.js';
 import { hayAvisos, marcarVisto, novedades, porContestar } from './avisos.js';
@@ -279,6 +282,7 @@ function prepararInterfaz() {
   };
 
   document.getElementById('botonAvisos').onclick = abrirAvisos;
+  document.getElementById('botonCesta').onclick = () => { toque(); abrirCesta(ctx); };
   document.getElementById('botonAjustes').onclick = abrirAjustes;
 
   // Los avisos remotos, en la demostración, no: allí no hay servidor al que dar
@@ -498,6 +502,16 @@ function pintarCabecera() {
   const demostracion = estado().estado === 'demostracion';
   document.getElementById('pastillaDemo').hidden = !demostracion;
   document.getElementById('botonAvisos').hidden = !ctx.vista || !hayAvisos(ctx);
+
+  // La cesta está siempre, también vacía, para quien vive en casa; el número,
+  // solo si falta algo (`specs/compra-y-comidas-con-invitados.md` §3).
+  const cesta = document.getElementById('botonCesta');
+  cesta.hidden = !ctx.vista || !hayCompra(ctx.vista.datos);
+  const faltan = cesta.hidden ? 0 : numeroDeLaCesta(ctx.vista.datos, iso(hoy()));
+  const numero = document.getElementById('numeroCesta');
+  numero.textContent = faltan > 99 ? '99+' : String(faltan);
+  numero.hidden = !faltan;
+  cesta.setAttribute('aria-label', faltan ? `La compra, ${faltan} por comprar` : 'La compra');
 }
 
 // ------------------------------------------------------ El sobre de avisos --

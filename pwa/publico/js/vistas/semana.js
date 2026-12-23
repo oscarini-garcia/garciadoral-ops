@@ -34,6 +34,8 @@ import { abrirCumple, abrirDetalleRegalo, abrirSelectorDeRegalo, ocasionDeEvento
 import { bloqueDeComentarios } from '../comentarios.js';
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import { compartir, toque } from '../native.js';
+import { alVolverAlEvento, bloqueDeComida, llevaBloqueDeComida } from './compra.js';
+import { TIPO_COMIDA, comensalesDe } from '../compra-reglas.js';
 import { cuerpoDelDia, tituloDelDia } from './hoy.js';
 import {
   TURNOS, cogerTurno, desmarcar, genteDeCasa, hayLio, inicialesDe, inicioDeVentana,
@@ -1417,6 +1419,10 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
     if (plugin === 'finde') cuerpo.append(bloqueDeEscapada(evento, ctx));
     if (plugin === 'viajes' && evento.origen === 'importado') cuerpo.append(bloqueDeVuelta(evento, ctx));
 
+    // Una comida con invitados: comensales, menú y compra
+    // (`specs/compra-y-comidas-con-invitados.md` §4).
+    if (llevaBloqueDeComida(ctx.vista.datos, evento)) cuerpo.append(bloqueDeComida(evento, ctx));
+
     if (evento.notas) cuerpo.append(bloqueDeNotas(evento));
 
     // A quien puede verlo conviene recordarle que el resto no. La marca no
@@ -1462,6 +1468,8 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
     }),
   ]);
 }
+
+alVolverAlEvento(abrirDetalleEvento);
 
 /** «Ana y Óscar»: quién va a una recurrente, con el apodo, para la línea de
  *  la fecha de su hoja. */
@@ -2142,6 +2150,7 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     const tipo = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Qué es' });
     const pintarTipos = () => {
       vaciar(tipo);
+      ensenarComensales();
       for (const t of tiposVisibles(ctx, tipoElegido)) {
         tipo.append(el('button', {
           class: 'opcion', type: 'button',
@@ -2150,6 +2159,11 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
         }, [`${t.emoji} ${t.nombre}`]));
       }
     };
+    // Cuántos son, solo cuando es una comida con invitados. Va
+    // justo debajo del tipo, que es quien lo pide.
+    const comensales = entrada({ value: comensalesDe(existente) || '', inputmode: 'numeric' });
+    const campoComensales = campo('Comensales', comensales, 'Cuántos sois; las cantidades de la compra salen de aquí.');
+    const ensenarComensales = () => { campoComensales.hidden = tipoElegido !== TIPO_COMIDA; };
     pintarTipos();
     const lugar = entrada({ value: borrador.ubicacion });
     const notas = el('textarea', {});
@@ -2158,6 +2172,7 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
 
     avanzado.append(
       campo('Qué es', tipo, 'El tipo elige el emoji y propone si el evento lleva regalos. Para otro emoji, empieza el título con él.'),
+      campoComensales,
       campoDeGente(ctx, {
         etiqueta: 'De quién es',
         pista: 'Determina a quién se le ocultan los regalos de este evento y qué ideas se proponen al asociarlos.',
@@ -2187,6 +2202,12 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
             avisar('«Hasta» no puede ir antes del día');
             return;
           }
+          const cuantos = Number(comensales.value.trim() || 0);
+          if (tipoElegido === TIPO_COMIDA && (!Number.isInteger(cuantos) || cuantos < 0 || cuantos > 200)) {
+            avisar('Los comensales son un número');
+            comensales.focus();
+            return;
+          }
           // Un «hasta» igual al día es un evento de un día escrito de dos
           // maneras: se guarda como lo que es, sin fin, para que la agenda no
           // tenga que distinguir dos formas del mismo caso.
@@ -2207,6 +2228,7 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
             ubicacion: lugar.value.trim(),
             notas: notas.value.trim(),
             repeticion: repite.value,
+            ...(tipoElegido === TIPO_COMIDA ? { extra: { ...(existente?.extra || {}), comensales: cuantos || null } } : {}),
             categoria_id: borrador.categoria_id,
             origen: 'manual',
             autor_id: ctx.vista.yo.id,

@@ -51,8 +51,12 @@ tener que recorrer la aplicación entera cada vez.
   FICHA · bytesDeBase64 · prepararAdjunto · adjuntosVisibles · bytesDe
 - **apns.js** — El transporte hasta el teléfono: APNs con autenticación por token.
   hayApnsConfigurado · tokenDeProveedor · olvidarTokenDeProveedor · enviarAviso
+- **asistente-compra.js** — La compra y las comidas con invitados desde Claude: ver, añadir, corregir, marcar y quitar.
+  detalleDeComida · detalleDePlato · detalleDeArticulo · herramientasDeCompra
+  comensalesDichos
 - **asistente.js** — Lo que Claude puede hacer con la agenda: consultar, apuntar, cambiar y comentar, como quien…
-  SERVIDOR · herramientasDe · instruccionesDe
+  SERVIDOR · LECTURA · ESCRITURA · SUSTITUYE · activo · normalizar · conAnio · tituloDe
+  textoDe · enumerar · …y 15 más
 - **avisos.js** — Lo que hace sonar un teléfono ajeno, decidido en el servidor.
   CATEGORIA_CAMBIO · CATEGORIA_CORRECCION · avisosDe · aparatosDe · olvidarToken
   empujarSolicitud · empujar
@@ -61,6 +65,9 @@ tener que recorrer la aplicación entera cada vez.
   guardarCocina
 - **comentables.js** — Qué cosas admiten comentario, en un solo sitio.
   COMENTABLES · esComentable · comentariosVisibles
+- **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
+  SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
+  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 24 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -87,7 +94,7 @@ tener que recorrer la aplicación entera cada vez.
   INSTRUCCION_REGALO_POR_DEFECTO · INSTRUCCION_FELICITACION_POR_DEFECTO
   INSTRUCCION_APUNTE_POR_DEFECTO · INSTRUCCION_CHISPA_POR_DEFECTO
   INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO · INSTRUCCION_SANTO_POR_DEFECTO
-  …y 35 más
+  …y 38 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · aplicarCambio
@@ -129,7 +136,7 @@ tener que recorrer la aplicación entera cada vez.
   AEROPUERTOS · ciudadDeAeropuerto
 - **almacen.js** — Almacén local.
   guardarDocumento · leerDocumento · guardarInstantanea · leerInstantanea · encolarCambio
-  leerCola · vaciarCola · olvidarTodo · guardarSesion · leerSesion · …y 7 más
+  leerCola · vaciarCola · olvidarTodo · guardarSesion · leerSesion · …y 9 más
 - **app.js** — Arranque y navegación.
   TEXTO_SINCRONIZACION
 - **avisos.js** — Lo que espera a quien mira, venga del módulo que venga.
@@ -141,6 +148,12 @@ tener que recorrer la aplicación entera cada vez.
   nochesDeLaSemana · veredictoDeReceta · …y 7 más
 - **comentarios.js** — El hilo de comentarios de cualquier cosa.
   bloqueDeComentarios
+- **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
+  SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
+  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 24 más
+- **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
+  hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosSinIngredientes
+  componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato
 - **demo.js** — Modo demostración.
   cargarRegistroDemo · componerDemo
 - **festivos.js** — Los festivos en la aplicación: los oficiales que trae la instantánea, los apuntados a mano,…
@@ -170,8 +183,8 @@ tener que recorrer la aplicación entera cada vez.
   cargarConfiguracion · entrarConApple · pedirEntrar · consultarSolicitud · retirarSolicitud
   codigoDeAutorizacion · eliminarLaCuenta
 - **sincronizacion.js** — Motor de sincronización: interfaz optimista sobre una cola persistente.
-  instantanea · estado · suscribir · iniciar · detener · guardar · retirar
-  listarSolicitudes · resolverSolicitud · redactarDia · …y 25 más
+  instantanea · estado · suscribir · iniciar · detener · guardar · guardarVarios · retirar
+  listarSolicitudes · resolverSolicitud · …y 27 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   lugaresDe · nombreDeLugar · lugarPorId · …y 13 más
@@ -187,6 +200,8 @@ tener que recorrer la aplicación entera cada vez.
 
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
   reiniciarCenas · pintarCenas · abrirNoche
+- **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
+  abrirCesta · abrirCompraDeComida · alVolverAlEvento · llevaBloqueDeComida · bloqueDeComida
 - **familia.js** — Gente: el registro de personas y la ficha de cada una.
   reiniciarFamilia · pintarFamilia · abrirFicha · abrirFormularioPersona
 - **hoy.js** — Hoy: la pantalla con la que abre la aplicación.
@@ -244,6 +259,7 @@ tener que recorrer la aplicación entera cada vez.
 - `POST /api/sitio/emoji` — cinco emojis para el nombre de un sitio
 - `POST /api/cena/proponer` — cenas para una noche, o una por noche de la semana
 - `POST /api/cena/receta` — ingredientes y pasos de una receta del recetario
+- `POST /api/comida/ingredientes` — ingredientes con cantidades de los platos de una comida
 - `POST /api/adjunto` — sube una foto o un PDF a una idea o un regalo
 - `GET  /api/adjunto` — los bytes de un adjunto (?id=…, &miniatura=1)
 - `POST /api/cumple/felicitar` — cinco felicitaciones para quien cumple
@@ -276,6 +292,14 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
 - **`specs/calendario-viajes.md`**
   `api/src/ical.js` §4 · `api/src/index.js` §5.1 · `api/src/viajes.js`
   `pwa/publico/js/app.js` §9 · `pwa/publico/js/vistas/semana.js` §9
+- **`specs/compra-y-comidas-con-invitados.md`**
+  `api/src/asistente-compra.js` §9 · `api/src/compra-reglas.js` §3, §5, §9
+  `api/src/filtrado.js` §8 · `api/src/index.js` §5 · `api/src/redaccion.js` §5, §6
+  `api/src/repositorio.js` §8, §10 · `api/test/compra.test.js` §8, §9, §11
+  `pwa/publico/js/app.js` §3 · `pwa/publico/js/cenas.js` §6
+  `pwa/publico/js/compra-reglas.js` §3, §5, §9 · `pwa/publico/js/compra.js` §3
+  `pwa/publico/js/sincronizacion.js` §5 · `pwa/publico/js/vistas/cenas.js` §6
+  `pwa/publico/js/vistas/compra.js` · `pwa/publico/js/vistas/semana.js` §4
 - **`specs/despachador.md`**
   `scripts/agenda/__init__.py` §8 · `scripts/agenda/modelo.py` §5
   `scripts/agenda/semana.py` §8 · `scripts/callmebot.py` §6 · `scripts/despachar.py`
@@ -334,7 +358,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**462** en total.
+**475** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -353,6 +377,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/apns.test.js` — 11
 - `api/test/avisos.test.js` — 30
 - `api/test/cenas.test.js` — 10
+- `api/test/compra.test.js` — 13
 - `api/test/cuenta.test.js` — 6
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19
