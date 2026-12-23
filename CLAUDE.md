@@ -27,6 +27,12 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Una comida con invitados se crea a la vista (2.0.0).** El tipo «Comida o
+  cena» solo estaba dentro de «Más» y no se encontraba. Ahora es una fila del
+  «+» (`abrirMenuDeNuevo`) y un botón en «Con invitados», los dos sobre
+  `abrirFormularioEvento(ctx, { tipo })`; los comensales suben, y al crearla se
+  abre su hoja. «Con invitados» enseña también las que no tienen compra
+  (`comidasDeLaCesta`). El salto a la 2.0 es de numeración, pedido así.
 - **La compra y las comidas con invitados (1.102.0).** Traída de Xmas OPS y
   especificada en `specs/compra-y-comidas-con-invitados.md`. **La cesta** está
   en la cabecera, entre el sobre y Ajustes, solo para quien vive en casa

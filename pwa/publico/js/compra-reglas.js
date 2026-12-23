@@ -363,6 +363,11 @@ export const comidasConCompra = (datos, hoy) => (datos.eventos || [])
   .filter((e) => activa(e) && ultimoDia(e) >= hoy && articulosDe(datos, e.id).length)
   .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
 
+/** Lo que enseña «Con invitados»: las comidas que vienen, tengan compra o no. */
+export const comidasDeLaCesta = (datos, hoy) => (datos.eventos || [])
+  .filter((e) => activa(e) && ultimoDia(e) >= hoy && esComida(datos, e))
+  .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+
 export const pendientes = (articulos) => articulos.filter((a) => !estaComprado(a));
 
 /** El número de la cesta: General más las comidas de los próximos siete días. */

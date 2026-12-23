@@ -2060,7 +2060,7 @@ function tarjetaDeRegalo(regalo, ctx) {
  * título por él. Una rejilla de emojis dentro del formulario era un paso más
  * para decir lo mismo que ya se puede escribir en el título.
  */
-export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: horaPedida = null } = {}) {
+export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: horaPedida = null, tipo: tipoPedido = null } = {}) {
   const existente = id ? ctx.vista.evento(id) : null;
   const inicio = existente ? parsearMomento(existente.inicio) : (fecha || hoy());
 
@@ -2072,7 +2072,7 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     // El último día, inclusive, que es lo que significa «hasta» cuando lo dice
     // una persona. Vacío es un evento de un día, que es el caso normal.
     hasta: existente?.fin ? iso(parsearMomento(existente.fin)) : '',
-    tipo_id: existente?.tipo_id || 'otro',
+    tipo_id: existente?.tipo_id || tipoPedido || 'otro',
     ubicacion: existente?.ubicacion || '',
     notas: existente?.notas || '',
     repeticion: existente?.repeticion || 'ninguna',
@@ -2101,7 +2101,8 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     },
   }) : null;
 
-  abrirHoja(existente ? 'Editar evento' : 'Nuevo evento', (cuerpo) => {
+  const deComida = borrador.tipo_id === TIPO_COMIDA;
+  abrirHoja(existente ? 'Editar evento' : (deComida ? 'Nueva comida o cena' : 'Nuevo evento'), (cuerpo) => {
     const titulo = entrada({ value: borrador.titulo });
     enfocarAlAbrir(titulo);
 
@@ -2165,6 +2166,8 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     const campoComensales = campo('Comensales', comensales, 'Cuántos sois; las cantidades de la compra salen de aquí.');
     const ensenarComensales = () => { campoComensales.hidden = tipoElegido !== TIPO_COMIDA; };
     pintarTipos();
+    // Si ya se entra en una comida, cuántos sois es de lo esencial y sube.
+    if (deComida) mas.boton.before(campoComensales);
     const lugar = entrada({ value: borrador.ubicacion });
     const notas = el('textarea', {});
     notas.value = borrador.notas;
@@ -2172,7 +2175,7 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
 
     avanzado.append(
       campo('Qué es', tipo, 'El tipo elige el emoji y propone si el evento lleva regalos. Para otro emoji, empieza el título con él.'),
-      campoComensales,
+      ...(deComida ? [] : [campoComensales]),
       campoDeGente(ctx, {
         etiqueta: 'De quién es',
         pista: 'Determina a quién se le ocultan los regalos de este evento y qué ideas se proponen al asociarlos.',
@@ -2240,12 +2243,15 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
                 .map((persona_id) => ({ persona_id, rol: 'asistente' })),
             ],
           };
-          await guardar('evento', existente ? existente.id : nuevoId(), campos);
+          const id = existente ? existente.id : nuevoId();
+          await guardar('evento', id, campos);
           recordarElegidos('evento', [...borrador.protagonistas, ...borrador.asistentes]);
           toque('media');
           cerrarHoja();
           avisar(existente ? 'Evento actualizado' : 'Evento creado');
           ctx.refrescar();
+          // Lo siguiente que se hace con una comida nueva es su menú.
+          if (!existente && tipoElegido === TIPO_COMIDA) abrirDetalleEvento(id, ctx);
         },
       }, [existente ? 'Guardar' : 'Crear']),
       el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),

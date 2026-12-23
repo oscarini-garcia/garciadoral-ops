@@ -44,7 +44,7 @@ Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, P
 
 ## 4. La comida con invitados
 
-**Un tipo de evento nuevo, «Comida o cena»** (🍽️). Se crea desde el «+», como cualquier evento puntual. Su hoja añade un bloque:
+**Un tipo de evento nuevo, «Comida o cena»** (🍽️). Se crea desde el «+», con su propia entrada «Comida o cena con invitados», o desde «Con invitados» en la cesta; al crearla se abre su hoja (2.0.0). Su hoja añade un bloque:
 
 - **Comensales:** un número. No hay lista de invitados ni medias raciones.
 - **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.

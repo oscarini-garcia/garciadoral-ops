@@ -903,6 +903,8 @@ La especificación entera está en `compra-y-comidas-con-invitados.md`; aquí, d
 
 **Abre una hoja con dos listas.** General, por secciones, con la fila de escribir arriba. Y «Con invitados», las comidas por venir que tengan compra, por plato o por sección. La casilla es redonda y marca; el nombre abre el artículo. La hoja se repinta sola cuando cambia algo, sin quitar el foco a quien está escribiendo.
 
+**Una comida se crea desde el «+» de la agenda —«Comida o cena con invitados»— o desde «Con invitados» en la cesta**, y al crearla se abre su hoja. «Con invitados» enseña todas las que vienen, tengan compra o no.
+
 **La comida lleva su bloque en la hoja del evento**: comensales con «−» y «+», el menú por partes, «Repasar los ingredientes» y «Compra · N por comprar». El repaso enseña los ingredientes con casilla y cantidad escribible antes de añadirlos.
 
 ## 13. Fuentes

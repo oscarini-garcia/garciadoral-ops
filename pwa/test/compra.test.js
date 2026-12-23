@@ -144,3 +144,13 @@ test('sin ingredientes de un plato, no se dice que sobre lo suyo; y los platos s
   assert.deepEqual(alMover(datos, datos.platos[1], true).map((c) => [c.id, c.campos.orden]), [['b', 0], ['a', 1]]);
   assert.deepEqual(alMover(datos, datos.platos[0], true), []);
 });
+
+test('«Con invitados» enseña la comida que viene aunque no tenga compra', async () => {
+  const { comidasDeLaCesta } = await import('../publico/js/compra-reglas.js');
+  const evento = (id, inicio, tipo_id = 'comida') => ({ id, inicio, tipo_id, activo: 1 });
+  const datos = {
+    eventos: [evento('c', '2026-12-30T21:00:00'), evento('a', '2026-12-24'), evento('pasada', '2026-12-01'), evento('otro', '2026-12-28', 'otro')],
+    compra: [],
+  };
+  assert.deepEqual(comidasDeLaCesta(datos, '2026-12-23').map((e) => e.id), ['a', 'c']);
+});
