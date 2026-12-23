@@ -186,6 +186,20 @@ El recetario de la casa y lo que se cena cada noche. La forma de la pantalla est
 
 ---
 
+### 2.10 bis La compra y las comidas con invitados
+
+Lo decidido está en `compra-y-comidas-con-invitados.md`. Migración `0034`. Son de casa: fuera del círculo de Familia la instantánea no las trae.
+
+**Una comida con invitados es un evento** de tipo `comida`, y sus comensales son un número en `evento.extra.comensales`.
+
+**Plato.** Cuelga de un evento: nombre, `parte` del menú (`aperitivo`, `entrante`, `principal`, `guarnicion`, `postre`, `bebida`), orden dentro de ella, la receta enlazada si la hay y `lo_trae`, el nombre de quien lo trae cuando no se hace en casa. Guarda sus propias `raciones` e `ingredientes_datos` solo si no llega a ser receta.
+
+**Compra.** Un artículo. Sin `evento_id` está en General; con él, en la compra de esa comida. Lleva cantidad y unidad opcionales, `seccion` de una lista fija, nota, los `platos` para los que es y `origen`: `propuesta` si salió del repaso de los ingredientes, `mano` si alguien lo escribió o lo corrigió, y entonces ningún repaso lo toca. Comprado es tener `comprado_en`; quién lo compró lo pone el Worker con la sesión.
+
+**Heredan la visibilidad del evento.** Quien no ve la comida no recibe su menú ni su compra, y tampoco puede escribir en ellos: el Worker lo comprueba al enviar y al recibir.
+
+**La receta gana tres columnas**: `para_invitados`, que la deja fuera de las propuestas de diario; y `raciones` con `ingredientes_datos`, la lista con cantidades que se calcula de los ingredientes escritos y se vacía cuando ese texto cambia.
+
 ### 2.11 El enlace de Claude
 
 **Enlace MCP.** Una fila por enlace con el que Claude entra en la agenda en nombre de una persona (`docs/conectar-claude.md`): identificador al azar, persona, cuándo se creó, cuándo se usó por última vez y si sigue activo. **No guarda ningún secreto**: el enlace es el identificador más una firma de ese identificador y la persona con la clave del Worker, que se recalcula para comprobarlo y para volver a enseñarlo a su dueño.

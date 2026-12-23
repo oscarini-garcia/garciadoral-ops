@@ -257,6 +257,12 @@
       "nombre": "Festivo",
       "emoji": "📅",
       "lleva_regalos": false
+    },
+    {
+      "id": "comida",
+      "nombre": "Comida o cena",
+      "emoji": "🍽️",
+      "lleva_regalos": false
     }
   ],
   "emojis_permitidos": [

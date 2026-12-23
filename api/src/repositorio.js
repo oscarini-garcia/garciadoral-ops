@@ -13,7 +13,8 @@ import { esDeLaCasa, guardarCuadro, leerCuadro } from './lio.js';
 import { guardarPlugin, leerPlugins } from './plugins.js';
 import { festivosDelRegistro } from './festivos.js';
 import { VEREDICTOS, guardarCocina, leerCocina } from './cenas.js';
-import { venDe } from './visibilidad.js';
+import { venDe, visible } from './visibilidad.js';
+import { PARTES, SECCIONES, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES } from './compra-reglas.js';
 import { FICHA } from './adjuntos.js';
 
 const CAMPOS = {
@@ -72,7 +73,21 @@ const CAMPOS = {
   mejora: ['texto', 'hecho', 'autor_id', 'activo'],
   // Cenas (`api/migraciones/0025_cenas.sql`): el recetario de la casa y lo que
   // se cena cada noche, con lo de las niñas aparte cuando no es lo mismo.
-  receta: ['nombre', 'como', 'tiempo', 'etiquetas', 'nota', 'ingredientes', 'pasos', 'autor_id', 'activo'],
+  receta: [
+    'nombre', 'como', 'tiempo', 'etiquetas', 'nota', 'ingredientes', 'pasos', 'autor_id', 'activo',
+    // Para comidas con invitados, y sus ingredientes con cantidades
+    // (`api/migraciones/0034_compra.unavez.sql`).
+    'para_invitados', 'raciones', 'ingredientes_datos',
+  ],
+  // El menú de una comida con invitados y la compra, General o de esa comida
+  // (`specs/compra-y-comidas-con-invitados.md` §10).
+  plato: [
+    'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'raciones', 'ingredientes_datos', 'autor_id', 'activo',
+  ],
+  compra: [
+    'evento_id', 'nombre', 'cantidad', 'unidad', 'seccion', 'nota', 'platos', 'origen',
+    'comprado_en', 'comprado_por_id', 'autor_id', 'activo',
+  ],
   cena: [
     'fecha', 'receta_id', 'texto', 'ninas_receta_id', 'ninas_texto', 'veredicto', 'autor_id', 'activo',
   ],
@@ -144,7 +159,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     paseos, tratos, tratosDia, cuadroLio,
     lugares, apuntes, votos, vistos, calendarios, mejoras,
     diasDeEvento, ausencias, plugins,
-    recetas, cenas, cocina, adjuntos,
+    recetas, cenas, cocina, adjuntos, platos, compras,
   ] = await Promise.all([
     filas(db, `SELECT * FROM persona ${activo('activa')} ORDER BY nombre`),
     filas(db, `SELECT * FROM atributo_persona ${activo('activo')}`),
@@ -198,6 +213,9 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     leerCocina(db),
     // Los adjuntos llegan con la 0033: la ficha, nunca los bytes.
     filasSiLaTablaEsta(db, `SELECT ${FICHA} FROM adjunto ${activo('activo')} ORDER BY creado_en`),
+    // El menú de las comidas con invitados y la compra llegan con la 0034.
+    filasSiLaTablaEsta(db, `SELECT * FROM plato ${activo('activo')} ORDER BY orden, creado_en`),
+    filasSiLaTablaEsta(db, `SELECT * FROM compra ${activo('activo')} ORDER BY creado_en`),
   ]);
 
   const agrupar = (lista, clave) => {
@@ -304,7 +322,11 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     // pantalla para que la regla exista en un solo sitio.
     festivos: festivosDelRegistro(plugins),
     // Cenas: el recetario, lo cenado cada noche y cómo se cocina en casa.
-    recetas: recetas.map((r) => ({ ...r, activo: bool(r.activo) })),
+    recetas: recetas.map((r) => ({
+      ...r, activo: bool(r.activo), para_invitados: bool(r.para_invitados), ingredientes_datos: extraDe(r.ingredientes_datos),
+    })),
+    platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos) })),
+    compras: compras.map((c) => ({ ...c, activo: bool(c.activo), platos: extraDe(c.platos) || [] })),
     cenas: cenas.map((c) => ({ ...c, activo: bool(c.activo) })),
     cenas_casa: cocina,
     // Lo visto no se recorta por visibilidad sino por dueño, y eso lo hace
@@ -412,6 +434,57 @@ export async function administradoresRestantes(db, exceptoId) {
 
 /** Quién puede tocar qué. La configuración del hogar es de los administradores;
  *  los contenidos, de cualquier miembro (spec funcional §2). */
+/** Lo que puede llevar un plato o un artículo: un nombre, y de las listas fijas
+ *  —sección, unidad, parte, origen— solo lo que hay en ellas. */
+function comprobarCompra(tipo, anterior, campos) {
+  if ('nombre' in campos || !anterior) {
+    const nombre = String(campos.nombre ?? '').trim();
+    if (!nombre) throw new Rechazo(tipo === 'plato' ? 'un plato lleva nombre' : 'un artículo lleva nombre');
+    if (nombre.length > TOPE_DE_NOMBRE) throw new Rechazo(`el nombre son ${TOPE_DE_NOMBRE} caracteres como mucho`);
+  }
+  const deLaLista = (campo, lista) => {
+    if (campo in campos && !lista.some((x) => x.id === campos[campo])) {
+      throw new Rechazo(`«${campo}» es: ${lista.map((x) => x.id).join(', ')}`);
+    }
+  };
+  if (tipo === 'plato') {
+    if (!anterior && !campos.evento_id) throw new Rechazo('un plato va en una comida');
+    deLaLista('parte', PARTES);
+    return;
+  }
+  deLaLista('seccion', SECCIONES);
+  if ('origen' in campos && !['propuesta', 'mano'].includes(campos.origen)) throw new Rechazo('«origen» es propuesta o mano');
+  if (campos.unidad) deLaLista('unidad', UNIDADES);
+  if (campos.cantidad !== undefined && campos.cantidad !== null && !(Number(campos.cantidad) > 0)) {
+    throw new Rechazo('la cantidad es un número mayor que cero');
+  }
+  if (campos.nota && String(campos.nota).length > TOPE_DE_NOTA) {
+    throw new Rechazo(`la nota son ${TOPE_DE_NOTA} caracteres como mucho`);
+  }
+}
+
+/**
+ * El menú y la compra de una comida son de quien ve ese evento: si está en una
+ * categoría reservada, quien no la ve tampoco escribe en ella. Se mira la comida
+ * en la que está y aquella a la que va
+ * (`specs/compra-y-comidas-con-invitados.md` §8).
+ */
+async function comprobarSuComida(db, actor, anterior, campos) {
+  const ids = new Set([anterior?.evento_id, campos.evento_id].filter(Boolean));
+  if (!ids.size) return;
+  const registro = {
+    categorias: await filas(db, 'SELECT * FROM categoria'),
+    acceso_categoria: await filas(db, 'SELECT * FROM acceso_categoria'),
+    personas: [],
+  };
+  for (const id of ids) {
+    const evento = await db.prepare('SELECT * FROM evento WHERE id = ?').bind(id).first();
+    if (!evento || !bool(evento.activo) || !visible(registro, evento, 'evento', actor)) {
+      throw new Rechazo('esa comida no está en tu agenda');
+    }
+  }
+}
+
 function comprobarPermiso(tipo, actor, anterior, campos) {
   const soloAdministradores = [
     'persona', 'categoria', 'etiqueta', 'presupuesto', 'lio_cuadro', 'plugin', 'cenas_casa',
@@ -494,6 +567,13 @@ function comprobarPermiso(tipo, actor, anterior, campos) {
   // recibe y tampoco lo escribe.
   if (['receta', 'cena', 'cenas_casa'].includes(tipo) && !esDeLaCasa(actor)) {
     throw new Rechazo('las cenas son de quien vive en casa');
+  }
+
+  // La compra y el menú de una comida con invitados, igual
+  // (`specs/compra-y-comidas-con-invitados.md` §8).
+  if (tipo === 'plato' || tipo === 'compra') {
+    if (!esDeLaCasa(actor)) throw new Rechazo('la compra es de quien vive en casa');
+    comprobarCompra(tipo, anterior, campos);
   }
 
   // Un veredicto es uno de los dos, o ninguno.
@@ -695,6 +775,7 @@ export async function aplicarCambio(db, actor, cambio) {
 
   try {
     comprobarPermiso(tipo, actor, anterior, campos);
+    if (tipo === 'plato' || tipo === 'compra') await comprobarSuComida(db, actor, anterior, campos);
   } catch (error) {
     if (error instanceof Rechazo) return { aplicado: false, motivo: error.message };
     throw error;
@@ -707,6 +788,24 @@ export async function aplicarCambio(db, actor, cambio) {
   // `extra` llega como objeto y la base guarda texto.
   if ('extra' in propuestos && propuestos.extra !== null && typeof propuestos.extra === 'object') {
     propuestos.extra = JSON.stringify(propuestos.extra);
+  }
+  // Y lo mismo las listas de la compra: para qué platos es, y los ingredientes.
+  for (const campo of ['platos', 'ingredientes_datos']) {
+    if (campo in propuestos) {
+      propuestos[campo] = Array.isArray(propuestos[campo]) && propuestos[campo].length ? JSON.stringify(propuestos[campo]) : null;
+    }
+  }
+  // Los ingredientes con cantidades salen del texto: si el texto cambia y no
+  // llegan con él, dejan de valer y se vuelven a pedir en el siguiente repaso
+  // (`specs/compra-y-comidas-con-invitados.md` §10).
+  if (tipo === 'receta' && anterior && 'ingredientes' in propuestos && !('ingredientes_datos' in propuestos)
+    && String(propuestos.ingredientes ?? '') !== String(anterior.ingredientes ?? '')) {
+    propuestos.ingredientes_datos = null;
+  }
+  // Quien marca un artículo es quien lo ha comprado.
+  if (tipo === 'compra' && 'comprado_en' in propuestos) {
+    propuestos.comprado_en = propuestos.comprado_en || null;
+    propuestos.comprado_por_id = propuestos.comprado_en ? actor.id : null;
   }
   // Y `ven`, como lista de identificadores; vacía o ausente es la regla de antes.
   if ('ven' in propuestos) propuestos.ven = venDe(propuestos)?.length ? JSON.stringify(venDe(propuestos)) : null;

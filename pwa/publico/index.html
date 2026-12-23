@@ -97,6 +97,15 @@
           <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
         </svg>
       </button>
+      <!-- La cesta de la compra, entre el sobre y Ajustes: está siempre para
+           quien vive en casa y no existe para quien no. -->
+      <button id="botonCesta" class="icono-cabecera" type="button" aria-label="La compra" title="La compra" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" fill="none"
+             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 10h17l-1.6 8.4a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6L3.5 10Z"/><path d="m8 10 3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3"/>
+        </svg>
+        <span id="numeroCesta" class="cesta-numero" aria-hidden="true" hidden></span>
+      </button>
       <!-- Ajustes, arriba a la derecha. Estuvo un tiempo de sexto botón en la
            barra de abajo, por el pulgar; vuelve aquí porque es la esquina donde
            esta casa lo busca, la misma en la que lo pone `meeting-ops-air`.

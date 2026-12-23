@@ -164,7 +164,7 @@ function listaDeRecetas(datos) {
   const id = `recetas-${Math.random().toString(36).slice(2, 8)}`;
   return {
     id,
-    nodo: el('datalist', { id }, recetas(datos).map((r) => el('option', { value: r.nombre }))),
+    nodo: el('datalist', { id }, recetas(datos).filter((r) => !r.para_invitados).map((r) => el('option', { value: r.nombre }))),
   };
 }
 
@@ -528,9 +528,10 @@ function recetario(cuerpo, ctx) {
     const veredicto = VEREDICTOS.find((v) => v.id === veredictoDeReceta(datos, receta.id));
     const uso = usoDeReceta(datos, receta.id);
     const pie = [
+      receta.para_invitados ? 'Para invitados' : null,
       receta.como,
       receta.tiempo ? `${receta.tiempo} min` : null,
-      uso.veces ? `${uso.veces} ${uso.veces === 1 ? 'vez' : 'veces'}` : 'sin cenar todavía',
+      uso.veces ? `${uso.veces} ${uso.veces === 1 ? 'vez' : 'veces'}` : receta.para_invitados ? null : 'sin cenar todavía',
     ].filter(Boolean).join(' · ');
     cuerpo.append(el('button', {
       class: 'receta-fila', type: 'button',
@@ -561,6 +562,7 @@ async function completarReceta(receta) {
   if (!escrita.ingredientes.length) throw new Error('sin receta');
   await guardar('receta', receta.id, {
     ingredientes: escrita.ingredientes.join('\n'),
+    ingredientes_datos: null,
     pasos: escrita.pasos.join('\n'),
     ...(receta.tiempo || !escrita.tiempo ? {} : { tiempo: escrita.tiempo }),
   });
@@ -635,6 +637,21 @@ function abrirReceta(ctx, id) {
     const pasos = el('textarea', { rows: '5', placeholder: 'Un paso por línea' });
     pasos.value = receta?.pasos || '';
 
+    // Para invitados: se ofrece en las comidas con gente y no en las cenas de
+    // diario (`specs/compra-y-comidas-con-invitados.md` §6).
+    let paraInvitados = Boolean(receta?.para_invitados);
+    const cuando = el('div', { class: 'seg', role: 'group', 'aria-label': 'Para cuándo' });
+    const pintarCuando = () => {
+      vaciar(cuando);
+      for (const [valor, texto] of [[false, 'De diario'], [true, 'Para invitados']]) {
+        cuando.append(el('button', {
+          type: 'button', 'aria-pressed': valor === paraInvitados ? 'true' : 'false',
+          onclick: () => { paraInvitados = valor; pintarCuando(); },
+        }, [texto]));
+      }
+    };
+    pintarCuando();
+
     // Ingredientes y pasos se escriben a mano o se piden a la IA, y lo pedido
     // cae en los campos para corregirlo antes de guardar (C1).
     const pedir = receta ? el('button', {
@@ -662,6 +679,7 @@ function abrirReceta(ctx, id) {
       campo('Ingredientes', ingredientes),
       campo('Pasos', pasos),
       ...(pedir ? [pedir] : []),
+      campo('Para cuándo', cuando, 'Las de invitados no se proponen para las cenas de diario.'),
       campo('Etiquetas', etiquetas, 'Separadas por comas.'),
       campo('Nota', nota),
       el('div', { class: 'acciones' }, [
@@ -671,13 +689,17 @@ function abrirReceta(ctx, id) {
             const texto = nombre.value.trim();
             if (!texto) { avisar('Ponle un nombre'); return; }
             const minutos = Number.parseInt(tiempo.value, 10);
+            const escritos = lineasDe(ingredientes.value).join('\n').slice(0, 4000) || null;
             await guardar('receta', id || nuevoId(), {
               nombre: texto,
               como: como.value.trim() || null,
               tiempo: Number.isFinite(minutos) && minutos > 0 ? minutos : null,
               etiquetas: etiquetas.value.trim() || null,
               nota: nota.value.trim() || null,
-              ingredientes: lineasDe(ingredientes.value).join('\n').slice(0, 4000) || null,
+              ingredientes: escritos,
+              // Las cantidades calculadas eran de los ingredientes de antes.
+              ...(escritos === (receta?.ingredientes || null) ? {} : { ingredientes_datos: null, raciones: null }),
+              para_invitados: paraInvitados ? 1 : 0,
               pasos: lineasDe(pasos.value).join('\n').slice(0, 4000) || null,
               autor_id: receta?.autor_id || ctx.vista.yo.id,
               activo: 1,

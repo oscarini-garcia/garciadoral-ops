@@ -40,6 +40,7 @@
 
 import { IDS_TURNO, TURNOS, conAusencias, cuadroEn, inicioDeVentana, normalizarVersiones } from './lio.js';
 import { eventosDeFestivos } from './festivos.js';
+import { comensalesDe, limpiarIngrediente } from './compra-reglas.js';
 
 const ANTHROPIC = 'https://api.anthropic.com/v1';
 const VERSION_API = '2023-06-01';
@@ -330,6 +331,81 @@ export function interpretarReceta(texto) {
   }
   if (!ingredientes.length || !pasos.length) return { ingredientes: [], pasos: [], tiempo: null };
   return { ingredientes: ingredientes.slice(0, 25), pasos: pasos.slice(0, 12), tiempo };
+}
+
+/**
+ * Los ingredientes de los platos de una comida con invitados, con cantidades,
+ * para el repaso de la compra (`specs/compra-y-comidas-con-invitados.md` §5).
+ * Tampoco lleva hueco en Ajustes: la lee `interpretarIngredientes`.
+ */
+export const INSTRUCCION_INGREDIENTES_POR_DEFECTO = [
+  'Preparas la lista de ingredientes de una comida con invitados en casa. Te doy',
+  'los platos numerados, para cuántas personas es y con qué cocinan; de algunos,',
+  'los ingredientes que ya tienen escritos, y entonces usas esos y no otros.',
+  'Por cada plato, una línea «PLATO N» con su número y debajo un ingrediente por',
+  'línea con esta forma exacta: «- nombre | cantidad | unidad | sección».',
+  'La cantidad es un número para todas las personas, y puede quedar vacía en lo',
+  'que se echa a ojo. La unidad es una de estas: ud, g, kg, ml, l, paquete,',
+  'bolsa, lata, bote, botella, manojo, diente, cda, cdta, pizca. La sección es',
+  'una de estas: frutas, carne, pescado, lacteos, panaderia, despensa,',
+  'congelados, bebidas, otros. El nombre es el del producto tal como se compra,',
+  'sin cómo se corta ni para qué es, y el mismo ingrediente se llama igual en',
+  'todos los platos. Un plato que se compra hecho o es un solo producto lleva una',
+  'sola línea. No escribas pasos ni expliques nada más.',
+  'En español de España, sin emojis y sin comillas.',
+].join(' ');
+
+const MAXIMO_PLATOS_POR_TANDA = 15;
+
+/**
+ * El material de ese encargo: los platos pedidos, los comensales y la cocina.
+ * **La dieta de casa no va**, porque es de la familia y no de los invitados.
+ * Devuelve también `platos`, en el orden en que se numeran.
+ */
+export function componerMaterialDeIngredientes(instantanea, eventoId, ids) {
+  const evento = (instantanea.eventos || []).find((e) => e.id === eventoId);
+  if (!evento || !instantanea.platos) return { lineas: [], platos: [] };
+  const platos = instantanea.platos
+    .filter((p) => p.evento_id === eventoId && ids.includes(p.id) && !p.lo_trae)
+    .slice(0, MAXIMO_PLATOS_POR_TANDA);
+  if (!platos.length) return { lineas: [], platos: [] };
+
+  const deCasa = (instantanea.personas || []).filter((p) => (p.circulo || 'extendida') === 'familia').length;
+  const lineas = [`Son ${comensalesDe(evento) || deCasa || 4} personas.`];
+  const cocina = instantanea.cenas_casa?.cocina;
+  if (cocina) lineas.push(`Con qué cocinan: ${cocina}`);
+  platos.forEach((plato, i) => {
+    const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
+    lineas.push(`Plato ${i + 1}: ${String(plato.nombre).slice(0, TOPE_DE_PLATO)}`);
+    if (receta?.ingredientes) {
+      const para = receta.raciones || deCasa;
+      lineas.push(`Ingredientes escritos del plato ${i + 1}${para ? `, para ${para} personas` : ''}: `
+        + String(receta.ingredientes).split('\n').join('; ').slice(0, 1200));
+    }
+  });
+  return { titulo: 'Ingredientes', lineas, platos };
+}
+
+/**
+ * Lee los ingredientes por número de plato: `Map` de número a lista. Una línea
+ * sin la forma pedida se descarta, y un plato sin ninguna no aparece.
+ */
+export function interpretarIngredientes(texto) {
+  const porPlato = new Map();
+  let numero = null;
+  for (const bruta of String(texto || '').split('\n')) {
+    const linea = bruta.replace(/\*\*/g, '').trim();
+    const cabecera = linea.match(/^#*\s*plato\s+(\d{1,2})\b/i);
+    if (cabecera) { numero = Number(cabecera[1]); continue; }
+    if (numero === null || !linea.includes('|')) continue;
+    const [nombre, cantidad, unidad, seccion] = linea.replace(/^[-•*·]\s*/, '').split('|').map((x) => x.trim());
+    const ingrediente = limpiarIngrediente({ nombre, cantidad, unidad, seccion: String(seccion || '').toLowerCase() });
+    if (!ingrediente) continue;
+    const lista = porPlato.get(numero) || [];
+    if (lista.length < 30) lista.push(ingrediente);
+    porPlato.set(numero, lista);
+  }
+  return porPlato;
 }
 
 const MAXIMO_EVENTOS = 20;
@@ -1012,7 +1088,9 @@ export function componerMaterialDeCena(
   for (const c of [...(instantanea.cenas || [])].sort((a, b) => (a.fecha < b.fecha ? -1 : 1))) {
     if (c.receta_id && c.veredicto) veredictos.set(c.receta_id, c.veredicto);
   }
-  const recetas = (instantanea.recetas || []).filter((r) => r.activo !== false);
+  // Lo que se guarda para invitados no es de diario y no entra aquí
+  // (`specs/compra-y-comidas-con-invitados.md` §6).
+  const recetas = (instantanea.recetas || []).filter((r) => r.activo !== false && !r.para_invitados);
   bloque('Del recetario les gustó y lo repetirían', recetas
     .filter((r) => veredictos.get(r.id) === 'repetir').map((r) => r.nombre));
   bloque('Del recetario no quieren volver a cenar', recetas

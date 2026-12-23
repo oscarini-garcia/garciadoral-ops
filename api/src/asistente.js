@@ -48,9 +48,13 @@ import { idCena } from './cenas.js';
 import { esComentable } from './comentables.js';
 import { festivoQueAnula } from './festivos.js';
 import { TOPE_DE_MEJORA } from './repositorio.js';
+import { articulosDe, platosDe } from './compra-reglas.js';
+import {
+  comensalesDichos, detalleDeArticulo, detalleDeComida, detalleDePlato, herramientasDeCompra,
+} from './asistente-compra.js';
 
 /** Cómo se presenta este servidor en la lista de conectores de Claude. */
-export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.2.0' };
+export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.3.0' };
 
 /** Lo más que se consulta de una vez: un mes cabe, un año no se lee. */
 const MAXIMO_DIAS = 31;
@@ -78,15 +82,15 @@ const AUTORREFERENCIAS = new Set(['yo', 'mi', 'me', 'para mi', 'a mi']);
 /** Lo que se le dice al cliente de cada herramienta: si solo lee, si puede
  *  pisar algo y si repetirla con lo mismo cambia algo. Apuntar es idempotente
  *  porque lo ya apuntado no se repite; solo la cena puede sustituir lo que había. */
-const LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const ESCRITURA = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const SUSTITUYE = { ...ESCRITURA, destructiveHint: true };
+export const LECTURA = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+export const ESCRITURA = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+export const SUSTITUYE = { ...ESCRITURA, destructiveHint: true };
 
 // ------------------------------------------------------------- Utilidades --
 
-const activo = (fila) => fila && fila.activo !== false && fila.activo !== 0 && fila.activa !== false && fila.activa !== 0;
+export const activo = (fila) => fila && fila.activo !== false && fila.activo !== 0 && fila.activa !== false && fila.activa !== 0;
 
-const normalizar = (valor) => String(valor ?? '')
+export const normalizar = (valor) => String(valor ?? '')
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -103,7 +107,7 @@ const sumarDias = (iso, dias) => new Date(Date.parse(`${iso}T00:00:00Z`) + dias 
 const diasEntre = (desde, hasta) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000);
 
 /** «miércoles 14 de Octubre de 2026», con el año: una confirmación no puede dejarlo a la imaginación. */
-const conAnio = (iso) => `${formatearFecha(iso)} de ${iso.slice(0, 4)}`;
+export const conAnio = (iso) => `${formatearFecha(iso)} de ${iso.slice(0, 4)}`;
 
 function cuandoEs(fecha, hoy) {
   const dias = diasEntre(hoy, fecha);
@@ -130,7 +134,7 @@ function horaDe(valor) {
 }
 
 /** Un título: una línea, sin espacios de más y con tope. */
-function tituloDe(valor, campo, tope = TOPE_DE_TITULO) {
+export function tituloDe(valor, campo, tope = TOPE_DE_TITULO) {
   const texto = String(valor ?? '').replace(/\s+/g, ' ').trim();
   if (!texto) throw new Rechazo(`falta «${campo}»`);
   if (texto.length > tope) throw new Rechazo(`«${campo}» son ${tope} caracteres como mucho`);
@@ -138,7 +142,7 @@ function tituloDe(valor, campo, tope = TOPE_DE_TITULO) {
 }
 
 /** Un texto opcional de varias líneas, o vacío. */
-function textoDe(valor, campo, tope = TOPE_DE_TEXTO) {
+export function textoDe(valor, campo, tope = TOPE_DE_TEXTO) {
   const texto = String(valor ?? '').trim();
   if (texto.length > tope) throw new Rechazo(`«${campo}» son ${tope} caracteres como mucho`);
   return texto;
@@ -149,7 +153,7 @@ const listaDe = (valor) => (Array.isArray(valor) ? valor : valor ? [valor] : [])
   .map((nombre) => String(nombre ?? '').trim())
   .filter(Boolean);
 
-const enumerar = (nombres) => (nombres.length < 2
+export const enumerar = (nombres) => (nombres.length < 2
   ? nombres.join('')
   : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`);
 
@@ -183,19 +187,21 @@ const REFERENCIABLES = {
   mejora: { tabla: 'mejora', lista: 'mejoras', campoActivo: 'activo' },
   cena: { tabla: 'cena', lista: 'cenas', campoActivo: 'activo' },
   comentario: { tabla: 'comentario', lista: 'comentarios', campoActivo: 'activo' },
+  plato: { tabla: 'plato', lista: 'platos', campoActivo: 'activo' },
+  compra: { tabla: 'compra', lista: 'compras', campoActivo: 'activo' },
 };
 
 /** La referencia de una fila: `<tipo>:<id>`. El identificador de una noche ya
  *  empieza por «cena:», y su referencia es él mismo. */
-const refDe = (tipo, id) => (tipo === 'cena' ? String(id) : `${tipo}:${id}`);
-const conRef = (texto, tipo, id) => `${texto} [${refDe(tipo, id)}]`;
+export const refDe = (tipo, id) => (tipo === 'cena' ? String(id) : `${tipo}:${id}`);
+export const conRef = (texto, tipo, id) => `${texto} [${refDe(tipo, id)}]`;
 
 /**
  * La fila que nombra una referencia, buscada **en la instantánea de quien
  * pregunta**. Lo que no encuentra se contesta igual tanto si no existe como si
  * su cuenta no lo ve: distinguirlo sería decirle que existe.
  */
-function porRef(instantanea, referencia) {
+export function porRef(instantanea, referencia) {
   const texto = String(referencia ?? '').trim().replace(/^\[/, '').replace(/\]$/, '');
   const corte = texto.indexOf(':');
   const tipo = corte > 0 ? texto.slice(0, corte) : '';
@@ -203,7 +209,7 @@ function porRef(instantanea, referencia) {
   if (!como) {
     throw new Rechazo(
       `«${texto}» no es una referencia. Son como evento:…, idea:…, regalo:…, sitio:…, apunte:…, mejora:…, `
-      + 'cena:AAAA-MM-DD o comentario:…, y salen entre corchetes en lo que devuelven las consultas.',
+      + 'cena:AAAA-MM-DD, plato:…, compra:… o comentario:…, y salen entre corchetes en lo que devuelven las consultas.',
     );
   }
   const id = tipo === 'cena' ? texto : texto.slice(corte + 1);
@@ -283,7 +289,7 @@ function buscarSitio(instantanea, dicho) {
 }
 
 /** La receta del recetario que se llama así, sin mirar mayúsculas, como en Cenas. */
-function recetaPorNombre(instantanea, nombre) {
+export function recetaPorNombre(instantanea, nombre) {
   const buscado = String(nombre || '').trim().toLocaleLowerCase('es');
   if (!buscado) return null;
   return (instantanea.recetas || [])
@@ -547,7 +553,7 @@ async function verRegalos(argumentos, { leer, lector }) {
 
 // -------------------------------------------------------------- Sitios --
 
-function soloDeCasa(lector, que) {
+export function soloDeCasa(lector, que) {
   if (!esDeLaCasa(lector)) throw new Rechazo(`${que} es de quien vive en casa, y tu cuenta no lo tiene.`);
 }
 
@@ -602,7 +608,7 @@ async function verSitios(argumentos, { leer, lector }) {
 // ------------------------------------------------------------- Mejoras --
 
 /** Quién escribió algo y, si consta, qué día: «Óscar, lunes 12 de Octubre de 2026». */
-function firmaDe(instantanea, fila) {
+export function firmaDe(instantanea, fila) {
   const quien = nombreCorto(instantanea, fila.autor_id);
   const dia = String(fila.creado_en || '').slice(0, 10);
   return [quien, esFecha(dia) ? conAnio(dia) : null].filter(Boolean).join(', ');
@@ -624,7 +630,7 @@ async function verMejoras(_argumentos, { leer }) {
 // -------------------------------------------------------------- Escribir --
 
 /** Escribe un lote por el camino de siempre y falla con el motivo si algo no entra. */
-async function escribir(contexto, cambios) {
+export async function escribir(contexto, cambios) {
   const marca = new Date().toISOString();
   const { resultados, registro } = await contexto.escribir(cambios.map((c) => ({ ...c, actualizado_en: marca })));
   const fallido = resultados.find((resultado) => !resultado.aplicado);
@@ -646,8 +652,12 @@ async function apuntarEvento(argumentos, contexto) {
 
   const instantanea = await leer();
   const tipos = (instantanea.tipos_evento || []).filter((t) => !TIPOS_DE_OTROS_PLUGINS.includes(t.id));
-  const tipo = tipos.find((t) => t.id === (argumentos.tipo || 'otro')) || (argumentos.tipo ? null : tipos[0]);
+  // Decir cuántos son ya dice que es una comida con invitados.
+  const pedido = argumentos.tipo || (argumentos.comensales ? 'comida' : 'otro');
+  const tipo = tipos.find((t) => t.id === pedido) || (argumentos.tipo ? null : tipos[0]);
   if (!tipo) throw new Rechazo(`«tipo» es uno de: ${tipos.map((t) => t.id).join(', ')}`);
+
+  const comensales = comensalesDichos(argumentos.comensales ?? null, tipo.id);
 
   const protagonistas = [...new Set(listaDe(argumentos.de_quien).map((n) => buscarPersona(instantanea, n, lector.id).id))];
   const asistentes = [...new Set(listaDe(argumentos.quien_va).map((n) => buscarPersona(instantanea, n, lector.id).id))]
@@ -677,6 +687,7 @@ async function apuntarEvento(argumentos, contexto) {
       repeticion,
       categoria_id: null,
       origen: 'manual',
+      ...(comensales ? { extra: { comensales } } : {}),
       autor_id: lector.id,
       activo: 1,
       participantes: [
@@ -692,6 +703,7 @@ async function apuntarEvento(argumentos, contexto) {
     `Cuándo: ${conAnio(fecha)} (${cuandoEs(fecha, hoy)}), ${hora ? `a las ${hora}` : 'todo el día'}`
       + `${fin ? `, hasta el ${conAnio(hasta)}` : ''}${REPETICIONES[repeticion] ? `, ${REPETICIONES[repeticion]}` : ''}.`,
     `Qué es: ${tipo.emoji} ${tipo.nombre}.`,
+    comensales ? `Comensales: ${comensales}.` : null,
     donde ? `Dónde: ${donde}.` : null,
     protagonistas.length ? `De: ${nombres(protagonistas)}.` : null,
     asistentes.length ? `Van también: ${nombres(asistentes)}.` : null,
@@ -954,6 +966,7 @@ function nombreDelObjeto({ tipo, fila }, instantanea) {
   if (tipo === 'mejora') return `la mejora «${String(fila.texto).replace(/\s+/g, ' ').slice(0, 60)}»`;
   if (tipo === 'cena') return `la cena del ${conAnio(fila.fecha)}`;
   if (tipo === 'comentario') return 'el comentario';
+  if (tipo === 'plato' || tipo === 'compra') return `«${fila.nombre}»`;
   return `«${fila.titulo}»`;
 }
 
@@ -970,6 +983,8 @@ function hiloDe(instantanea, tipo, id) {
 /** Lo que se cuenta de cada cosa en su detalle. Solo con la instantánea de
  *  quien pregunta: lo que no ve no puede asomar por aquí. */
 const DETALLES = {
+  plato: detalleDePlato,
+  compra: detalleDeArticulo,
   evento(evento, instantanea) {
     const tipo = (instantanea.tipos_evento || []).find((t) => t.id === evento.tipo_id);
     const de = deQuienEs(evento, instantanea);
@@ -988,6 +1003,7 @@ const DETALLES = {
       de.length ? `De: ${enumerar(de)}.` : null,
       van.length ? `Van también: ${enumerar(van)}.` : null,
       evento.notas ? `Notas: ${evento.notas}` : null,
+      ...detalleDeComida(evento, instantanea),
       procedencia ? `Es ${procedencia}.` : null,
       firma ? `Apuntado por ${firma}.` : null,
     ];
@@ -1094,16 +1110,16 @@ async function verDetalle(argumentos, { leer }) {
 
 /** Lo que llega en los argumentos. `null` o vacío también cuenta: es como se
  *  dice «quítalo» —la hora, el fin, el precio—. Lo que no llega se deja. */
-const llega = (argumentos, campo) => Object.hasOwn(argumentos, campo) && argumentos[campo] !== undefined;
+export const llega = (argumentos, campo) => Object.hasOwn(argumentos, campo) && argumentos[campo] !== undefined;
 
-function deTipo(objetivo, ...tipos) {
+export function deTipo(objetivo, ...tipos) {
   if (!tipos.includes(objetivo.tipo)) {
     throw new Rechazo(`Esa referencia es de ${objetivo.tipo}, y esta herramienta cambia ${enumerar(tipos)}.`);
   }
   return objetivo;
 }
 
-function sinNadaQueCambiar(argumentos, campos) {
+export function sinNadaQueCambiar(argumentos, campos) {
   if (!campos.some((campo) => llega(argumentos, campo))) {
     throw new Rechazo(`no hay nada que cambiar: di qué campo y su valor nuevo (${campos.join(', ')})`);
   }
@@ -1114,7 +1130,7 @@ function sinNadaQueCambiar(argumentos, campos) {
  * lo cambió. Puede que ya no lo vea —una idea en la que se ha puesto a sí mismo
  * entre quienes la reciben—, y eso se dice en vez de fallar después de escribir.
  */
-async function asiQueda({ leer }, tipo, id, hecho = 'Cambiado') {
+export async function asiQueda({ leer }, tipo, id, hecho = 'Cambiado') {
   const despues = await leer();
   const como = REFERENCIABLES[tipo];
   const fila = (despues[como.lista] || []).find((f) => f.id === id && activo(f));
@@ -1130,7 +1146,7 @@ function eurosDe(valor, campo) {
   return numero;
 }
 
-const CAMPOS_DE_EVENTO = ['titulo', 'fecha', 'hora', 'hasta', 'tipo', 'donde', 'notas', 'de_quien', 'quien_va', 'repeticion'];
+const CAMPOS_DE_EVENTO = ['titulo', 'fecha', 'hora', 'hasta', 'tipo', 'donde', 'notas', 'de_quien', 'quien_va', 'repeticion', 'comensales'];
 
 async function editarEvento(argumentos, contexto) {
   const { leer, lector } = contexto;
@@ -1162,6 +1178,11 @@ async function editarEvento(argumentos, contexto) {
     const tipo = tipos.find((t) => t.id === argumentos.tipo);
     if (!tipo) throw new Rechazo(`«tipo» es uno de: ${tipos.map((t) => t.id).join(', ')}`);
     campos.tipo_id = tipo.id;
+  }
+  if (llega(argumentos, 'comensales')) {
+    const { comensales: _antes, ...resto } = evento.extra || {};
+    const comensales = comensalesDichos(argumentos.comensales, campos.tipo_id || evento.tipo_id);
+    campos.extra = comensales ? { ...resto, comensales } : resto;
   }
   if (llega(argumentos, 'repeticion')) {
     if (!(argumentos.repeticion in REPETICIONES)) throw new Rechazo(`«repeticion» es una de: ${Object.keys(REPETICIONES).join(', ')}`);
@@ -1318,6 +1339,7 @@ async function borrar(argumentos, contexto) {
   const nombre = nombreDelObjeto(objetivo, instantanea);
   if (['sitio', 'apunte'].includes(tipo)) soloDeCasa(lector, 'Sitios');
   if (tipo === 'cena') soloDeCasa(lector, 'Cenas');
+  if (tipo === 'plato' || tipo === 'compra') soloDeCasa(lector, 'La compra');
 
   if (tipo === 'evento') {
     if (fila.origen !== 'manual') {
@@ -1380,7 +1402,13 @@ async function borrar(argumentos, contexto) {
 
   await escribir(contexto, [{ tipo: tabla, id, campos: { [campoActivo]: 0 } }]);
 
-  if (tipo === 'evento') return `Borrado de la agenda: ${nombre}${(fila.repeticion || 'ninguna') !== 'ninguna' ? ', con todos sus días' : ''}.`;
+  if (tipo === 'evento') return `Borrado de la agenda: ${nombre}${(fila.repeticion || 'ninguna') !== 'ninguna' ? ', con todos sus días' : ''}`
+    + `${articulosDe(instantanea, id).length ? '. Su compra sale también de la cesta' : ''}.`;
+  if (tipo === 'compra') return `Quitado de la compra: ${nombre}.`;
+  if (tipo === 'plato') {
+    const suyos = articulosDe(instantanea, fila.evento_id).filter((a) => platosDe(a).includes(id));
+    return `Quitado del menú: ${nombre}.${suyos.length ? ` En la compra sigue lo que era para él: ${enumerar(suyos.map((a) => conRef(a.nombre, 'compra', a.id)))}. Pregunta si se quita.` : ''}`;
+  }
   if (tipo === 'regalo') {
     // La idea vuelve al banco cuando ya no cuelga nada de ella (`derivarEstados`).
     const idea = (instantanea.ideas || []).find((i) => i.id === fila.idea_id && activo(i));
@@ -1410,6 +1438,8 @@ async function marcarHecho(argumentos, contexto) {
     if ((fila.clase || CLASE_POR_DEFECTO) !== 'llevar') {
       throw new Rechazo('Solo lo de Llevar se marca: el resto de un sitio no tiene hecho.');
     }
+  } else if (tipo === 'compra') {
+    throw new Rechazo('Un artículo de la compra se marca con marcar_compra.');
   } else if (tipo !== 'mejora') {
     throw new Rechazo('Esto no se marca como hecho. Se marcan lo de Llevar de un sitio y las mejoras; los paseos de Lío, con marcar_paseo_de_lio.');
   }
@@ -1524,14 +1554,14 @@ async function comentar(argumentos, contexto) {
 
 // ------------------------------------------------------- Las herramientas --
 
-const cadena = (descripcion) => ({ type: 'string', description: descripcion });
+export const cadena = (descripcion) => ({ type: 'string', description: descripcion });
 const fechaEn = (descripcion) => ({ type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: descripcion });
 const nombres = (descripcion) => ({ type: 'array', items: { type: 'string' }, description: descripcion });
-const referencia = (cuales) => cadena(`La referencia, tal como sale entre corchetes en las consultas: ${cuales}.`);
+export const referencia = (cuales) => cadena(`La referencia, tal como sale entre corchetes en las consultas: ${cuales}.`);
 const euros = (descripcion) => ({ type: ['number', 'null'], minimum: 0, description: descripcion });
 
 /** Los tipos que ofrece el formulario de un evento puntual. */
-const TIPOS_DE_EVENTO = ['otro', 'cita_medica', 'celebracion', 'aniversario', 'competicion', 'entreno', 'fecha_escolar'];
+const TIPOS_DE_EVENTO = ['otro', 'cita_medica', 'celebracion', 'aniversario', 'competicion', 'entreno', 'fecha_escolar', 'comida'];
 
 /** Lo que se dice de las referencias en cada consulta que las enseña. */
 const CON_REFERENCIAS = ' Cada cosa lleva al final su referencia entre corchetes, que es lo que piden ver_detalle, '
@@ -1616,7 +1646,8 @@ export function herramientasDe(contexto) {
       titulo: 'Apuntar un evento',
       descripcion: 'Apunta un evento en la agenda de casa, como «Nuevo evento» en la aplicación. Ejemplo: '
         + '«el miércoles que viene, médico de Lío» → titulo «Médico de Lío», fecha la de ese miércoles, '
-        + 'tipo cita_medica. Calcula tú la fecha en hora de Madrid; la respuesta la devuelve en palabras para '
+        + 'tipo cita_medica. Una comida o una cena con invitados es de tipo comida, con sus comensales; su menú se añade '
+        + 'después con apuntar_plato. Calcula tú la fecha en hora de Madrid; la respuesta la devuelve en palabras para '
         + 'que la confirmes. Si ese día ya hay uno con el mismo título, no lo repite.',
       entrada: {
         type: 'object',
@@ -1626,6 +1657,7 @@ export function herramientasDe(contexto) {
           hora: { type: 'string', pattern: '^\\d{1,2}:\\d{2}$', description: 'HH:MM. Sin hora, dura todo el día.' },
           hasta: fechaEn('Último día, AAAA-MM-DD, si dura varios días.'),
           tipo: { type: 'string', enum: TIPOS_DE_EVENTO, description: 'Qué clase de evento es; elige el emoji. Por defecto, otro.' },
+          comensales: { type: 'integer', minimum: 1, description: 'Cuántos son, en una comida o cena con invitados (tipo comida).' },
           donde: cadena('Dónde es.'),
           notas: cadena('Notas.'),
           de_quien: nombres('De quién es: las personas protagonistas (p. ej. ["Marta"]). En un cumpleaños o una '
@@ -1732,7 +1764,7 @@ export function herramientasDe(contexto) {
         + 'antes de cambiarlo o borrarlo.',
       entrada: {
         type: 'object',
-        properties: { ref: referencia('evento:…, idea:…, regalo:…, sitio:…, apunte:…, mejora:…, cena:AAAA-MM-DD o comentario:…') },
+        properties: { ref: referencia('evento:…, idea:…, regalo:…, sitio:…, apunte:…, mejora:…, cena:AAAA-MM-DD, plato:…, compra:… o comentario:…') },
         required: ['ref'],
         additionalProperties: false,
       },
@@ -1755,6 +1787,7 @@ export function herramientasDe(contexto) {
           hora: { type: 'string', pattern: '^(\\d{1,2}:\\d{2})?$', description: 'HH:MM; vacío para que dure todo el día.' },
           hasta: { type: 'string', pattern: '^(\\d{4}-\\d{2}-\\d{2})?$', description: 'Último día, AAAA-MM-DD; vacío para que sea de un solo día.' },
           tipo: { type: 'string', enum: TIPOS_DE_EVENTO, description: 'Qué clase de evento es.' },
+          comensales: { type: ['integer', 'null'], minimum: 1, description: 'Cuántos son, en una comida o cena con invitados; null para quitarlo.' },
           donde: cadena('Dónde; vacío para quitarlo.'),
           notas: cadena('Las notas enteras, que sustituyen a las que había; vacío para quitarlas.'),
           de_quien: nombres('De quién es: la lista entera, que sustituye a la que había.'),
@@ -1849,14 +1882,14 @@ export function herramientasDe(contexto) {
       nombre: 'borrar',
       titulo: 'Borrar algo',
       descripcion: 'Borra algo: un evento, una idea, un regalo, un sitio vacío, un apunte (lo borra quien lo '
-        + 'escribió o quien administra), una mejora, la cena de una noche o un comentario propio. Pregunta siempre '
+        + 'escribió o quien administra), un artículo de la compra, un plato de un menú, una mejora, la cena de una noche o un comentario propio. Pregunta siempre '
         + 'antes de borrar. De algo que se repite, con «fecha» se quita solo ese día («no hay hípica el jueves»); '
         + 'la serie entera pide confirmado: true, igual que una idea de la que ya cuelgan regalos. Lo que viene '
         + 'de un calendario externo no se borra desde aquí.',
       entrada: {
         type: 'object',
         properties: {
-          ref: referencia('evento:…, idea:…, regalo:…, sitio:…, apunte:…, mejora:…, cena:AAAA-MM-DD o comentario:…'),
+          ref: referencia('evento:…, idea:…, regalo:…, sitio:…, apunte:…, mejora:…, cena:AAAA-MM-DD, plato:…, compra:… o comentario:…'),
           fecha: fechaEn('Solo en algo que se repite: el día que no hay, AAAA-MM-DD.'),
           confirmado: {
             type: 'boolean',
@@ -1925,6 +1958,7 @@ export function herramientasDe(contexto) {
       anotaciones: ESCRITURA,
       hacer: con(comentar),
     },
+    ...herramientasDeCompra(con),
   ];
 }
 
@@ -1948,6 +1982,9 @@ export async function instruccionesDe({ leer, lector, hoy }) {
     'Para cambiar, borrar, marcar o comentar algo, usa la referencia que sale entre corchetes al final de cada '
       + 'línea de las consultas, como [evento:…]; no la adivines. Antes de borrar, pregunta siempre; y si una '
       + 'herramienta pide confirmado, pregúntalo al usuario antes de volver a llamar.',
+    'La lista de la compra es la General, y además la de cada comida con invitados. Para añadir o marcar no hace falta '
+      + 'consultar antes: basta el nombre. Para preparar la compra de una comida, mira ver_menu, propón los ingredientes '
+      + 'para sus comensales y añádelos solo cuando te digan que sí.',
     'Las ideas y los regalos están ocultos para quien los va a recibir: no los menciones en nada que esa persona '
       + 'vaya a leer.',
   ].join('\n');

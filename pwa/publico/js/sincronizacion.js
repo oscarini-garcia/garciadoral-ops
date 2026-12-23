@@ -39,6 +39,8 @@ const PLURAL = {
   receta: 'recetas',
   cena: 'cenas',
   adjunto: 'adjuntos',
+  plato: 'platos',
+  compra: 'compras',
 };
 
 let configuracion = { base: '', token: '', demostracion: false };
@@ -205,6 +207,26 @@ export async function guardar(tipo, id, campos) {
       .catch((error) => console.warn('no se ha podido encolar el cambio', error));
   }
 
+  return instantaneaActual;
+}
+
+/** Varios cambios que son un solo gesto —aceptar un repaso, quitar lo
+ *  comprado—: se guardan juntos y la pantalla se repinta una vez. */
+export async function guardarVarios(cambios) {
+  if (!cambios.length) return instantaneaActual;
+  const marca = ahora();
+  const conMarca = cambios.map((cambio) => ({ ...cambio, actualizado_en: marca }));
+  conMarca.forEach(aplicarEnLocal);
+  derivarEnLocal();
+  await guardarInstantanea(instantaneaActual);
+  anunciar();
+
+  if (!configuracion.demostracion) {
+    (async () => {
+      for (const cambio of conMarca) await encolarCambio(cambio);
+      await sincronizar();
+    })().catch((error) => console.warn('no se han podido encolar los cambios', error));
+  }
   return instantaneaActual;
 }
 
@@ -535,6 +557,38 @@ export async function pedirReceta(recetaId) {
     body: JSON.stringify({ receta_id: recetaId }),
   });
   return { ingredientes, pasos, tiempo };
+}
+
+/**
+ * Los ingredientes de unos platos para los comensales de su comida, propuestos
+ * por la IA (`specs/compra-y-comidas-con-invitados.md` §5). No se guardan aquí:
+ * los guarda el repaso al aceptarlos. Los platos viajan por la cola, así que se
+ * sincroniza antes y se reintenta mientras el servidor aún no los ve.
+ */
+export async function pedirIngredientes(eventoId, platos) {
+  if (configuracion.demostracion) {
+    return platos.map((id) => ({
+      plato_id: id,
+      ingredientes: [
+        { nombre: 'Patatas', cantidad: 1.5, unidad: 'kg', seccion: 'frutas' },
+        { nombre: 'Cebollas', cantidad: 2, unidad: 'ud', seccion: 'frutas' },
+        { nombre: 'Aceite de oliva', cantidad: null, unidad: null, seccion: 'despensa' },
+      ],
+    }));
+  }
+  for (let intento = 0; ; intento += 1) {
+    await sincronizar();
+    try {
+      const { platos: leidos = [] } = await peticion('/api/comida/ingredientes', {
+        method: 'POST',
+        body: JSON.stringify({ evento_id: eventoId, platos }),
+      });
+      return leidos;
+    } catch (error) {
+      if (error.estado !== 403 || intento === 3) throw error;
+      await new Promise((resolver) => { setTimeout(resolver, 1200); });
+    }
+  }
 }
 
 /**

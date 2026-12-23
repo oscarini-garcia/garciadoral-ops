@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '1.102.0',
+    fecha: '2026-12-23',
+    titulo: 'La compra y las comidas con invitados',
+    lineas: [
+      'La cesta de la cabecera abre la compra: «General», lo de casa, y «Con invitados», la de cada comida que viene. Funciona también sin cobertura.',
+      'Hay un tipo de evento nuevo, «Comida o cena», con comensales y menú. «Repasar los ingredientes» prepara su compra y la enseña antes de añadirla.',
+      'Los platos repasados se guardan en el recetario marcados «para invitados», y no se proponen para las cenas de diario.',
+      'Claude puede consultar la compra, añadir varias cosas de una vez, marcarlas por su nombre y llevar el menú.',
+    ],
+  },
+  {
     version: '1.101.1',
     fecha: '2026-11-02',
     titulo: 'Fotos al apuntar una idea',

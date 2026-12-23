@@ -34,6 +34,7 @@
  *   POST   /api/sitio/emoji · cinco emojis para el nombre de un sitio
  *   POST   /api/cena/proponer · cenas para una noche, o una por noche de la semana
  *   POST   /api/cena/receta · ingredientes y pasos de una receta del recetario
+ *   POST   /api/comida/ingredientes · ingredientes con cantidades de los platos de una comida
  *   POST   /api/adjunto     · sube una foto o un PDF a una idea o un regalo
  *   GET    /api/adjunto     · los bytes de un adjunto (?id=…, &miniatura=1)
  *   GET    /api/ia          · configuración de la redacción (administradores)
@@ -97,7 +98,7 @@ import {
   componerMaterialDePeriodo,
   componerMaterialDeApunte,
   componerMaterialDeCena,
-  componerMaterialDeReceta,
+  componerMaterialDeIngredientes, componerMaterialDeReceta,
   componerMaterialDeChispa,
   componerMaterialDeEmoji,
   componerMaterialDeFelicitacion,
@@ -107,10 +108,10 @@ import {
   configuracionPublica,
   guardarConfiguracion,
   INSTRUCCION_EMOJI_POR_DEFECTO,
-  INSTRUCCION_RECETA_POR_DEFECTO,
+  INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
   INSTRUCCION_SANTO_POR_DEFECTO,
   interpretarCenas,
-  interpretarReceta,
+  interpretarIngredientes, interpretarReceta,
   interpretarChispas,
   interpretarSanto,
   interpretarEmojis,
@@ -1073,6 +1074,51 @@ async function escribirReceta(peticion, env) {
 }
 
 /**
+ * Los ingredientes con cantidades de los platos de una comida con invitados
+ * (`specs/compra-y-comidas-con-invitados.md` §5).
+ *
+ * Solo para quien vive en casa y ve ese evento, porque los platos salen de su
+ * instantánea. Propone y no guarda: lo aceptado en el repaso lo guarda el
+ * teléfono por la cola de siempre.
+ */
+async function proponerIngredientes(peticion, env) {
+  const lector = await lectorAutenticado(peticion, env);
+  if (!(await cabeUnaMas(env.DB, lector.id))) {
+    throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
+  }
+  const { evento_id: eventoId = '', platos: pedidos = [] } = await peticion.json().catch(() => ({}));
+  if (!eventoId || !Array.isArray(pedidos)) return json({ error: 'falta la comida' }, 400);
+
+  const registro = await leerRegistro(env.DB);
+  const material = componerMaterialDeIngredientes(
+    componerInstantanea(registro, lector), String(eventoId), pedidos.map(String),
+  );
+  if (!material.platos.length) return json({ error: 'esos platos no están en tu agenda' }, 403);
+
+  const configuracion = await leerConfiguracion(env.DB);
+  const resultado = await redactar({
+    configuracion, material, instruccion: INSTRUCCION_INGREDIENTES_POR_DEFECTO,
+    tope: 400 + material.platos.length * 350,
+  });
+  const leidos = interpretarIngredientes(resultado.texto);
+  const platos = material.platos
+    .map((plato, i) => ({ plato_id: plato.id, ingredientes: leidos.get(i + 1) || [] }))
+    .filter((plato) => plato.ingredientes.length);
+  if (!platos.length) {
+    console.warn('ingredientes fallidos', JSON.stringify(resultado.intentos));
+    return json(
+      {
+        platos,
+        motivo: resultado.motivo || 'la IA no ha contestado con los ingredientes; prueba otra vez',
+        intentos: lector.rol === 'administrador' ? resultado.intentos : undefined,
+      },
+      503,
+    );
+  }
+  return json({ platos, modelo: resultado.modelo });
+}
+
+/**
  * Cinco emojis para un sitio, a partir de lo que se lleva escrito en su
  * nombre.
  *
@@ -1358,6 +1404,7 @@ const RUTAS = [
   ['POST', '/api/sitio/emoji', sugerirEmojiDeSitio],
   ['POST', '/api/cena/proponer', proponerCenas],
   ['POST', '/api/cena/receta', escribirReceta],
+  ['POST', '/api/comida/ingredientes', proponerIngredientes],
   ['POST', '/api/adjunto', subirAdjunto],
   ['GET', '/api/adjunto', descargarAdjunto],
   ['POST', '/api/cumple/felicitar', felicitarUnCumple],

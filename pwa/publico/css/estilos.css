@@ -2269,3 +2269,69 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .adjuntos-boton { display: inline-flex; align-items: center; gap: 6px; }
 .adjuntos-boton .icono-svg svg { width: 16px; height: 16px; color: var(--ink-soft); }
 .adjunto-grande { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 10px; background: var(--paper-2); }
+
+/* ------------------------------------- La compra y las comidas con invitados --
+   specs/compra-y-comidas-con-invitados.md §3 a §5. Las filas son las de
+   «Llevar» de Sitios, con la casilla redonda: allí se tacha y aquí se echa al
+   carro. */
+#botonCesta { position: relative; color: var(--tinta); }
+#botonCesta[hidden] { display: none; }
+.cesta-numero {
+  position: absolute; top: -3px; right: -4px;
+  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: var(--tinta); color: var(--paper);
+  font-size: 11px; font-weight: 600; line-height: 17px; text-align: center;
+}
+.cesta-numero[hidden] { display: none; }
+/* Con el número puesto, la cesta necesita algo más de aire hasta Ajustes. */
+#botonCesta:has(.cesta-numero:not([hidden])) { margin-right: 4px; }
+
+.compra-seg { display: flex; }
+.compra-seg button { flex: 1; padding: 6px 8px; }
+.compra-hoja { display: flex; flex-direction: column; gap: 10px; }
+.compra-lista { display: flex; flex-direction: column; }
+.compra-escribir { border-bottom: 1px solid var(--line); }
+.compra-grupo { gap: 0; margin-top: 18px; }
+.compra-grupo:first-child { margin-top: 10px; }
+.compra-articulo .llevar-casilla { border-radius: 50%; border-color: var(--ink-faint); }
+.compra-articulo { border-radius: 8px; transition: background-color .4s; }
+.compra-articulo[data-senalada="si"] { background: var(--tinta-suave); }
+.compra-texto { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; text-align: left; padding: 8px 0; min-height: var(--toque); justify-content: center; }
+.compra-articulo .llevar-titulo { white-space: normal; overflow-wrap: anywhere; }
+.compra-nota { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.compra-cantidad { font-size: 14.5px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compra-articulo[data-hecho="si"] .compra-cantidad, .compra-articulo[data-hecho="si"] .compra-nota { color: var(--ink-faint); }
+.compra-verbos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.compra-medida { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.compra-medida .campo { min-width: 0; }
+.compra-medida input, .compra-medida select { width: 100%; }
+.compra-comida { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
+.compra-comida:first-child { margin-top: 8px; }
+.compra-comida-nombre { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; min-height: var(--toque); justify-content: center; }
+.compra-comida-nombre .cena-plato { font-family: var(--serif); font-size: 18.5px; }
+.compra-comida + .compra-grupo { margin-top: 8px; }
+
+/* El repaso: la misma fila, con la cantidad escribible y marcada de tinta. */
+.compra-repaso[data-marcada="si"] .llevar-casilla { background: var(--tinta); border-color: var(--tinta); }
+.compra-repaso[data-marcada="no"] .llevar-titulo { color: var(--ink-faint); }
+.compra-cantidad-editar {
+  width: 104px; min-height: 36px; padding: 5px 9px; text-align: right;
+  background: var(--hueco); border: 1px solid var(--hueco-linea); border-radius: 9px;
+  color: var(--ink); font-family: inherit; font-size: 16px; /* de 16 para arriba, o iOS hace zoom al enfocar */
+}
+.compra-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+/* El bloque de la comida, en la hoja de su evento. */
+.comida-comensales { display: flex; align-items: center; justify-content: space-between; }
+.comida-cuantos { min-width: 34px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.comida-paso button:disabled { opacity: .35; }
+.comida-parte-nombre { font-size: 13px; color: var(--ink-soft); }
+.comida-plato { display: flex; flex-direction: column; justify-content: center; gap: 1px; width: 100%; min-height: var(--toque); padding: 6px 0; text-align: left; }
+.comida-verbos { flex-wrap: wrap; margin-top: 18px; }
+.comida-verbos .boton { flex: 1 1 auto; }
+.compra-volver { margin-top: 22px; }
+/* Con el sobre, la cesta y Ajustes, los dibujos se juntan un poco para que
+   «Miércoles 23 Dic» quepa entero en 375 puntos, y por debajo de 340 la fecha
+   baja de cuerpo antes que recortarse. */
+.icono-cabecera + .icono-cabecera { margin-left: -4px; }
+@media (max-width: 340px) { .titulo-dia-texto { font-size: 23px; } }

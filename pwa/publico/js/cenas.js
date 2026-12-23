@@ -159,7 +159,10 @@ export function deLasDeSiempre(datos, fecha, { descartadas = [], cuantas = 5 } =
   const limite = iso(sumarDias(new Date(`${fecha}T12:00:00`), -DIAS_SIN_REPETIR));
   const dias = (desde) => Math.round((Date.parse(fecha) - Date.parse(desde)) / 86400000);
 
+  // Lo que se guarda para invitados no es de diario
+  // (`specs/compra-y-comidas-con-invitados.md` §6).
   return recetas(datos)
+    .filter((receta) => !receta.para_invitados)
     .map((receta) => ({ receta, veredicto: veredictoDeReceta(datos, receta.id), uso: usoDeReceta(datos, receta.id) }))
     .filter(({ receta, veredicto, uso }) => veredicto !== 'no_mas'
       && !fuera.has(receta.nombre.toLocaleLowerCase('es'))

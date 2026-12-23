@@ -1,6 +1,6 @@
 # La compra y las comidas con invitados
 
-**Estado:** propuesta, pendiente de aprobación. No hay nada construido.
+**Estado:** aprobada y construida en la 1.102.0.
 **Fecha:** 23 de diciembre de 2026
 **Decidido en:** `propuesta-compra-cenas-con-amigos.html` (A1 · B1 · C1+C4) y en la conversación posterior.
 **Origen:** la compra de Xmas OPS. Se traen sus reglas y su forma de uso, no su código. Xmas OPS no se toca.
@@ -112,15 +112,17 @@ Todo va con la cuenta de quien tiene el enlace y con las mismas reglas que la pa
 
 ## 10. Datos
 
-Migración `0034`, `.unavez`. El número se confirma al construir.
+Migración `0034`, `.unavez`.
 
 | Tabla | Cambio |
 |---|---|
 | `tipo_evento` | Fila nueva `comida`, también en `datos/catalogos.json` y en la semilla. |
 | `evento` | Sin columnas nuevas: los comensales van en `extra`. |
-| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_trae`, `autor_id`, `activo` y fechas. |
+| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_trae`, `raciones`, `ingredientes_datos`, `autor_id`, `activo` y fechas. |
 | `compra` (nueva) | `evento_id` (vacío es General), `nombre`, `cantidad`, `unidad`, `seccion`, `nota`, `platos`, `origen` (`propuesta` o `mano`), `comprado_en`, `comprado_por_id`, `autor_id`, `activo` y fechas. |
 | `receta` | `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
+
+Un plato solo guarda `raciones` e `ingredientes_datos` cuando no llega a ser receta: «Jamón» necesita sus 400 g y no entra en el recetario.
 
 Los ingredientes escritos de una receta siguen siendo el texto que se lee. `ingredientes_datos` se deriva de él: si alguien corrige el texto, se vacía y se vuelve a pedir en el siguiente repaso. Por eso **no hay que convertir las recetas que ya existen**.
 
@@ -146,8 +148,8 @@ Llega a los teléfonos por OTA, sin compilar una versión nueva de la app.
 
 Lista de invitados, reparto de quién compra cada cosa, copiar el menú de otra comida, precios, sugerencias de compra habitual y generar compra desde las cenas de diario.
 
-## 13. Por confirmar
+## 13. Confirmado al aprobar
 
-1. **El rótulo del conmutador.** Se eligió «General | Cenas», pero ahora incluye comidas. Se propone **«General | Con invitados»**; «Comidas» se confundiría con comprar comida.
-2. **El nombre del tipo.** Se propone **«Comida o cena»**.
-3. **Los básicos sin marcar.** Se propone que sal, aceite y similares vengan desmarcados en el repaso.
+1. **El rótulo del conmutador** es «General | Con invitados».
+2. **El nombre del tipo** es «Comida o cena».
+3. **Los básicos** —sal, aceite y similares— vienen desmarcados en el repaso.

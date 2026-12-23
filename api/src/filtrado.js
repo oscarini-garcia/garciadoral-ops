@@ -130,6 +130,13 @@ export function componerInstantanea(registro, observador) {
     recetas: deLaCasa ? registro.recetas || [] : undefined,
     cenas: deLaCasa ? registro.cenas || [] : undefined,
     cenas_casa: deLaCasa ? registro.cenas_casa || {} : undefined,
+    // El menú y la compra de una comida heredan la visibilidad de su evento, y
+    // la lista General es de la casa
+    // (`specs/compra-y-comidas-con-invitados.md` §8).
+    platos: deLaCasa ? (registro.platos || []).filter((p) => idsDeEventos.has(p.evento_id)) : undefined,
+    compras: deLaCasa
+      ? (registro.compras || []).filter((c) => !c.evento_id || idsDeEventos.has(c.evento_id))
+      : undefined,
     // Sin filtrar por destinatario, porque una mejora no lo tiene: es sobre la
     // aplicación y no hay de quién ocultarla. Lo único que se le pide a quien la
     // recibe es tener cuenta, que es lo mismo que decir «usa esto»: a quien no
