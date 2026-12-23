@@ -312,6 +312,7 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `pwa/publico/js/vistas/semana.js` §6.2, §10, §10.1
   `pwa/publico/js/vistas/sitios.js` §12.1 · `scripts/agenda/lio.py` §10.3
   `scripts/agenda/modelo.py` §7.1 · `scripts/agenda/semana.py` §10.2
+- ⚠️ **`specs/compra-y-comidas-con-invitados.md`** no lo cita ningún módulo
 
 ## Variables de entorno
 

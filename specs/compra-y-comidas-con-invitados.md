@@ -1,0 +1,153 @@
+# La compra y las comidas con invitados
+
+**Estado:** propuesta, pendiente de aprobación. No hay nada construido.
+**Fecha:** 23 de diciembre de 2026
+**Decidido en:** `propuesta-compra-cenas-con-amigos.html` (A1 · B1 · C1+C4) y en la conversación posterior.
+**Origen:** la compra de Xmas OPS. Se traen sus reglas y su forma de uso, no su código. Xmas OPS no se toca.
+
+## 1. Qué se construye
+
+Una cesta fija en la cabecera, con dos listas: **General**, para la compra corriente, y la de cada **comida con invitados** que esté en la agenda. La compra de una comida sale de su menú y del número de comensales.
+
+La pestaña Cenas no cambia: lo de diario no genera compra.
+
+## 2. Lo decidido
+
+| Cuestión | Decisión |
+|---|---|
+| Dónde vive | El menú y la compra, en el evento. La cesta, siempre en la cabecera. |
+| Al abrir la cesta | Un conmutador separa General de las comidas con invitados. |
+| De qué sale la lista | De los platos y el número de comensales. Los ingredientes se repasan antes de añadirlos. |
+| Lo comprado en General | Se queda tachado hasta tocar «Quitar lo comprado». |
+| El número de la cesta | General más las comidas de los próximos siete días. |
+| Lo no comprado de una comida pasada | Sale de la cesta y se conserva en el evento. |
+| Los platos | Se guardan en el recetario, marcados «para invitados». |
+| En qué eventos | En un tipo nuevo, que vale para comidas y cenas. |
+| Añadidos | Platos que trae otro, y compartir la lista. |
+| Entrega | Todo en una sola. |
+
+## 3. La cesta
+
+**En la cabecera**, entre el sobre y Ajustes, que conserva la esquina. Está siempre, también vacía, pero solo para quien vive en casa. El número suma lo pendiente de General y de las comidas de hoy y de los siete días siguientes; si es cero, no se escribe.
+
+**General** se agrupa por sección. Arriba está la fila de escribir, como en Sitios: se escribe, se pulsa Intro y se sigue. Tocar un artículo abre su hoja, con cantidad, unidad, sección y nota.
+
+- Si se escribe algo que ya está pendiente, no se duplica: se señala la línea que hay.
+- Si ya estaba comprado, vuelve a quedar pendiente.
+- «Quitar lo comprado» aparece al pie cuando hay algo tachado.
+
+**Con invitados** enseña las comidas de hoy en adelante que tengan compra, por fecha, cada una con su nombre y su día. Se ven todas, aunque el número solo cuente las próximas. Dentro se elige «Por plato» o «Por sección», y el teléfono recuerda la última vista.
+
+En las dos listas, la casilla es redonda, lo comprado baja al final de su grupo y **se puede marcar y añadir sin cobertura**. Un artículo que sirve para varios platos sale bajo cada uno, y marcarlo lo marca en todos.
+
+Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, Panadería, Despensa, Congelados, Bebidas y Otros.
+
+## 4. La comida con invitados
+
+**Un tipo de evento nuevo, «Comida o cena»** (🍽️). Se crea desde el «+», como cualquier evento puntual. Su hoja añade un bloque:
+
+- **Comensales:** un número. No hay lista de invitados ni medias raciones.
+- **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.
+- **«Lo trae…»:** un texto libre en cada plato. El plato sigue en el menú y no suma nada a la compra.
+- **«Repasar los ingredientes»** y **«Compra · 12 por comprar»**, que abre la lista de esa comida.
+
+Si el evento cambia de tipo, el bloque se mantiene mientras tenga platos o artículos. Si cambia de fecha, la compra va con él. Si se borra, su compra desaparece de la cesta.
+
+## 5. Repasar los ingredientes
+
+1. Se reúnen los ingredientes de los platos que no trae otro. Si la receta ya los tiene con cantidades, se usan esos; si no, los propone la IA. Esta parte necesita conexión.
+2. Se ajustan a los comensales y se suman los que coinciden en nombre y clase de unidad: 200 g y 0,3 kg son 500 g. Lo que no se puede sumar, como 2 limones y 50 ml de limón, queda en dos líneas.
+3. Se enseñan con casilla, por sección. Vienen marcados, salvo lo que suele haber en casa (sal, aceite, pimienta). Se desmarca lo que sobra y se corrigen las cantidades.
+4. «Añadir» los lleva a la lista.
+
+**Repasar otra vez**, porque cambia el menú o sois más, propone solo las diferencias. Nunca toca lo escrito o corregido a mano ni lo ya comprado: si hacen falta 2 kg y hay 1,5 comprados, propone los 500 g que faltan.
+
+**La dieta de casa no se envía a la IA** en este encargo, porque es de la familia y no de los invitados. Sí se envía con qué se cocina.
+
+## 6. El recetario
+
+Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» sin más se queda en la comida. Nace marcado **«para invitados»**, y entonces:
+
+- no sale en «De las de siempre» ni en lo que la IA lee para proponer las cenas de diario;
+- sí se ofrece al escribir el menú de otra comida con invitados;
+- la marca se cambia desde la receta.
+
+Una receta de diario usada en una comida con invitados sigue siendo de diario.
+
+## 7. Compartir
+
+Desde General o desde una comida, «Compartir» envía **lo que falta** como texto, por secciones, con la hoja del sistema. Es una copia: lo que compre esa persona lo marca alguien de casa.
+
+## 8. Quién lo ve
+
+Los de casa, y todos pueden añadir, marcar y quitar. La compra de una comida hereda además la visibilidad de su evento: si está en una categoría reservada, quien no ve el evento no recibe ni su menú ni su compra. Se aplica en el Worker, antes de transmitir y al recibir cambios.
+
+## 9. Desde Claude
+
+Claude tiene que poder llevar la lista entera, no solo apuntar en ella: consultarla, añadir, corregir, marcar y quitar, y preparar la compra de una comida.
+
+| Herramienta | Qué hace |
+|---|---|
+| `ver_compra` (nueva) | General, una comida o todo; por sección o por plato; solo lo pendiente o también lo comprado. Cada línea lleva su referencia, `[compra:…]`. |
+| `apuntar_compra` (nueva) | Añade **varios artículos de una vez**, a General o a una comida, con cantidad, unidad, sección, nota y platos. |
+| `editar_compra` (nueva) | Cambia cualquier dato de un artículo, también a qué lista pertenece. |
+| `marcar_compra` (nueva) | Marca o desmarca **varios de una vez**. |
+| `quitar_comprado` (nueva) | Vacía lo comprado de General. Pide confirmación. |
+| `ver_menu` (nueva) | Los comensales y los platos de una comida, con quién trae cada uno, sus ingredientes y lo que falta por comprar. |
+| `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta y «lo trae…». |
+| `apuntar_evento`, `editar_evento` | Aceptan el tipo «Comida o cena» y los comensales. |
+| `borrar`, `ver_detalle` | Aceptan `[compra:…]` y `[plato:…]`. |
+
+**Cómo se comportan:**
+
+- **Por referencia o por nombre.** «Ya he comprado la leche» funciona sin consultar antes. Si el nombre encaja con varias líneas, no se marca ninguna y Claude pregunta cuál.
+- **Sin destino, a General.** Para una comida hay que nombrarla; si hay varias posibles, se pregunta.
+- **Sin duplicados.** Rige la regla de la pantalla (§3). Añadir algo que ya está pendiente devuelve la línea que hay y no suma cantidades por su cuenta.
+- **Artículo a artículo.** En una petición con varios, los válidos se guardan y la respuesta dice cuáles no y por qué.
+- **La sección se deduce** si no se da, y la respuesta la dice.
+- **La respuesta enseña cómo queda** cada línea y cuánto falta en esa lista.
+- **El repaso también se puede hacer hablando.** Claude lee el menú con `ver_menu`, propone los ingredientes en la conversación y, solo cuando le dices que sí, los añade con `apuntar_compra`, enlazados a sus platos. Cuentan como escritos a mano, así que un repaso posterior en la aplicación no los toca.
+
+Todo va con la cuenta de quien tiene el enlace y con las mismas reglas que la pantalla: Claude escribe por la misma vía que el teléfono.
+
+## 10. Datos
+
+Migración `0034`, `.unavez`. El número se confirma al construir.
+
+| Tabla | Cambio |
+|---|---|
+| `tipo_evento` | Fila nueva `comida`, también en `datos/catalogos.json` y en la semilla. |
+| `evento` | Sin columnas nuevas: los comensales van en `extra`. |
+| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_trae`, `autor_id`, `activo` y fechas. |
+| `compra` (nueva) | `evento_id` (vacío es General), `nombre`, `cantidad`, `unidad`, `seccion`, `nota`, `platos`, `origen` (`propuesta` o `mano`), `comprado_en`, `comprado_por_id`, `autor_id`, `activo` y fechas. |
+| `receta` | `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
+
+Los ingredientes escritos de una receta siguen siendo el texto que se lee. `ingredientes_datos` se deriva de él: si alguien corrige el texto, se vacía y se vuelve a pedir en el siguiente repaso. Por eso **no hay que convertir las recetas que ya existen**.
+
+`plato` y `compra` viajan en la instantánea y por la cola de cambios de siempre. El encargo de IA es `POST /api/comida/ingredientes`, que propone y no guarda.
+
+## 11. Cómo se comprueba
+
+- Suma de cantidades, cambio de unidades y ajuste a los comensales.
+- Un segundo repaso no toca lo manual ni lo comprado.
+- El número de la cesta, con una comida a siete días, otra a ocho y otra pasada.
+- Quien no es de casa, o no ve el evento, no recibe nada ni puede escribir.
+- Un plato para invitados no llega a las propuestas de diario.
+- Marcar sin red y sincronizar después.
+- Cada herramienta de Claude contra una base real: varios artículos a la vez, un nombre ambiguo, un duplicado, una referencia ajena o inexistente, y una comida que esa cuenta no ve.
+- Una conversación completa desde un cliente MCP: crear la comida, su menú y su compra, marcar y corregir.
+- La cabecera con sobre, cesta y Ajustes en un teléfono estrecho.
+
+Llega a los teléfonos por OTA, sin compilar una versión nueva de la app.
+
+**Un detalle al desplegar:** si en Capas › Puntuales hay una selección de tipos hecha a mano, el tipo nuevo no se ofrecerá hasta marcarlo allí.
+
+## 12. Fuera de esta entrega
+
+Lista de invitados, reparto de quién compra cada cosa, copiar el menú de otra comida, precios, sugerencias de compra habitual y generar compra desde las cenas de diario.
+
+## 13. Por confirmar
+
+1. **El rótulo del conmutador.** Se eligió «General | Cenas», pero ahora incluye comidas. Se propone **«General | Con invitados»**; «Comidas» se confundiría con comprar comida.
+2. **El nombre del tipo.** Se propone **«Comida o cena»**.
+3. **Los básicos sin marcar.** Se propone que sal, aceite y similares vengan desmarcados en el repaso.
