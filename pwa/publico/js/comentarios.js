@@ -96,13 +96,10 @@ export function bloqueDeComentarios(tipo, id, ctx, { vistoHasta = null } = {}) {
     await guardar('comentario', nuevoId(), {
       objeto_tipo: tipo, objeto_id: id, autor_id: ctx.vista.yo.id, texto, activo: 1,
     });
-    // Primero la pantalla de detrás, que es la que rehace `ctx.vista` a partir
-    // del almacén; y con esa vista ya al día, este bloque se cambia por uno
-    // nuevo, que trae el comentario recién escrito. Sin esto, quien acababa de
-    // comentar veía el campo vaciarse y nada más: `ctx.refrescar()` repinta la
-    // pantalla, no la hoja abierta, y el comentario no aparecía hasta cerrarla
-    // y volver a entrar.
-    ctx.refrescar();
+    // Primero la vista, y con ella al día este bloque se cambia por uno nuevo,
+    // que trae el comentario recién escrito. La pantalla abierta no se repinta
+    // entera: se llevaría por delante lo que hubiera a medio escribir en ella.
+    ctx.refrescar({ pantallas: false });
     bloque.replaceWith(bloqueDeComentarios(tipo, id, ctx, { vistoHasta }));
     avisar('Comentario añadido');
   };
@@ -145,9 +142,11 @@ function filaDeComentario(comentario, ctx) {
     mio ? botonIcono('borrar', {
       etiqueta: 'Borrar mi comentario',
       tono: 'peligro',
-      onclick: async () => {
+      onclick: async (evento) => {
+        const fila = evento.currentTarget.closest('.comentario');
         await retirar('comentario', comentario.id);
-        ctx.refrescar();
+        fila?.remove();
+        ctx.refrescar({ pantallas: false });
         avisar('Comentario borrado');
       },
     }) : null,

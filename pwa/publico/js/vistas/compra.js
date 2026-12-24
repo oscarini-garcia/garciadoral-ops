@@ -8,14 +8,15 @@
  * repaso** enseña los ingredientes antes de añadirlos, porque una lista que se
  * llena sola es una lista que hay que revisar en la tienda.
  *
- * Una hoja abierta no la repinta `ctx.refrescar()`, así que las listas se
+ * Una pantalla abierta no se repinta con lo que llega solo, así que las listas se
  * repintan solas al cambiar la instantánea, sin tocar la fila de escribir: el
  * que está escribiendo no pierde el foco porque otro marque la leche.
  */
 
 import {
-  abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, icono, seleccion, vaciar,
+  abrirHoja, avisar, botonIcono, campo, cerrarHoja, conVerbosAlDeslizar, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion, vaciar,
 } from '../ui.js';
+import { abrirPantalla } from '../pantallas.js';
 import { compartir, toque } from '../native.js';
 import { guardar, guardarVarios, pedirIngredientes, retirar, suscribir } from '../sincronizacion.js';
 import { formatearFechaLarga, hoy, iso, parsearMomento } from '../semana.js';
@@ -67,12 +68,21 @@ const segmentadoDeVista = (alElegir) => segmentado(
 
 // ------------------------------------------------------------------- La cesta --
 
+/** En qué lista se abrió la cesta la última vez, para volver a ella. */
+let listaDeLaCesta = 'general';
+
 /** La cesta, en General o en las comidas con invitados. */
-export function abrirCesta(ctx, donde = 'general') {
+export function abrirCesta(ctx, donde = listaDeLaCesta) {
   if (!hayCompra(ctx.vista.datos)) return;
-  abrirHoja('La compra', (cuerpo) => {
+  const nueva = botonIcono('mas', {
+    etiqueta: 'Nueva comida o cena con invitados',
+    onclick: () => { toque(); abrirFormularioEvento(ctx, { tipo: TIPO_COMIDA }); },
+  });
+  abrirPantalla('La compra', (cuerpo) => {
     const lista = el('div', { class: 'compra-hoja' });
     const elegir = (cual) => {
+      listaDeLaCesta = cual;
+      nueva.hidden = cual === 'general';
       vaciar(lista);
       if (cual === 'general') pintarGeneral(lista, ctx);
       else pintarConInvitados(lista, ctx);
@@ -82,18 +92,17 @@ export function abrirCesta(ctx, donde = 'general') {
       lista,
     );
     elegir(donde);
-  });
+  }, [nueva], { clave: 'cesta', otraVez: () => abrirCesta(ctx) });
 }
 
 function pintarGeneral(nodo, ctx) {
   const lista = el('div', { class: 'compra-lista' });
-  const volver = () => abrirCesta(ctx, 'general');
   nodo.append(filaDeEscribir(ctx, null, lista), lista);
   alCambiarLosDatos(lista, () => {
     const articulos = articulosDe(ctx.vista.datos);
     vaciar(lista);
     if (!articulos.length) lista.append(el('p', { class: 'vacio', texto: 'No hay nada apuntado.' }));
-    pintarGrupos(lista, ctx, porSeccion(articulos), volver);
+    pintarGrupos(lista, ctx, porSeccion(articulos));
     const verbos = [
       pendientes(articulos).length ? botonDeCompartir('La compra', () => articulosDe(ctx.vista.datos)) : null,
       articulos.some(estaComprado) ? el('button', {
@@ -139,19 +148,14 @@ function pintarConInvitados(nodo, ctx) {
           onclick: () => compartirCompra(evento.titulo, articulosDe(ctx.vista.datos, evento.id)),
         }) : null,
       ]));
-      if (articulos.length) pintarGrupos(lista, ctx, gruposDe(datos, evento.id), () => abrirCesta(ctx, 'invitados'));
+      if (articulos.length) pintarGrupos(lista, ctx, gruposDe(datos, evento.id));
     }
   };
   // Sin compra todavía se va a la hoja del evento, que es donde está el menú.
   const abrirDe = (evento, articulos) => (articulos.length
-    ? abrirCompraDeComida(ctx, evento.id, { alVolver: () => abrirCesta(ctx, 'invitados') })
+    ? abrirCompraDeComida(ctx, evento.id)
     : abrirDetalleEvento(evento.id, ctx));
-  nodo.append(el('div', { class: 'compra-verbos' }, [
-    el('button', {
-      class: 'boton-mini', type: 'button',
-      onclick: () => { toque(); abrirFormularioEvento(ctx, { tipo: TIPO_COMIDA }); },
-    }, ['+ Comida o cena']),
-  ]), vista, lista);
+  nodo.append(vista, lista);
   alCambiarLosDatos(lista, pintar);
 }
 
@@ -164,11 +168,10 @@ function gruposDe(datos, eventoId) {
 }
 
 /** La compra de una sola comida, que es a donde se llega desde su evento. */
-export function abrirCompraDeComida(ctx, eventoId, { alVolver = null } = {}) {
+export function abrirCompraDeComida(ctx, eventoId) {
   const evento = eventoPorId(ctx, eventoId);
   if (!evento) return;
-  const volver = () => abrirCompraDeComida(ctx, eventoId, { alVolver });
-  abrirHoja(evento.titulo, (cuerpo) => {
+  abrirPantalla(evento.titulo, (cuerpo) => {
     const lista = el('div', { class: 'compra-lista' });
     const pie = el('p', { class: 'pista' });
     const pintar = () => {
@@ -176,7 +179,7 @@ export function abrirCompraDeComida(ctx, eventoId, { alVolver = null } = {}) {
       pie.textContent = `${diaDe(evento)}${articulos.length ? ` · ${resumenDe(articulos)}` : ''}`;
       vaciar(lista);
       if (!articulos.length) lista.append(el('p', { class: 'vacio', texto: 'No hay nada apuntado para esta comida.' }));
-      pintarGrupos(lista, ctx, gruposDe(ctx.vista.datos, eventoId), volver);
+      pintarGrupos(lista, ctx, gruposDe(ctx.vista.datos, eventoId));
       if (pendientes(articulos).length) {
         lista.append(el('div', { class: 'compra-verbos' }, [
           botonDeCompartir(evento.titulo, () => articulosDe(ctx.vista.datos, eventoId)),
@@ -185,11 +188,7 @@ export function abrirCompraDeComida(ctx, eventoId, { alVolver = null } = {}) {
     };
     cuerpo.append(pie, segmentadoDeVista(pintar), filaDeEscribir(ctx, eventoId, lista), lista);
     alCambiarLosDatos(lista, pintar);
-    cuerpo.append(el('div', { class: 'acciones en-su-sitio compra-volver' }, [el('button', {
-      class: 'boton crecer', 'data-tono': 'discreto', type: 'button',
-      onclick: () => (alVolver ? alVolver() : volverAlEvento(ctx, eventoId)),
-    }, ['Volver'])]));
-  });
+  }, [], { clave: `compra:${eventoId}`, otraVez: () => abrirCompraDeComida(ctx, eventoId) });
 }
 
 const compartirCompra = async (titulo, articulos) => {
@@ -238,19 +237,19 @@ function senalar(lista, id) {
   setTimeout(() => { delete fila.dataset.senalada; }, 1600);
 }
 
-function pintarGrupos(nodo, ctx, grupos, volver) {
+function pintarGrupos(nodo, ctx, grupos) {
   for (const grupo of grupos) {
     nodo.append(el('div', { class: 'grupo compra-grupo' }, [
       el('p', { class: 'grupo-titulo', texto: grupo.nombre }),
-      el('div', { class: 'acordeon-lista' }, grupo.articulos.map((a) => filaDeArticulo(a, ctx, volver))),
+      el('div', { class: 'acordeon-lista' }, grupo.articulos.map((a) => filaDeArticulo(a, ctx))),
     ]));
   }
 }
 
-function filaDeArticulo(articulo, ctx, volver) {
+function filaDeArticulo(articulo, ctx) {
   const comprado = estaComprado(articulo);
   const cantidad = textoDeCantidad(articulo.cantidad, articulo.unidad);
-  return el('div', { class: 'llevar compra-articulo', 'data-hecho': comprado ? 'si' : null, 'data-articulo': articulo.id }, [
+  const fila = el('div', { class: 'llevar compra-articulo', 'data-hecho': comprado ? 'si' : null, 'data-articulo': articulo.id }, [
     el('div', { class: 'llevar-cuerpo' }, [
       el('button', {
         class: 'llevar-casilla', type: 'button', role: 'checkbox', 'aria-checked': comprado ? 'true' : 'false',
@@ -262,7 +261,7 @@ function filaDeArticulo(articulo, ctx, volver) {
         },
       }, [comprado ? icono('visto') : null]),
       el('button', {
-        class: 'compra-texto', type: 'button', onclick: () => { toque(); abrirArticulo(ctx, articulo.id, volver); },
+        class: 'compra-texto', type: 'button', onclick: () => { toque(); abrirArticulo(ctx, articulo.id); },
       }, [
         el('span', { class: 'llevar-titulo', texto: articulo.nombre }),
         articulo.nota ? el('span', { class: 'compra-nota', texto: articulo.nota }) : null,
@@ -270,12 +269,23 @@ function filaDeArticulo(articulo, ctx, volver) {
     ]),
     cantidad ? el('span', { class: 'compra-cantidad', texto: cantidad }) : null,
   ]);
+  return conVerbosAlDeslizar(fila, [quitarArticulo(articulo.id)]);
 }
+
+const quitarArticulo = (id, despues = () => {}) => botonIcono('borrar', {
+  etiqueta: 'Quitar de la compra', tono: 'peligro',
+  onclick: async () => {
+    await retirar('compra', id);
+    toque('media');
+    avisar('Quitado de la compra');
+    despues();
+  },
+});
 
 // ---------------------------------------------------------------- El artículo --
 
 /** Un artículo abierto: todo lo suyo, y quitarlo. */
-function abrirArticulo(ctx, id, volver) {
+function abrirArticulo(ctx, id) {
   const articulo = (ctx.vista.datos.compras || []).find((a) => a.id === id);
   if (!articulo) return;
   abrirHoja(articulo.nombre, (cuerpo) => {
@@ -326,27 +336,15 @@ function abrirArticulo(ctx, id, volver) {
             || campos.unidad !== (articulo.unidad ?? null)) campos.origen = 'mano';
           await guardar('compra', id, campos);
           toque('media');
-          volver();
+          cerrarHoja();
         },
       }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: volver }, ['Cancelar']),
+      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
-  }, [botonIcono('borrar', {
-    etiqueta: 'Quitar de la compra', tono: 'peligro',
-    onclick: async () => {
-      await retirar('compra', id);
-      toque('media');
-      avisar('Quitado de la compra');
-      volver();
-    },
-  })]);
+  }, [quitarArticulo(id, cerrarHoja)]);
 }
 
 // ------------------------------------------------------- La comida en su evento --
-
-/** Volver al detalle del evento. Lo pone la agenda, que es quien lo dibuja. */
-let volverAlEvento = () => cerrarHoja();
-export const alVolverAlEvento = (abrir) => { volverAlEvento = (ctx, id) => abrir(id, ctx); };
 
 /** ¿Lleva la hoja de este evento el bloque de la comida? */
 export const llevaBloqueDeComida = (datos, evento) => hayCompra(datos) && evento.origen === 'manual' && esComida(datos, evento);
@@ -361,9 +359,10 @@ export function bloqueDeComida(evento, ctx) {
     vaciar(nodo);
 
     nodo.append(el('div', { class: 'grupo' }, [
-      el('div', { class: 'comida-comensales' }, [
-        el('p', { class: 'grupo-titulo', texto: 'Comensales' }), pasoDeComensales(fresco),
+      el('div', { class: 'fila-ajuste fila-quieta' }, [
+        el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(fresco),
       ]),
+      filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
     ]));
 
     const partes = PARTES.map((p) => ({ ...p, platos: menu.filter((m) => m.parte === p.id) })).filter((p) => p.platos.length);
@@ -374,21 +373,17 @@ export function bloqueDeComida(evento, ctx) {
         el('div', { class: 'acordeon-lista' }, parte.platos.map((p) => filaDePlato(p, ctx))),
       ])),
       el('button', {
-        class: 'anadir-persona', type: 'button', onclick: () => { toque(); abrirPlato(ctx, evento.id, null); },
+        class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirPlato(ctx, evento.id, null); },
       }, ['+ Un plato']),
     ]));
 
-    const verbos = [];
     if (menu.some((p) => !p.lo_trae)) {
-      verbos.push(el('button', {
-        class: 'boton crecer', type: 'button', onclick: () => { toque(); abrirRepaso(ctx, evento.id); },
-      }, ['Repasar los ingredientes']));
+      nodo.append(el('div', { class: 'acciones en-su-sitio comida-verbos' }, [
+        el('button', {
+          class: 'boton crecer', type: 'button', onclick: () => { toque(); abrirRepaso(ctx, evento.id); },
+        }, ['Repasar los ingredientes']),
+      ]));
     }
-    verbos.push(el('button', {
-      class: 'boton crecer', 'data-tono': 'discreto', type: 'button',
-      onclick: () => { toque(); abrirCompraDeComida(ctx, evento.id); },
-    }, [articulos.length ? `Compra · ${resumenDe(articulos)}` : 'Compra']));
-    nodo.append(el('div', { class: 'acciones en-su-sitio comida-verbos' }, verbos));
   });
   return nodo;
 }
@@ -427,7 +422,6 @@ function abrirPlato(ctx, eventoId, id) {
   const datos = ctx.vista.datos;
   const plato = id ? (datos.platos || []).find((p) => p.id === id) : null;
   const recetas = (datos.recetas || []).filter((r) => r.activo !== false && r.activo !== 0);
-  const volver = () => volverAlEvento(ctx, eventoId);
 
   abrirHoja(plato ? plato.nombre : 'Un plato', (cuerpo) => {
     const lista = el('datalist', { id: 'platosDelRecetario' },
@@ -455,7 +449,7 @@ function abrirPlato(ctx, eventoId, id) {
     if (plato) {
       const hermanos = menuDe(datos, eventoId).filter((p) => p.parte === plato.parte);
       const puesto = hermanos.findIndex((p) => p.id === id);
-      const mover = (haciaArriba) => async () => { toque(); await guardarVarios(alMover(datos, plato, haciaArriba)); volver(); };
+      const mover = (haciaArriba) => async () => { toque(); await guardarVarios(alMover(datos, plato, haciaArriba)); cerrarHoja(); };
       if (hermanos.length > 1) {
         cuerpo.append(el('div', { class: 'compra-verbos' }, [
           el('button', { class: 'boton-mini', type: 'button', disabled: puesto === 0, onclick: mover(true) }, ['Subir']),
@@ -483,7 +477,7 @@ function abrirPlato(ctx, eventoId, id) {
     };
 
     cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', { class: 'boton crecer', type: 'button', onclick: async () => { if (await guardarPlato()) volver(); } }, [plato ? 'Guardar' : 'Añadir']),
+      el('button', { class: 'boton crecer', type: 'button', onclick: async () => { if (await guardarPlato()) cerrarHoja(); } }, [plato ? 'Guardar' : 'Añadir']),
       plato ? null : el('button', {
         class: 'boton', 'data-tono': 'discreto', type: 'button',
         onclick: async () => {
@@ -494,7 +488,7 @@ function abrirPlato(ctx, eventoId, id) {
           nombre.focus();
         },
       }, ['Y otro']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: volver }, ['Cancelar']),
+      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [plato ? botonIcono('borrar', {
     etiqueta: 'Quitar del menú', tono: 'peligro',
@@ -503,7 +497,7 @@ function abrirPlato(ctx, eventoId, id) {
       await retirar('plato', id);
       toque('media');
       avisar(suyos ? 'Quitado del menú; repasa los ingredientes para ajustar la compra' : 'Quitado del menú');
-      volver();
+      cerrarHoja();
     },
   }) : null]);
 }
@@ -515,7 +509,6 @@ function abrirRepaso(ctx, eventoId) {
   if (!evento) return;
   // El repaso reparte por comensales, y sin saber cuántos no hay cuenta que hacer.
   if (!comensalesDe(evento)) { avisar('Di antes cuántos sois'); return; }
-  const volver = () => volverAlEvento(ctx, eventoId);
 
   abrirHoja('Repasar los ingredientes', (cuerpo) => {
     const nodo = el('div', { class: 'compra-hoja' });
@@ -535,7 +528,7 @@ function abrirRepaso(ctx, eventoId) {
         }
         if (!nodo.isConnected) return;
       }
-      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez: () => preparar(propuestos) });
+      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: cerrarHoja, otraVez: () => preparar(propuestos) });
     };
     preparar();
   });
@@ -644,6 +637,5 @@ function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez
   contar();
   nodo.append(el('div', { class: 'acciones' }, [
     aceptar,
-    el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: volver }, ['Cancelar']),
   ]));
 }

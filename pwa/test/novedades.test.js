@@ -68,14 +68,14 @@ test('la pantalla lee las novedades y el armazón las lleva', () => {
 
   // Su propio apartado, y no dentro del de la versión: uno contesta «qué
   // versión tengo» —lo que se mira nueve de cada diez veces, y por eso ese
-  // abre solo— y el otro «qué trajo», que se lee una vez y no a diario.
-  assert.match(app, /acordeon\('Novedades', bloqueDeNovedades/);
+  // va delante— y el otro «qué trajo», que se lee una vez y no a diario.
+  assert.match(app, /apartado\('Novedades', bloqueDeNovedades/);
   assert.match(app, /function bloqueDeNovedades\(/);
 
   // Justo debajo de Sincronización, que es el orden en que llegan las dos
   // preguntas.
-  const sincronizacion = app.indexOf("acordeon('Sincronización'");
-  const novedades = app.indexOf("acordeon('Novedades'");
+  const sincronizacion = app.indexOf("apartado('Sincronización'");
+  const novedades = app.indexOf("apartado('Novedades'");
   assert.ok(sincronizacion > -1 && novedades > sincronizacion && novedades - sincronizacion < 600,
     'los dos apartados se han separado');
 });

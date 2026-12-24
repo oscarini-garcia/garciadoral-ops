@@ -14,8 +14,9 @@
  */
 
 import {
-  abrirHoja, acordeon, avisar, botonIcono, campo, masOpciones, carruselDePropuestas, cerrarDeslizada, cerrarHoja, conVerbosAlDeslizar, dobleToque, el, enfocarAlAbrir, entrada, icono, seleccion, selectorDeFecha, vaciar,
+  abrirHoja, acordeon, avisar, botonIcono, campo, masOpciones, carruselDePropuestas, cerrarDeslizada, cerrarHoja, conVerbosAlDeslizar, dobleToque, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion, selectorDeFecha, vaciar,
 } from '../ui.js';
+import { abrirPantalla, volver } from '../pantallas.js';
 import { felicitarCumple, guardar, retirar, sugerirRegalos } from '../sincronizacion.js';
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import {
@@ -109,17 +110,12 @@ export function pintarRegalos(pantalla, subcabecera, ctx) {
 
 export const seccionActual = () => seccion;
 
-/**
- * El «+» de Regalos es la primera fila de la lista y dice lo que crea (A1): el
- * botón flotante no está en esta pestaña. En «Para mí» pide algo para uno
- * mismo; en «Para otros», una idea, para quien esté filtrado si hay alguien.
- */
-function filaDeAnadir(texto, accion) {
-  return el('button', {
-    class: 'fila-anadir', type: 'button',
-    onclick: () => { toque(); accion(); },
-  }, [el('span', { class: 'fila-anadir-mas', 'aria-hidden': 'true', texto: '+' }), texto]);
-}
+/** Lo que ofrece el «+» en Regalos. La idea nace para quien esté filtrado. */
+export const nuevoEnRegalos = (ctx) => [
+  { texto: 'Idea para alguien', emoji: '💡', accion: () => abrirFormularioIdea(ctx, { paraPersona: seccion === 'ideas' ? filtroPersona : null }) },
+  { texto: 'Algo para mí', emoji: '🎁', accion: () => abrirFormularioIdea(ctx, { paraPersona: ctx.vista.yo.id }) },
+  { texto: 'Fecha señalada', emoji: '📅', accion: () => abrirFormularioOcasion(ctx) },
+];
 
 // ----------------------------------------------------------------- Ideas --
 
@@ -127,8 +123,7 @@ function vistaIdeas(ctx) {
   const contenedor = el('div', { class: 'cuerpo-ideas' });
 
   // Solo quien tiene alguna idea apuntada. Filtrar por alguien que no tiene
-  // ninguna únicamente puede dar una lista vacía, y con treinta personas la
-  // parrilla de nombres ocupaba más que las propias ideas.
+  // ninguna únicamente puede dar una lista vacía.
   //
   // Con una excepción: quien esté filtrado sigue estando aunque se quede sin
   // ideas. Si no, su pastilla desaparecería con el filtro puesto y la lista se
@@ -138,21 +133,20 @@ function vistaIdeas(ctx) {
   );
   const personas = ctx.vista.personas().filter((p) => conIdeas.has(p.id) || p.id === filtroPersona);
 
-  contenedor.append(filaDeAnadir('Apuntar una idea', () => abrirFormularioIdea(ctx, { paraPersona: filtroPersona })));
-
-  contenedor.append(el('div', { class: 'grupo' }, [
-    el('p', { class: 'grupo-titulo', texto: 'Para quién' }),
-    el('div', { class: 'opciones' }, [
+  // En una sola línea que se desliza: con treinta personas la parrilla de
+  // nombres ocupaba más que las propias ideas.
+  if (personas.length > 1) {
+    contenedor.append(el('div', { class: 'opciones opciones-en-linea', role: 'group', 'aria-label': 'Para quién' }, [
       el('button', {
         class: 'opcion', type: 'button', 'aria-pressed': filtroPersona ? 'false' : 'true',
         onclick: () => { filtroPersona = null; ctx.refrescar(); },
-      }, ['Todo']),
+      }, ['Todos']),
       ...personas.map((persona) => el('button', {
         class: 'opcion', type: 'button', 'aria-pressed': filtroPersona === persona.id ? 'true' : 'false',
         onclick: () => { filtroPersona = filtroPersona === persona.id ? null : persona.id; ctx.refrescar(); },
       }, [persona.nombre])),
-    ]),
-  ]));
+    ]));
+  }
 
   let ideas = ctx.vista.banco();
   if (filtroPersona) {
@@ -232,10 +226,8 @@ function vistaDeseos(ctx) {
   const contenedor = el('div', { class: 'cuerpo-ideas' });
   const mios = ctx.vista.deseosDe(ctx.vista.yo.id);
 
-  contenedor.append(filaDeAnadir('Pedir algo', () => abrirFormularioIdea(ctx, { paraPersona: ctx.vista.yo.id })));
-
   const grupo = el('div', { class: 'grupo' }, [
-    el('p', { class: 'grupo-titulo', texto: `${mios.length} ${mios.length === 1 ? 'cosa pedida' : 'cosas pedidas'}` }),
+    mios.length ? el('p', { class: 'grupo-titulo', texto: `${mios.length} ${mios.length === 1 ? 'cosa pedida' : 'cosas pedidas'}` }) : null,
   ]);
 
   if (!mios.length) {
@@ -288,7 +280,7 @@ function tarjetaDeIdea(idea, ctx) {
 
   const precio = precioDe(idea);
 
-  return el('button', { class: 'tarjeta', type: 'button', onclick: () => abrirDetalleIdea(idea.id, ctx) }, [
+  return conVerbosAlDeslizar(el('button', { class: 'tarjeta', type: 'button', onclick: () => abrirDetalleIdea(idea.id, ctx) }, [
     el('div', { class: 'tarjeta-fila' }, [
       el('h3', { texto: idea.titulo }),
       // Una idea ya seleccionada para un regalo se queda a la vista —retirarla
@@ -312,6 +304,15 @@ function tarjetaDeIdea(idea, ctx) {
           ctx.vista.categoria(idea.categoria_id)?.nombre,
           `de ${ctx.vista.nombre(idea.autor_id)}`,
         ]).filter(Boolean).join(' · '),
+    }),
+  ]), [
+    botonIcono('editar', {
+      etiqueta: `Editar ${idea.titulo}`, tono: 'discreto',
+      onclick: () => abrirFormularioIdea(ctx, { id: idea.id }),
+    }),
+    botonIcono('borrar', {
+      etiqueta: `Borrar ${idea.titulo}`, tono: 'peligro',
+      onclick: () => confirmarBorradoDeIdea(idea, ctx),
     }),
   ]);
 }
@@ -434,11 +435,6 @@ function bloqueDeSenaladas(ctx) {
       cuerpo.append(el('p', { class: 'grupo-titulo', texto: 'Cerradas' }));
       for (const ocasion of cerradas) cuerpo.append(tarjetaDeOcasion(ocasion, ctx));
     }
-
-    cuerpo.append(el('button', {
-      class: 'boton', 'data-tono': 'discreto', type: 'button',
-      onclick: () => abrirFormularioOcasion(ctx),
-    }, ['Nueva fecha señalada']));
   }, {
     abierta: !plegado.senaladas,
     nota: abiertas.length ? `${abiertas.length} en marcha` : null,
@@ -448,6 +444,9 @@ function bloqueDeSenaladas(ctx) {
   return bloque;
 }
 
+/** Cuántos cumpleaños se enseñan en Ocasiones; el resto, en su pantalla. */
+const CUMPLES_A_LA_VISTA = 5;
+
 function bloqueDeCumples(ctx) {
   const personas = ctx.vista.personas();
   const conFecha = personas
@@ -456,24 +455,38 @@ function bloqueDeCumples(ctx) {
   const sinFecha = personas.length - conFecha.length;
   const siguiente = conFecha[0];
 
-  const bloque = acordeon('Cumpleaños', (cuerpo) => {
+  const llenar = (cuerpo, cuantos = conFecha.length) => {
     if (!conFecha.length) {
       cuerpo.append(el('p', {
         class: 'vacio',
         texto: 'Nadie tiene fecha de nacimiento apuntada. Se pone en su ficha, en Gente.',
       }));
     }
-    for (const persona of conFecha) cuerpo.append(tarjetaDeCumple(persona, ctx));
+    for (const persona of conFecha.slice(0, cuantos)) cuerpo.append(tarjetaDeCumple(persona, ctx));
 
     // Quien no tiene fecha no está en la lista, y su ausencia no se nota. Dicho,
     // sí: es un cumpleaños del que la agenda no va a avisar nunca.
-    if (sinFecha) {
+    if (sinFecha && cuantos >= conFecha.length) {
       cuerpo.append(el('p', {
         class: 'pista',
         texto: sinFecha === 1
           ? 'Hay una persona sin fecha de nacimiento: su cumpleaños no sale por ningún lado hasta que se ponga en su ficha.'
           : `Hay ${sinFecha} personas sin fecha de nacimiento: sus cumpleaños no salen por ningún lado hasta que se pongan en sus fichas.`,
       }));
+    }
+  };
+
+  // Los próximos y no todos: con treinta personas eran tres pantallas de lista
+  // para llegar a los que casi nunca se vienen a mirar.
+  const bloque = acordeon('Cumpleaños', (cuerpo) => {
+    llenar(cuerpo, conFecha.length > CUMPLES_A_LA_VISTA + 1 ? CUMPLES_A_LA_VISTA : conFecha.length);
+    if (conFecha.length > CUMPLES_A_LA_VISTA + 1) {
+      const todos = () => abrirPantalla('Cumpleaños', (dentro) => {
+        const grupo = el('div', { class: 'grupo' });
+        dentro.append(grupo);
+        llenar(grupo);
+      }, [], { clave: 'cumples' });
+      cuerpo.append(filaConFlecha('Todos los cumpleaños', todos, { nota: String(conFecha.length) }));
     }
   }, {
     abierta: !plegado.cumples,
@@ -630,7 +643,7 @@ export function abrirOcasion(ocasionId, ctx) {
   const ocasion = ctx.vista.ocasion(ocasionId);
   if (!ocasion) return;
 
-  abrirHoja(ocasion.nombre, (cuerpo) => {
+  abrirPantalla(ocasion.nombre, (cuerpo) => {
     for (const persona of participantesEnOrden(ocasion, ctx)) {
       // Un miembro ve todas las listas salvo la suya propia, en cuyo lugar
       // aparece el aviso (spec funcional §6.1). Ni cuentas ni «+»: el recuento
@@ -676,7 +689,7 @@ export function abrirOcasion(ocasionId, ctx) {
       etiqueta: 'Editar',
       onclick: () => abrirFormularioOcasion(ctx, { id: ocasion.id }),
     }),
-  ]);
+  ], { clave: `ocasion:${ocasion.id}`, otraVez: () => abrirOcasion(ocasionId, ctx) });
 }
 
 /**
@@ -864,18 +877,10 @@ export function abrirCumple(personaId, ctx, { dia = null, comentariosDe = null, 
   const anios = aniosDeEseCumple(persona, cual);
   const falta = cuandoCumple(persona);
 
-  // Volver a abrirse tal cual está: lo pide quitar un regalo, que cambia lo que
-  // esta hoja enseña y no puede esperar a la próxima vez que se abra.
-  const reabrir = () => abrirCumple(personaId, ctx, { dia, comentariosDe, acciones });
-
-  // La hoja se rehace entera, así que la tarjeta que tuviera los verbos a la
-  // vista ya no existe: se olvida aquí para no dejar apuntado un nodo que se ha
-  // ido. Es la misma limpieza que hace la lista de ocasiones al repintarse.
   cerrarDeslizada();
 
-  abrirHoja(`Cumpleaños ${deQuien(nombreCompleto(persona))}`, (cuerpo) => {
+  abrirPantalla(`Cumpleaños ${deQuien(nombreCompleto(persona))}`, (cuerpo) => {
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
-      el('span', { style: 'font-size:26px', texto: '🎂' }),
       el('div', {}, [
         el('p', { texto: formatearFechaLarga(cual) }),
         el('p', {
@@ -898,7 +903,7 @@ export function abrirCumple(personaId, ctx, { dia = null, comentariosDe = null, 
       ]));
     } else {
       cuerpo.append(bloqueDeFelicitacion(persona, ctx));
-      cuerpo.append(bloqueDeRegalosDelCumple(persona, ctx, reabrir));
+      cuerpo.append(bloqueDeRegalosDelCumple(persona, ctx));
     }
 
     if (comentariosDe) cuerpo.append(bloqueDeComentarios('evento', comentariosDe, ctx, { vistoHasta: ctx.vista.vistoHasta('evento', comentariosDe) }));
@@ -916,13 +921,13 @@ export function abrirCumple(personaId, ctx, { dia = null, comentariosDe = null, 
     // aquí. Se ha ido a corregir un dato, no a visitar a nadie.
     botonIcono('editar', {
       etiqueta: `Editar la ficha de ${persona.nombre}`,
-      onclick: () => abrirFormularioPersona(ctx, {
-        id: personaId,
-        alGuardar: () => abrirCumple(personaId, ctx, { dia, comentariosDe, acciones }),
-      }),
+      onclick: () => abrirFormularioPersona(ctx, { id: personaId }),
     }),
     ...acciones,
-  ]);
+  ], {
+    clave: `cumple:${personaId}`,
+    otraVez: () => abrirCumple(personaId, ctx, { dia, comentariosDe, acciones }),
+  });
 }
 
 /** Los años que cumple en **ese** aniversario. `aniosQueCumple` responde por el
@@ -990,7 +995,7 @@ async function copiarFelicitacion(felicitacion) {
  * fecha y el participante, que es justamente lo que `ocasionDelCumple` lee de
  * vuelta.
  */
-function bloqueDeRegalosDelCumple(persona, ctx, reabrir) {
+function bloqueDeRegalosDelCumple(persona, ctx) {
   const ocasion = ocasionDelCumple(persona, ctx);
   const regalos = ocasion ? ctx.vista.regalosDe(ocasion.id) : [];
   // Lo que ha pedido cuenta igual que lo que se le ha apuntado: las dos cosas
@@ -998,14 +1003,9 @@ function bloqueDeRegalosDelCumple(persona, ctx, reabrir) {
   // pensado o no hay nada.
   const ideas = [...ctx.vista.ideasPara(persona.id), ...ctx.vista.deseosDe(persona.id)];
 
-  // Quitar uno tiene que rehacer **esta hoja**, no solo la pantalla de detrás:
-  // `ctx.refrescar()` repinta la pestaña, pero la hoja se construyó una vez y se
-  // quedaría enseñando el regalo que acaba de irse.
-  const alQuitar = () => { ctx.refrescar(); reabrir(); };
-
   return el('div', { class: 'grupo' }, [
     el('p', { class: 'grupo-titulo', texto: 'Regalos' }),
-    ...regalos.map((regalo) => tarjetaDeRegalo(regalo, ctx, { alQuitar })),
+    ...regalos.map((regalo) => tarjetaDeRegalo(regalo, ctx)),
     regalos.length ? null : el('p', {
       class: 'pista',
       texto: ideas.length
@@ -1042,13 +1042,13 @@ async function asegurarOcasionDelCumple(persona, ctx) {
 /**
  * Un regalo apuntado en una ocasión.
  *
- * Con `alQuitar`, deslizarla a la izquierda descubre el verbo de quitarlo, que
+ * Deslizarla a la izquierda descubre el verbo de quitarlo, que
  * es el mismo «Quitar de la ocasión» que ya tiene su detalle: el gesto solo se
  * salta un paso, igual que en la pastilla de una ocasión. Y quitar aquí es
  * desenlazar, no borrar: se retira el regalo, y la idea se queda en el banco
  * libre para otra ocasión.
  */
-function tarjetaDeRegalo(regalo, ctx, { alQuitar = null } = {}) {
+function tarjetaDeRegalo(regalo, ctx) {
   const idea = regalo.idea_id ? ctx.vista.idea(regalo.idea_id) : null;
   const tarjeta = el('button', { class: 'tarjeta', type: 'button', onclick: () => abrirDetalleRegalo(regalo.id, ctx) }, [
     el('div', { class: 'tarjeta-fila' }, [
@@ -1064,8 +1064,6 @@ function tarjetaDeRegalo(regalo, ctx, { alQuitar = null } = {}) {
     }),
   ]);
 
-  if (!alQuitar) return tarjeta;
-
   return conVerbosAlDeslizar(tarjeta, [
     botonIcono('borrar', {
       etiqueta: `Quitar ${idea?.titulo || 'el regalo'} de la ocasión`,
@@ -1074,7 +1072,7 @@ function tarjetaDeRegalo(regalo, ctx, { alQuitar = null } = {}) {
         await retirar('regalo', regalo.id);
         toque('media');
         avisar(idea ? 'Quitado. La idea vuelve a Disponibles.' : 'Regalo quitado');
-        alQuitar();
+        ctx.refrescar();
       },
     }),
   ]);
@@ -1094,7 +1092,7 @@ export function abrirDetalleIdea(ideaId, ctx) {
     o.persona_id ? ctx.vista.nombre(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
   ).filter(Boolean);
 
-  abrirHoja(idea.titulo, (cuerpo) => {
+  abrirPantalla(idea.titulo, (cuerpo) => {
     if (idea.descripcion) cuerpo.append(el('p', { texto: idea.descripcion }));
     cuerpo.append(el('p', {
       class: 'pista',
@@ -1114,7 +1112,7 @@ export function abrirDetalleIdea(ideaId, ctx) {
     const verbo = idea.estado === 'descartada'
       ? el('button', {
           class: 'boton crecer', type: 'button',
-          onclick: async () => { await guardar('idea', idea.id, { estado: 'activa' }); cerrarHoja(); ctx.refrescar(); },
+          onclick: async () => { await guardar('idea', idea.id, { estado: 'activa' }); ctx.refrescar(); },
         }, ['Reactivar'])
       : esDeseoPropio(idea, ctx) ? null : el('button', {
           class: 'boton crecer', type: 'button',
@@ -1147,12 +1145,12 @@ export function abrirDetalleIdea(ideaId, ctx) {
       onclick: async () => {
         await guardar('idea', idea.id, { estado: 'descartada' });
         toque('media');
-        cerrarHoja();
+        volver();
         avisar(esDeseoPropio(idea, ctx) ? 'Descartado de «Para mí»' : 'Idea descartada');
         ctx.refrescar();
       },
     }),
-  ]);
+  ], { clave: `idea:${idea.id}`, otraVez: () => abrirDetalleIdea(ideaId, ctx) });
 }
 
 /**
@@ -1177,10 +1175,9 @@ export function abrirDetalleIdea(ideaId, ctx) {
  * y elegir. Aquí las opciones caben a la vista, así que están a la vista: tres
  * estados y los cuatro de casa, y marcar es un solo toque.
  *
- * Y se guarda al final, no campo a campo. Al pulsar un estado por error, antes
- * ya estaba escrito; ahora hay un botón de Guardar y otro de Cancelar, como en
- * el formulario de un evento o en el de una idea, y salir sin guardar no deja
- * nada hecho.
+ * Y se guarda al final, no campo a campo: marcar «entregado» por error cerraría
+ * la idea en el acto. «Guardar» sube a la barra en cuanto hay algo que guardar, y
+ * volver sin tocarlo no deja nada hecho.
  */
 export function abrirDetalleRegalo(regaloId, ctx) {
   const regalo = ctx.vista.regalo(regaloId);
@@ -1195,6 +1192,23 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     responsable_id: regalo.responsable_id || null,
     coste_real: typeof regalo.coste_real === 'number' ? regalo.coste_real : null,
     ven: venDe(regalo, ctx),
+  };
+
+  const comoEsta = () => JSON.stringify({ ...borrador, ven: [...borrador.ven].sort() });
+  let comoEstaba = null;
+  const guardarBoton = el('button', { class: 'barra-verbo barra-verbo-principal', type: 'button', hidden: true }, ['Guardar']);
+  const mirarSiCambia = () => { if (comoEstaba !== null) guardarBoton.hidden = comoEsta() === comoEstaba; };
+  guardarBoton.onclick = async () => {
+    await guardar('regalo', regalo.id, {
+      estado: borrador.estado,
+      responsable_id: borrador.responsable_id,
+      coste_real: Number.isFinite(borrador.coste_real) ? borrador.coste_real : null,
+      ven: borrador.ven,
+    });
+    if (borrador.responsable_id) recordarElegidos('responsable', [borrador.responsable_id]);
+    toque('media');
+    avisar('Regalo actualizado');
+    ctx.refrescar();
   };
 
   // Adónde va, arriba y en un verbo: lleva al cumpleaños cuando la ocasión es
@@ -1213,7 +1227,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     onclick: async () => {
       await retirar('regalo', regalo.id);
       toque('media');
-      cerrarHoja();
+      volver();
       // Se dice a dónde va, que es lo que no se veía: el regalo desaparece, pero
       // la idea de la que salió vuelve al banco y se puede volver a coger. Sin
       // decirlo, quitar un regalo parece perderlo todo.
@@ -1222,7 +1236,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     },
   });
 
-  abrirHoja(idea?.titulo || 'Regalo', (cuerpo) => {
+  abrirPantalla(idea?.titulo || 'Regalo', (cuerpo) => {
     // Para quién, y de qué ocasión. El nombre lleva a su ficha: es lo que había
     // en el icono de arriba antes de que este pasara a llevar a la ocasión, y se
     // consulta lo bastante como para no perderlo.
@@ -1239,6 +1253,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
 
     cuerpo.append(campo('Cómo va', pastillasDeEstado(borrador.estado, (valor) => {
       borrador.estado = valor;
+      mirarSiCambia();
     })));
 
     // La asignación de responsable resuelve el problema práctico de la
@@ -1251,7 +1266,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
       unica: true,
       memoria: 'responsable',
       excluir: [regalo.destinatario_principal_id],
-      alCambiar: (ids) => { borrador.responsable_id = ids[0] || null; },
+      alCambiar: (ids) => { borrador.responsable_id = ids[0] || null; mirarSiCambia(); },
     }));
 
     const coste = entrada({
@@ -1260,41 +1275,24 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     });
     coste.addEventListener('input', () => {
       borrador.coste_real = coste.value.trim() === '' ? null : Number(coste.value);
+      mirarSiCambia();
     });
     cuerpo.append(campo('Lo que costó', coste, 'Opcional. Es lo que permite saber después en qué se fue una ocasión.'));
     cuerpo.append(campoQuienLoVe(ctx, {
       ven: borrador.ven,
       autorId: regalo.autor_id || ctx.vista.yo.id,
       destinatarios: [regalo.destinatario_principal_id, ...(regalo.codestinatarios || [])].filter(Boolean),
-      alCambiar: (ids) => { borrador.ven = ids; },
+      alCambiar: (ids) => { borrador.ven = ids; mirarSiCambia(); },
     }).nodo);
 
-    cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', {
-        class: 'boton crecer', type: 'button',
-        onclick: async () => {
-          await guardar('regalo', regalo.id, {
-            estado: borrador.estado,
-            responsable_id: borrador.responsable_id,
-            coste_real: Number.isFinite(borrador.coste_real) ? borrador.coste_real : null,
-            ven: borrador.ven,
-          });
-          if (borrador.responsable_id) recordarElegidos('responsable', [borrador.responsable_id]);
-          toque('media');
-          cerrarHoja();
-          avisar('Regalo actualizado');
-          ctx.refrescar();
-        },
-      }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
-    ]));
+    comoEstaba = comoEsta();
 
     // El hilo va debajo de los verbos y no encima: aquí se viene a marcar cómo
     // va, y lo que se hable —quién lo compra al final, dónde estaba más barato—
     // se lee después de haber hecho lo que se venía a hacer.
     cuerpo.append(bloqueDeAdjuntos('regalo', regalo.id, ctx));
     cuerpo.append(bloqueDeComentarios('regalo', regalo.id, ctx, { vistoHasta: ctx.vista.vistoHasta('regalo', regalo.id) }));
-  }, [verLaOcasion, quitar]);
+  }, [guardarBoton, verLaOcasion, quitar], { clave: `regalo:${regalo.id}`, otraVez: () => abrirDetalleRegalo(regaloId, ctx) });
 }
 
 /** Los tres estados, a la vista y en una fila. Son pocos, cortos y excluyentes:
@@ -1641,7 +1639,7 @@ function campoQuienLoVe(ctx, { ven, autorId, destinatarios = [], alCambiar }) {
   alCambiar([...elegidos]);
 
   const nodo = campo('Quién lo ve', fila);
-  nodo.append(pista);
+  fila.after(pista);
   return {
     nodo,
     destinatarios: (ids) => { reciben = new Set(ids); pintar(); },

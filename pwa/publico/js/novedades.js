@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.1.0',
+    fecha: '2026-12-24',
+    titulo: 'Una aplicación más nativa',
+    lineas: [
+      'Lo que se toca se abre en una pantalla que entra por la derecha. Se vuelve con «Volver» o arrastrando desde el borde izquierdo.',
+      'El «+» está arriba a la derecha en todas las pestañas, y ofrece lo que se crea en cada una.',
+      'La semana cabe entera sin desplazarse, y los formularios son filas cortas con «Cancelar» y «Guardar» arriba.',
+      'Ajustes se abre tocando tu inicial, arriba a la izquierda. El número dice cuánto te espera.',
+    ],
+  },
+  {
     version: '2.0.0',
     fecha: '2026-12-23',
     titulo: 'Añadir una comida con invitados, a la vista',

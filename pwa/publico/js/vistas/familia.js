@@ -11,6 +11,7 @@ import {
   el, vaciar, abrirHoja, cerrarHoja, campo, entrada, seleccion, avatar, avisar, botonIcono, icono,
   selectorDeFecha, masOpciones,
 } from '../ui.js';
+import { abrirPantalla } from '../pantallas.js';
 import { compartir, toque } from '../native.js';
 import { buscarSanto, guardar, retirar } from '../sincronizacion.js';
 import { bloqueDeSolicitudes } from '../bandeja.js';
@@ -70,6 +71,10 @@ function encaja(persona, texto) {
  * —tener que acertar la pestaña antes de buscar— sin el truco de saltar de
  * pestaña por su cuenta, que se nota y desorienta.
  */
+/** Lo que ofrece el «+» en Gente: solo a quien administra, que es quien puede. */
+export const nuevoEnFamilia = (ctx) => (ctx.vista.esAdministrador()
+  ? [{ texto: 'Una persona', accion: () => abrirFormularioPersona(ctx, { circulo: pestana }) }] : []);
+
 export function pintarFamilia(pantalla, subcabecera, ctx) {
   vaciar(subcabecera);
   vaciar(pantalla);
@@ -151,68 +156,34 @@ function circulosPorSeparado(cuerpo, ctx) {
     // aquí la gente crece y con ella los nombres largos, los parentescos que no
     // caben en una celda y las dos Marías que solo distingue el apellido.
     tablaDePersonas(ctx.vista.personasDe(pestana), ctx),
-    filaDeAnadir(pestana, ctx),
   ]);
 
   return [familia, abiertos];
 }
 
 /**
- * La lista de personas, en tres columnas que se leen hacia abajo de un vistazo:
- * el nombre entero con sus apellidos, de quién es y cuándo cumple.
- *
- * Es la misma en los dos sitios donde hay que recorrer gente —el resultado de
- * una búsqueda y los círculos abiertos—, y a propósito: son la misma pregunta
- * hecha de dos maneras, y contestarla con dos formas distintas obligaría a
- * aprenderlas por separado.
+ * La lista de un círculo, una fila por persona: quién es, de quién y cuándo
+ * cumple. Es la misma lista agrupada del resto de la aplicación
+ * (specs/aplicacion-nativa.md §7), y el orden se cambia tocando su rótulo.
  */
 function tablaDePersonas(personas, ctx) {
   if (!personas.length) return el('p', { class: 'vacio', texto: 'Aquí no hay nadie todavía.' });
 
-  // Sin `role="button"`: anulaba la semántica de fila y con ella las tres
-  // cabeceras de columna, que es lo único que esta tabla le cuenta a quien
-  // no la ve. Tocable y enfocable sigue siendo.
-  const fila = (persona) => el('tr', {
-    tabindex: '0',
-    onclick: () => abrirFicha(persona.id, ctx),
-    onkeydown: (evento) => {
-      if (evento.key === 'Enter' || evento.key === ' ') {
-        evento.preventDefault();
-        abrirFicha(persona.id, ctx);
-      }
-    },
-  }, [
-    el('td', { texto: nombreCompleto(persona) }),
-    el('td', { texto: deQuienEs(persona, ctx) }),
-    el('td', {}, [celdaDeCumple(persona)]),
-  ]);
-
-  return el('div', { class: 'tabla-personas' }, [
-    el('table', {}, [
-      el('thead', {}, [
-        el('tr', {}, [
-          cabeceraOrdenable('Quién', 'nombre'),
-          // El parentesco no ordena: «sobrino» quince veces seguidas no es un
-          // orden, es la misma palabra repetida.
-          el('th', { scope: 'col', texto: 'De qué' }),
-          cabeceraOrdenable('Cumple', 'cumple'),
-        ]),
+  return el('div', { class: 'grupo' }, [
+    el('button', {
+      class: 'orden-de-lista', type: 'button',
+      'aria-label': `Ordenadas por ${orden === 'cumple' ? 'cumpleaños' : 'nombre'}. Cambiar el orden.`,
+      onclick: () => { orden = orden === 'cumple' ? 'nombre' : 'cumple'; repintar(); },
+    }, [orden === 'cumple' ? 'Por cumpleaños' : 'Por nombre', el('span', { 'aria-hidden': 'true', texto: ' ⇅' })]),
+    ...ordenar(personas).map((persona) => el('button', {
+      class: 'tarjeta fila-persona', type: 'button', onclick: () => abrirFicha(persona.id, ctx),
+    }, [
+      el('div', { class: 'tarjeta-fila' }, [
+        el('h3', { texto: nombreCompleto(persona) }),
+        el('span', { class: 'empujar' }, [celdaDeCumple(persona)]),
       ]),
-      el('tbody', {}, ordenar(personas).map(fila)),
-    ]),
-  ]);
-}
-
-/** El «+» de un círculo, ahora al pie de su lista y no como celda de rejilla.
- *  Sigue sabiendo a cuál añade, que es lo que importaba. */
-function filaDeAnadir(circulo, ctx) {
-  if (!ctx.vista.esAdministrador()) return null;
-  return el('button', {
-    class: 'anadir-persona', type: 'button',
-    onclick: () => abrirFormularioPersona(ctx, { circulo }),
-  }, [
-    el('span', { class: 'anadir-signo', 'aria-hidden': 'true', texto: '+' }),
-    el('span', { texto: `Añadir a ${CIRCULOS[circulo]}` }),
+      el('p', { texto: deQuienEs(persona, ctx) }),
+    ])),
   ]);
 }
 
@@ -286,28 +257,6 @@ function ordenar(personas) {
     return [...personas].sort((a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'));
   }
   return [...personas].sort((a, b) => diasHastaElCumple(a) - diasHastaElCumple(b));
-}
-
-/**
- * Una cabecera de columna que ordena por ella.
- *
- * Va en el `<th>` y no en un mando aparte porque la cabecera **ya está ahí** y
- * ya nombra la columna: un segundo segmentado debajo del de los círculos habría
- * sido otra fila de mandos para decir lo que la tabla dice sola. `aria-sort` es
- * lo que hace que esto exista también para quien no la ve.
- */
-function cabeceraOrdenable(texto, clave) {
-  const activa = orden === clave;
-  return el('th', {
-    scope: 'col',
-    'aria-sort': activa ? 'ascending' : 'none',
-  }, [
-    el('button', {
-      class: 'orden-columna', type: 'button',
-      'data-activa': activa ? 'si' : null,
-      onclick: () => { orden = clave; repintar(); },
-    }, [texto]),
-  ]);
 }
 
 // ------------------------------------------------------- Quién es cada uno --
@@ -442,7 +391,7 @@ export function abrirFicha(personaId, ctx) {
   if (!persona) return;
   const esMia = personaId === ctx.vista.yo.id;
 
-  abrirHoja(persona.nombre, (cuerpo) => {
+  abrirPantalla(persona.nombre, (cuerpo) => {
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
       avatar(persona),
       el('div', {}, [
@@ -576,7 +525,7 @@ export function abrirFicha(personaId, ctx) {
         if (!enviado) avisar('No he podido compartirlo');
       },
     }),
-  ]);
+  ], { clave: `ficha:${personaId}`, otraVez: () => abrirFicha(personaId, ctx) });
 }
 
 /**
@@ -715,16 +664,12 @@ function campoDeFecha(valorInicial) {
 
   return {
     control,
-    campo: el('div', { class: 'campo' }, [
-      el('label', { texto: 'Fecha de nacimiento' }),
-      el('div', { class: 'fecha-doble' }, [
-        selector.nodo,
-        el('div', { class: 'fecha-escrita' }, [texto, listo]),
-      ]),
-      el('p', {
-        class: 'pista',
-        texto: 'De aquí sale su cumpleaños en la agenda, todos los años y sin tocar nada. Se puede elegir en el calendario o escribirla.',
-      }),
+    // Escrita a la derecha, y el calendario como un icono al lado: con la fecha
+    // en palabras además, la misma respuesta salía dos veces en la fila.
+    campo: el('div', { class: 'campo campo-fila campo-nacimiento' }, [
+      el('label', { texto: 'Nacimiento' }),
+      el('div', { class: 'fecha-escrita' }, [texto, listo]),
+      selector.nodo,
     ]),
   };
 }
@@ -813,10 +758,9 @@ function campoDeSanto(valorInicial, nombreActual, ctx) {
     texto.value = digitos.length > 2 ? `${digitos.slice(0, 2)}/${digitos.slice(2)}` : digitos;
   });
 
-  const nodo = el('div', { class: 'campo', 'data-con-destello': redaccionDisponible(ctx.vista.datos) ? 'si' : null }, [
+  const nodo = el('div', { class: 'campo campo-fila', 'data-con-destello': redaccionDisponible(ctx.vista.datos) ? 'si' : null }, [
     el('label', { texto: 'Santo' }),
     texto,
-    el('p', { class: 'pista', texto: 'Día y mes. Sale en la agenda cada año, como el cumpleaños. Vacío es no tener santo.' }),
   ]);
 
   if (redaccionDisponible(ctx.vista.datos)) {
@@ -839,7 +783,7 @@ function campoDeSanto(valorInicial, nombreActual, ctx) {
         }
       },
     }, [icono('destello')]);
-    nodo.insertBefore(destello, nodo.lastChild);
+    nodo.append(destello);
   }
 
   return {
@@ -892,7 +836,6 @@ function bloqueDeAusencias(persona, ctx) {
                 await retirar('ausencia', ausencia.id);
                 avisar('Ausencia quitada');
                 ctx.refrescar();
-                abrirFicha(persona.id, ctx);
               },
             }, ['Quitar']),
           ]),
@@ -954,12 +897,12 @@ function abrirFormularioAusencia(persona, ctx) {
               activo: 1,
             });
             toque('media');
+            cerrarHoja();
             avisar('Ausencia apuntada');
             ctx.refrescar();
-            abrirFicha(persona.id, ctx);
           },
         }, ['Apuntar']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: () => abrirFicha(persona.id, ctx) }, ['Cancelar']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -972,12 +915,8 @@ function abrirFormularioAusencia(persona, ctx) {
  */
 /**
  * El formulario de una persona.
- *
- * `alGuardar` existe para quien llega aquí de paso: el cumpleaños de la agenda
- * manda a corregir una fecha de nacimiento y quiere recuperar su hoja al
- * terminar, en vez de dejar a quien la corrigió mirando la ficha.
  */
-export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida', alGuardar = null } = {}) {
+export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' } = {}) {
   const persona = id ? ctx.vista.persona(id) : null;
   const deCasa = ctx.vista.personasDe('familia');
 
@@ -1030,7 +969,7 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida', 
       );
       parentesco.value = opciones.includes(elegido) || elegido === PARENTESCO_OTRO ? elegido : '';
       pista.textContent = grupo.value === 'familia'
-        ? 'De esto sale lo que cada uno de casa lee bajo el nombre de los demás: una hija ve «mamá» donde su madre se ve a sí misma.'
+        ? 'De aquí sale lo que cada uno lee bajo el nombre de los demás.'
         : '';
       pista.hidden = !pista.textContent;
       ajustarOtro();
@@ -1053,18 +992,18 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida', 
     // (`specs/propuesta-formularios-fechas-regalos.html`, A1).
     const mas = masOpciones('cómo la llamáis, nacimiento, santo, género, acceso', { abierto: Boolean(persona) });
     mas.cuerpo.append(
-      campo('Cómo la llamáis', apodo, 'El apodo, si en casa no se usa el nombre. Sale en las dos letras de la semana, en Lío y en lo que redacta la IA; la ficha sigue con el nombre.'),
+      campo('Cómo la llamáis', apodo, 'El apodo que sale en la semana, en Lío y en lo que redacta la IA.'),
       campoNacimiento,
       campoSanto,
-      campo('Género', genero, 'Solo sirve para nombrar bien: elegir entre «mamá» y «papá», o entre «hermana» y «hermano», cuando el parentesco no lo dice.'),
+      campo('Género', genero, 'Solo para nombrar bien: «mamá» o «papá».'),
     );
     cuerpo.append(
       campo('Nombre', nombre),
       campo('Apellidos', apellidos),
       campo('Círculo', grupo, hayHueco
-        ? `${CIRCULOS.familia} es el hogar y son ${TAMANO_FAMILIA}: no es un grupo que crezca.`
+        ? null
         : `${CIRCULOS.familia} ya está completa con ${TAMANO_FAMILIA}. Para cambiar a alguien de sitio, hazlo primero en su ficha.`),
-      el('div', { class: 'campo' }, [
+      el('div', { class: 'campo campo-fila' }, [
         el('label', { texto: 'Parentesco' }), parentesco, pista,
       ]),
       campoOtro,
@@ -1073,8 +1012,8 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida', 
     );
     mas.cuerpo.append(campo('Acceso', rol,
       persona?.tiene_cuenta
-        ? 'Quitarle la cuenta deshace su vínculo con Apple: para volver a entrar tendría que solicitarlo otra vez.'
-        : 'El vínculo con Apple no se escribe aquí: se establece al aprobar una solicitud.'));
+        ? null
+        : 'La cuenta se enlaza con Apple al aprobar su solicitud.'));
 
     // Quitarle la cuenta a alguien no puede ser un desliz del desplegable: es
     // la misma operación que la baja voluntaria —que confirma con una hoja de
@@ -1130,7 +1069,6 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida', 
             activa: 1,
           });
           cerrarHoja(); avisar('Ficha guardada'); ctx.refrescar();
-          alGuardar?.();
         },
       }, [persona ? 'Guardar' : 'Crear']);
 

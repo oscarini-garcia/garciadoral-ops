@@ -164,7 +164,7 @@ html, body {
 button, input, select, textarea { font: inherit; color: inherit; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 button { background: none; border: 0; cursor: pointer; }
-:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; border-radius: 8px; }
 
 /* Un campo que Safari autorrellena —el nombre de la sala de espera, el
    correo— deja de pintar con `color`: WebKit pasa a `-webkit-text-fill-color`,
@@ -186,7 +186,7 @@ textarea:-webkit-autofill:focus {
 
 .eyebrow {
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -205,31 +205,31 @@ textarea:-webkit-autofill:focus {
 .acceso h1 {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: 34px;
+  font-size: 30px;
   line-height: 1.1;
   letter-spacing: -.015em;
   text-wrap: balance;
 }
-.acceso-texto { color: var(--ink-soft); font-size: 15.5px; max-width: 34ch; }
+.acceso-texto { color: var(--ink-soft); font-size: 15px; max-width: 34ch; }
 .acceso-aviso {
   background: var(--regalo-suave);
   color: var(--regalo);
   border-radius: var(--radio);
   padding: 12px 14px;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .apple-boton {
   min-height: var(--toque);
   display: flex; align-items: center; justify-content: center; gap: 9px;
   background: var(--ink); color: var(--paper);
   border-radius: var(--radio);
-  font-weight: 500; font-size: 16px;
+  font-weight: 500; font-size: 17px;
   user-select: none;
 }
-.acceso-pie { color: var(--ink-faint); font-size: 13.5px; max-width: 34ch; margin-top: -8px; }
+.acceso-pie { color: var(--ink-faint); font-size: 13px; max-width: 34ch; margin-top: -8px; }
 .enlace-discreto {
   color: var(--ink-soft);
-  font-size: 14.5px;
+  font-size: 15px;
   text-decoration: underline;
   text-underline-offset: 3px;
   min-height: var(--toque);
@@ -246,76 +246,12 @@ textarea:-webkit-autofill:focus {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-
-/* ------------------------------------------------------------ Estructura -- */
-
-/* Alto exacto y no mínimo: la ventana es el marco, y lo que crece es lo de
-   dentro (`.pantalla`), no la aplicación. */
-.aplicacion { height: 100dvh; display: flex; flex-direction: column; }
-
-.cabecera {
-  flex: none; z-index: 20;
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  backdrop-filter: saturate(1.4) blur(12px);
-  border-bottom: 1px solid var(--line);
-  padding: max(10px, env(safe-area-inset-top)) 20px 0;
-}
-/* El título empuja a los mandos contra el borde, y cuando no hay título
-   —la agenda no pone ninguno— empujan ellos solos. Antes lo hacía el punto
-   de la sincronización con su `margin-left: auto`, y se fue a Ajustes. */
-.cabecera-fila { display: flex; align-items: baseline; gap: 12px; justify-content: flex-end; }
-.titulo-pantalla {
-  margin-right: auto;
-  font-family: var(--serif);
-  font-weight: 500; font-size: 29px; letter-spacing: -.01em;
-  min-width: 0; text-wrap: balance;
-}
-/* El de la agenda lleva un año, así que sus cifras van de ancho fijo: si no, el
-   rótulo se mueve un pelo al pasar de mes. Del mismo tamaño que el de las demás
-   pestañas desde que dejó de nombrar los días del tramo —«Julio de 2026» y no
-   «20 – 26 de Julio de 2026»—, que ya están escritos en la columna de la
-   izquierda. Solo desborda la semana que cambia de año, una al año, y esa se
-   parte en dos antes que recortar el rótulo el resto del año. */
-.titulo-pantalla[data-pestana="semana"] {
-  font-variant-numeric: tabular-nums;
-}
 /* La agenda no pone título: allí la cabecera se queda con el indicador y los
    ajustes, que van igualmente contra el borde porque quien empuja es el
    indicador y no el título. */
 .titulo-pantalla:empty { display: none; }
-.subcabecera { display: flex; align-items: center; gap: 8px; padding: 8px 0 10px; flex-wrap: wrap; }
-.subcabecera:empty { padding: 0 0 10px; }
-
-/* Solo el punto, con sitio alrededor para que el dedo lo encuentre: sin la
-   palabra, el blanco que la rodea es lo único que lo hace tocable. */
-/* Donde estaba el punto de la sincronización, que se fue a Ajustes. Lo que
-   queda en la cabecera solo aparece cuando hay algo: el sobre de los avisos y,
-   en demostración, su pastilla. El primero de los dos empuja contra el borde. */
-.pastilla-demo {
-  margin-left: auto; align-self: center;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--aviso); border: 1px solid var(--aviso); border-radius: 999px;
-  padding: 2px 8px;
-}
+.titulo-pantalla::first-letter, .barra-titulo::first-letter { text-transform: uppercase; }
 .pastilla-demo[hidden] { display: none; }
-/* Sin punto ni número encima: el sobre **solo existe cuando hay algo**, así que
-   que esté ya es el aviso. */
-#botonAvisos { color: var(--tinta); }
-#botonAvisos[hidden] { display: none; }
-#botonAvisos { margin-right: 0; }
-
-.icono-cabecera {
-  display: inline-flex; align-items: center; justify-content: center;
-  align-self: center;
-  width: 32px; height: 32px; margin: -6px 0;
-  border-radius: 50%;
-  color: var(--ink-faint);
-}
-/* El margen negativo, solo en el último: es lo que alinea el dibujo con el
-   margen de la página en lugar de dejar el aire de su área de toque. Aplicado a
-   los dos se comería la mitad del hueco que los separa. */
-.cabecera-fila > .icono-cabecera:last-child { margin-right: -6px; }
-.icono-cabecera:hover, .icono-cabecera:focus-visible { color: var(--ink-soft); background: var(--paper-2); }
 
 /* Progreso de la actualización: una línea por fase, con la que está en curso
    destacada. Se sustituye entera en cada paso. */
@@ -352,49 +288,12 @@ textarea:-webkit-autofill:focus {
 }
 .novedades::-webkit-scrollbar { display: none; }
 .novedad { flex: 0 0 86%; scroll-snap-align: start; }
-.novedad .novedad-meta { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); }
-.novedad .novedad-titulo { font-size: 15.5px; font-weight: 600; color: var(--ink); }
-
-/* Lo único que se desplaza. Antes se desplazaba el documento entero, con la
-   cabecera pegada arriba y la barra de pestañas fija abajo, y la barra de
-   desplazamiento —que es del *documento*— recorría la altura entera de la
-   ventana y se dibujaba por encima de las dos. Confinándola aquí queda entre
-   ellas, que es donde está lo que se desplaza. De paso, el `scrollTo` que
-   app.js hace sobre `#pantalla` al cambiar de pestaña pasa a servir para algo:
-   hasta ahora era una llamada sobre un elemento que no se desplazaba. */
-.pantalla {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto;
-  /* Que el rebote del final de la lista se quede aquí y no lo herede la
-     página, que ya no se desplaza. */
-  overscroll-behavior: contain;
-  /* La columna se centra con el relleno y no con `max-width` + `margin`,
-     porque ahora esta caja es la que lleva la barra de desplazamiento: con
-     ancho limitado, en una pantalla ancha la barra aparecería pegada al borde
-     de la columna y no al de la ventana. En el teléfono los dos cálculos dan
-     lo mismo, 20px. */
-  padding: 14px max(20px, calc((100% - var(--ancho)) / 2)) 20px;
-}
-/* En Regalos, debajo del conmutador arranca casi siempre otra fila de mandos
-   —las pastillas de para quién, o las de quién lo lleva—, y dos filas de cosas
-   tocables pegadas se leen como una sola. Le damos aire a la de abajo. En la
-   agenda no hace falta: allí lo que sigue es la rejilla, que ya trae su línea. */
-.pantalla-regalos { padding-top: 26px; }
-/* Lo que explica cada apartado de Regalos: quién ve lo que hay en él
-   (specs/propuesta-regalos-para-mi-y-para-otros.html, B1). En gris, y lo que
-   importa en tinta. */
-.ayuda-apartado { margin: -12px 0 6px; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.novedad .novedad-meta { font-family: var(--mono); font-size: 13px; color: var(--ink-faint); }
+.novedad .novedad-titulo { font-size: 15px; font-weight: 600; color: var(--ink); }
 /* En «Para mí» y «Para otros» la pantalla reparte su alto entre los hijos; la
    ayuda no entra en el reparto, o se quedaría con medio hueco del final. */
 .pantalla-ideas > .ayuda-apartado { flex: 0 0 auto; }
 .ayuda-apartado strong { color: var(--ink); font-weight: 600; }
-/* El «+» de Regalos, primera fila de la lista y con lo que crea escrito (A1):
-   el molde de la fila de escribir de Sitios, con su raya debajo. */
-.fila-anadir {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px;
-  padding: 0; margin: 0 0 6px; border: 0; border-bottom: 1px solid var(--line);
-  background: transparent; color: var(--tinta); font: inherit; font-size: 16px; font-weight: 600; text-align: left;
-}
-.fila-anadir-mas { font-size: 22px; line-height: 1; font-weight: 500; }
 
 /* La agenda estira su cuerpo hasta el final de la pantalla: el deslizamiento
    que pasa de semana se escucha ahí, y por debajo del domingo es donde el
@@ -425,7 +324,7 @@ textarea:-webkit-autofill:focus {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   /* A seis, «Regalos» y «Agenda» tienen 65 puntos en un iPhone de 390: cabe
      con un punto menos de letra y sin el aire de las letras. */
-  font-size: 10.5px; letter-spacing: 0; color: var(--ink-faint);
+  font-size: 11px; letter-spacing: 0; color: var(--ink-faint);
   padding: 7px 2px; min-width: 0;
 }
 .tab[hidden] { display: none; }
@@ -434,42 +333,24 @@ textarea:-webkit-autofill:focus {
 .tab-icono { width: 22px; height: 22px; display: block; }
 .tab[aria-current="page"] { color: var(--tinta); }
 
-.fab {
-  position: fixed; z-index: 31;
-  right: 20px; bottom: calc(74px + env(safe-area-inset-bottom));
-  width: 52px; height: 52px; border-radius: 50%;
-  background: var(--tinta); color: var(--paper);
-  display: grid; place-items: center;
-  box-shadow: var(--sombra);
-}
-.fab svg { width: 24px; height: 24px; }
-.fab[hidden] { display: none; }
-
 /* ------------------------------------------------------------- Controles -- */
 
 .seg {
   display: inline-flex; gap: 3px; padding: 3px;
-  background: var(--paper-2); border: 1px solid var(--line); border-radius: 10px;
+  background: var(--paper-2); border: 1px solid var(--line); border-radius: 8px;
   /* Sus rótulos no encogen: si se le quita anchura, el texto se sale por
      debajo del borde en lugar de estrecharse. Antes que eso, que baje de línea
      lo que venga detrás. */
   flex: none;
 }
 .seg button {
-  min-height: 38px; padding: 6px 12px; border-radius: 7px;
-  font-size: 15.5px; color: var(--ink-soft);
+  min-height: 38px; padding: 6px 12px; border-radius: 8px;
+  font-size: 15px; color: var(--ink-soft);
 }
 .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); box-shadow: var(--sombra); }
 
-/* Dentro de un campo ocupa el ancho y reparte a partes iguales, como en la
-   pantalla de personas. Ahí es un mando que gobierna lo que hay debajo y se
-   ciñe a sus rótulos; aquí es el valor de un campo, y un control a media fila
-   deja un hueco a la derecha que se lee como si faltara algo. */
-.campo > .seg { display: flex; }
-.campo > .seg button { flex: 1; padding: 6px 8px; }
-
 .paso { display: inline-flex; align-items: center; gap: 4px; }
-.paso button { width: 36px; height: 36px; border-radius: 8px; color: var(--ink-soft); font-size: 19px; }
+.paso button { width: 36px; height: 36px; border-radius: 8px; color: var(--ink-soft); font-size: 17px; }
 .paso button:hover { background: var(--paper-2); }
 
 /* Los mandos de la agenda, en una sola fila: con qué vista se mira, por dónde
@@ -484,7 +365,7 @@ textarea:-webkit-autofill:focus {
 .vistas .icono-accion { width: 34px; height: 34px; }
 .vistas .icono-accion .icono-svg svg { width: 17px; height: 17px; }
 .vistas .icono-accion.con-texto { width: auto; padding: 0 12px 0 10px; gap: 6px; display: inline-flex; align-items: center; }
-.icono-accion-texto { font-size: 14.5px; }
+.icono-accion-texto { font-size: 15px; }
 @media (max-width: 340px) {
   .vistas .icono-accion.con-texto { width: 34px; padding: 0; justify-content: center; }
   .icono-accion-texto { display: none; }
@@ -501,7 +382,7 @@ textarea:-webkit-autofill:focus {
 }
 /* En los teléfonos estrechos de verdad, el conmutador aprieta un poco más. */
 @media (max-width: 360px) {
-  .seg button { padding: 5px 7px; font-size: 13.5px; }
+  .seg button { padding: 5px 7px; font-size: 13px; }
 }
 .empujar { margin-left: auto; }
 
@@ -509,7 +390,7 @@ textarea:-webkit-autofill:focus {
 
 /* El saludo ocupa la línea del título, así que aquí abajo solo queda qué día es
    hoy: es lo que sitúa la lista que viene debajo, y el saludo no lo dice. */
-.hoy-fecha { font-size: 14.5px; color: var(--ink-soft); }
+.hoy-fecha { font-size: 15px; color: var(--ink-soft); }
 
 /* Columna, para que el pie se pueda ir al fondo. */
 .pantalla-hoy { display: flex; flex-direction: column; }
@@ -519,12 +400,12 @@ textarea:-webkit-autofill:focus {
 .riel { display: flex; flex-direction: column; margin-top: 4px; }
 .riel-fila { position: relative; display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; min-height: 30px; border-top: 1px solid var(--line); }
 .riel-fila[data-pasada="si"] { opacity: .45; }
-.riel-hora { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); padding-top: 3px; font-variant-numeric: tabular-nums; }
+.riel-hora { font-family: var(--mono); font-size: 13px; color: var(--ink-faint); padding-top: 3px; font-variant-numeric: tabular-nums; }
 .riel-cosas { display: flex; flex-direction: column; gap: 2px; padding: 2px 0; min-width: 0; }
 .riel-ahora { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--tinta); pointer-events: none; }
 .riel-ahora::before { content: ''; position: absolute; left: 30px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--tinta); }
 .riel .linea-titulo, .grupo > .linea .linea-titulo { white-space: normal; }
-.hoy-nada { color: var(--ink-faint); font-size: 14.5px; margin: 2px 0 4px; }
+.hoy-nada { color: var(--ink-faint); font-size: 15px; margin: 2px 0 4px; }
 /* Lío en Hoy: solo las monedas, como en la agenda (B3). */
 .hoy-lio { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hoy-fila { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 2px 0; }
@@ -543,7 +424,7 @@ textarea:-webkit-autofill:focus {
    Alineada a la izquierda a mano: es un `button`, y los botones centran. */
 .hoy-chispa {
   font-family: var(--serif); font-style: italic;
-  font-size: 15.5px; line-height: 1.45; color: var(--ink-soft);
+  font-size: 15px; line-height: 1.45; color: var(--ink-soft);
   text-align: left; padding: 2px 0 4px; margin-bottom: 4px;
   text-wrap: pretty;
 }
@@ -554,7 +435,7 @@ textarea:-webkit-autofill:focus {
    habla desde dentro del bloque, con el perro por sujeto. */
 .lio-voz {
   font-family: var(--serif); font-style: italic;
-  font-size: 14.5px; line-height: 1.45; color: var(--ink-soft);
+  font-size: 15px; line-height: 1.45; color: var(--ink-soft);
   text-align: left; padding: 0 0 8px 2px; width: 100%;
   text-wrap: pretty;
 }
@@ -570,7 +451,7 @@ textarea:-webkit-autofill:focus {
    esté vacío: es un pie de pantalla, no la última línea de la lista. */
 .pie-version { margin-top: auto; padding-top: 28px; display: flex; justify-content: flex-end; }
 .version {
-  font-family: var(--mono); font-size: 12px;
+  font-family: var(--mono); font-size: 13px;
   color: var(--ink-faint); text-align: right;
   /* El relleno lo hace tocable y el margen negativo lo devuelve al borde: sin
      los dos, o no se acierta con el dedo o queda separado de la esquina. */
@@ -582,74 +463,6 @@ textarea:-webkit-autofill:focus {
 .version[data-estado="curso"] { color: var(--ink-soft); }
 .version[data-estado="fallo"] { color: var(--regalo); }
 
-/* ------------------------------------------------------------------- Lío -- */
-
-/* Lío como columna de la fila del día: día, Lío y evento.
-
-   Empezó siendo una banda de siete columnas encima de la rejilla y se metió
-   dentro de la fila, que es donde se lee mejor: el jueves se cuenta entero de un
-   renglón —qué día es, quién saca al perro, qué hay— y la banda dejó libres sus
-   62 puntos de la parte de arriba, que es la única que se ve sin desplazar.
-
-   **La fila no crece por esto.** Su altura la marca la columna de la fecha —el
-   número en 22 puntos de serifa—, y las dos pastillas apiladas caben debajo, en
-   un hueco que antes se desperdiciaba.
-
-   **El aire no es igual a los dos lados**, y no por capricho: el número del día
-   es grande y oscuro, y se despega solo de lo que venga detrás; entre las
-   pastillas y el evento hay dos cosas del mismo tamaño y del mismo peso, y ahí
-   hace falta el hueco de verdad. El sitio sale de la columna de la fecha, que
-   llevaba 52 puntos para escribir dos cifras (specs/propuesta-lio-en-la-fila.html). */
-/* El carril de Lío se fue (E1 en specs/propuesta-ocho-cosas.html): los
-   turnos son ahora la primera y la última línea del día, en orden con lo
-   demás, y la semana vuelve a ser dos columnas siempre. */
-.semana-cabecera { grid-template-columns: 52px 1fr; column-gap: 0; }
-
-.semana-cabecera {
-  display: grid;
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--ink-faint);
-  padding: 0 0 5px; border-bottom: 1px solid var(--line);
-}
-.semana-cabecera span:nth-child(2) { white-space: nowrap; }
-
-/* La columna entera es el blanco, y las pastillas de dentro son lo que se ve:
-   cada una mide unos 40 × 18 puntos, la mitad de lo que pide un dedo, así que
-   tocar un turno suelto sería apuntar. Abre el día de Lío con los dos. */
-.lio-col {
-  display: flex; flex-direction: column; gap: 3px; justify-content: center;
-  background: none; border: 0; padding: 0; cursor: pointer;
-}
-.lio-marca {
-  display: flex; align-items: center; gap: 3px;
-  font-family: var(--mono); font-size: 10.5px; line-height: 1;
-  padding: 3px 4px; border-radius: 999px; border: 1px solid transparent;
-  background: var(--paper-3); color: var(--ink-soft);
-}
-.lio-marca-turno { font-size: 9px; }
-
-/* Hecho es lo único que se rellena: al recorrer la semana, lo que salta a la
-   vista es lo que ya está resuelto y lo que se quedó sin marcar. */
-.lio-marca[data-estado="hecho"] { background: var(--tinta); color: var(--paper); }
-.lio-marca[data-estado="sin-marcar"] {
-  background: transparent; border-color: var(--aviso); border-style: dashed; color: var(--aviso);
-}
-.lio-marca[data-estado="sin-asignar"] { background: transparent; color: var(--ink-faint); }
-/* Contestado que no salió: ni relleno como lo hecho ni de aviso como lo que
-   sigue sin contestar. Es un turno resuelto, y lo que dice es que ese día el
-   perro no salió; el trazo continuo y apagado lo separa de las dos cosas. */
-.lio-marca[data-estado="no-hecho"] {
-  background: transparent; border-color: var(--line); color: var(--ink-faint);
-}
-
-/* El turno propio se dice con el fondo y no con un anillo alrededor. El anillo
-   se salía de la pastilla y llamaba más la atención que el estado del turno,
-   que es lo que de verdad hay que leer al recorrer la semana. Solo se tiñe lo
-   que está por venir: un turno propio ya hecho es antes hecho que mío, y uno
-   que venció sin marcar es antes un olvido. */
-.lio-marca[data-estado="previsto"][data-mio="si"] { background: var(--tinta-suave); color: var(--tinta); }
-.lio-marca[data-pedido="si"] { border-color: var(--regalo); border-style: dashed; color: var(--regalo); }
-
 /* El cuadro de Ajustes: una línea por día y el nombre escrito entero.
 
    No comparte figura con el carril a propósito. Aquí no hay que caber en siete
@@ -657,8 +470,8 @@ textarea:-webkit-autofill:focus {
    hace falta abreviar a nadie ni distinguirlo por su color. */
 .lio-dias { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .lio-dia {
-  display: grid; grid-template-columns: 32px 1fr 1fr; gap: 6px; align-items: center;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--paper-2); padding: 2px 8px;
+  display: grid; grid-template-columns: 44px 1fr 1fr; gap: 6px; align-items: center;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); padding: 2px 8px;
 }
 /* Los dos rótulos de columna, escritos una sola vez arriba. Sin caja: no es una
    línea del cuadro, es lo que dice qué es cada mitad. */
@@ -666,22 +479,17 @@ textarea:-webkit-autofill:focus {
   border: 0; background: transparent; padding: 0 8px; min-height: 0;
 }
 .lio-dia-cabecera span {
-  font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .1em;
   text-transform: uppercase; color: var(--ink-faint); padding-left: 6px;
 }
 .lio-dia-rotulo { font-size: 13px; color: var(--ink-soft); }
 .lio-dia-turno {
   display: flex; align-items: center; gap: 6px;
   min-height: 34px; padding: 2px 6px; border-radius: 8px;
-  font-size: 13.5px; text-align: left; min-width: 0;
+  font-size: 13px; text-align: left; min-width: 0;
 }
 .lio-dia-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lio-dia-turno[data-vacio="si"] .lio-dia-nombre { color: var(--ink-faint); }
-
-/* La cabecera y la rejilla van pegadas: la raya de debajo de los rótulos es la
-   misma que abría la semana, no una segunda. */
-.agenda-semana { display: flex; flex-direction: column; }
-.agenda-semana .semana { border-top: 0; }
 
 /* Lo de Lío en Hoy: la banda de lo que hay que contestar y las filas de turno. */
 .lio-banda { display: flex; flex-direction: column; gap: 9px; margin-bottom: 4px; }
@@ -701,13 +509,7 @@ textarea:-webkit-autofill:focus {
    encima de la hoja. */
 .lio-propuesta { display: flex; flex-direction: column; gap: 9px; }
 .lio-propuesta + .lio-propuesta { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 5px; }
-.lio-peticion p, .lio-propuesta p { font-size: 14.5px; }
-
-.lio-fila {
-  display: flex; align-items: center; gap: 10px;
-  border: 1px solid var(--line); border-radius: 12px;
-  background: var(--paper-2); padding: 9px 12px;
-}
+.lio-peticion p, .lio-propuesta p { font-size: 15px; }
 .lio-fila[data-estado="hecho"] { background: var(--tinta-suave); border-color: transparent; }
 /* Contestado que no salió: sin tinte, porque no hay nada que celebrar, pero
    tampoco nada pendiente. */
@@ -723,7 +525,7 @@ textarea:-webkit-autofill:focus {
   flex: 1 1 auto; min-width: 0; text-align: left;
 }
 .lio-fila-titulo { font-size: 15px; }
-.lio-fila-pista { font-size: 12.5px; color: var(--ink-soft); }
+.lio-fila-pista { font-size: 13px; color: var(--ink-soft); }
 /* Los nombres a quien pedirle el turno, y Cancelar empujado a la derecha de esa
    misma línea: cuando el turno propio está por venir no hay nada que marcar, así
    que esta es la única línea de verbos de la hoja.
@@ -737,7 +539,6 @@ textarea:-webkit-autofill:focus {
    caben, la salida baja sola y se queda a la derecha del renglón siguiente. */
 .lio-relevo { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .lio-relevo-nombre { padding-left: 12px; padding-right: 12px; }
-.lio-relevo-salida { margin-left: auto; display: flex; }
 
 /* Marcar el turno: una casilla redonda con el visto dentro, en trazo suave
    mientras está por hacer. Es el gesto que se repite dos veces al día, así que
@@ -772,68 +573,18 @@ textarea:-webkit-autofill:focus {
    casilla que se desmarque de un toque. */
 .lio-nada { flex: none; display: grid; place-items: center; width: 34px; color: var(--ink-faint); }
 .lio-nada .icono-svg svg { width: 17px; height: 17px; }
-
-/* -------------------------------------------------------- Vista de semana -- */
-
-/* Cada día en su tarjeta (A4 en specs/propuesta-separacion-dias.html): con
-   Lío como primera y última línea todos los días tienen tres renglones y con
-   una raya fina se pegaban. Entre tarjetas se ve el fondo de la página, como
-   entre las de Regalos; hoy conserva su tinte, ahora como fondo de su tarjeta. */
-.semana { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
-
-.dia {
-  display: grid;
-  grid-template-columns: 54px 1fr;
-  gap: 10px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
-  min-height: 58px;
-}
-.dia[data-hoy="si"] { border-color: var(--tinta); box-shadow: inset 0 0 0 .5px var(--tinta); }
-/* Un festivo tiñe el día entero, y su nombre va en su color, sin emoji ni hora
-   (specs/propuesta-festivos.html, D3). */
-.dia[data-festivo="si"] { background: var(--festivo-suave); }
 .grupo[data-festivo="si"] { background: var(--festivo-suave); border-radius: 12px; padding: 10px 12px; }
 .linea[data-festivo="si"] .linea-titulo { color: var(--festivo); font-weight: 500; }
 .festivo-fila { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 8px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .festivo-fila:first-child { border-top: 0; }
 .festivo-fecha { flex: none; width: 46%; color: var(--ink-soft); }
 .festivo-nombre { flex: 1; min-width: 0; }
-/* Lío en la semana: las monedas del detalle del mes, apiladas bajo el número
-   en la columna de la fecha, para que los eventos lleguen al borde
-   (specs/propuesta-semana-legible.html, A3). */
-.dia-columna { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.dia-lio { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.dia-lio .mes-lio-moneda { height: 22px; padding: 0 6px 0 4px; font-size: 10.5px; gap: 2px; }
-.dia-lio .mes-lio-moneda::after { inset: -2px -4px; }
-/* Y lo que no cabe en una línea pasa a la segunda, con tope de dos (B1). */
-.semana .linea-titulo { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* El navegador se queda solo el desplazamiento vertical; el horizontal es del
    gesto de cambiar de periodo. Con `manipulation`, que es lo que hereda de
    `body`, iOS podía tomar también el arrastre lateral y cancelar el puntero a
    medio gesto, y la semana dejó de pasar de semana. */
 .semana, .cuerpo-agenda, .cuerpo-dia { touch-action: pan-y; }
 .semana.arrastre-vertical, .cuerpo-dia.arrastre-vertical { touch-action: none; }
-/* El día arriba, con sus flechas (vista «Día»). */
-.titulo-dia-texto { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* La banda de un viaje se sale lo que mide su relleno, para que su emoji y su
-   hora caigan en la misma columna que los de las demás líneas. */
-.semana .linea[data-banda="si"] { margin: 0 -8px; width: calc(100% + 16px); }
-.dia-fecha { text-align: left; }
-.dia-inicial { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; color: var(--ink-faint); }
-.dia-numero { font-family: var(--serif); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.dia[data-hoy="si"] .dia-numero { color: var(--tinta); }
-.dia-contenido { display: flex; flex-direction: column; gap: 3px; min-width: 0; justify-content: flex-start; }
-/* El hueco de un día vacío ocupa todo su lado de la fila, que entera es la
-   superficie del doble toque con el que se crea el evento de ese día. */
-.dia-vacio {
-  align-self: stretch;
-  display: flex; align-items: center;
-  min-height: 28px;
-  color: var(--ink-faint); font-size: 15px;
-}
 
 /* Al cambiar de periodo, lo que entra lo hace por el lado del que se viene. */
 @keyframes entra-derecha { from { transform: translateX(16px); opacity: .35; } }
@@ -849,20 +600,20 @@ textarea:-webkit-autofill:focus {
   min-height: 28px; width: 100%; text-align: left;
   padding: 2px 0; min-width: 0;
 }
-.linea-emoji { flex: 0 0 auto; font-size: 16.5px; }
-.linea-titulo { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.linea-emoji { flex: 0 0 auto; font-size: 17px; }
+.linea-titulo { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
 .linea-hora { flex: 0 0 auto; font-family: var(--mono); font-size: 13px; color: var(--ink-faint); font-variant-numeric: tabular-nums; }
 .linea[data-continuacion="si"] .linea-titulo { color: var(--ink-soft); }
 .linea-banda { flex: 0 0 3px; align-self: stretch; border-radius: 2px; background: var(--tinta); opacity: .55; }
-.desbordamiento { font-size: 14px; color: var(--tinta); text-align: left; min-height: 26px; }
+.desbordamiento { font-size: 15px; color: var(--tinta); text-align: left; min-height: 26px; }
 
 /* Vista de mes */
 .mes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; touch-action: none; }
-.mes-cabecera { font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; color: var(--ink-faint); text-align: center; padding: 6px 0; }
+.mes-cabecera { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--ink-faint); text-align: center; padding: 6px 0; }
 .mes-celda {
   height: 38px; border-radius: 8px; display: flex;
   align-items: center; justify-content: center;
-  font-variant-numeric: tabular-nums; font-size: 15.5px; color: var(--ink-soft);
+  font-variant-numeric: tabular-nums; font-size: 15px; color: var(--ink-soft);
 }
 .mes-celda[data-algo="si"] { background: color-mix(in srgb, var(--tinta) 14%, transparent); color: var(--ink); }
 .mes-celda[data-festivo="si"] { background: var(--festivo-suave); color: var(--festivo); }
@@ -878,36 +629,12 @@ textarea:-webkit-autofill:focus {
   position: relative; display: inline-flex; align-items: center; gap: 4px;
   height: 28px; padding: 0 9px 0 6px; border-radius: 999px;
   border: 1.5px solid var(--line); background: var(--paper);
-  font-family: var(--mono); font-size: 12px; color: var(--ink-soft);
+  font-family: var(--mono); font-size: 13px; color: var(--ink-soft);
 }
 .mes-lio-moneda::after { content: ""; position: absolute; inset: -8px -2px; }
 .mes-lio-moneda[data-estado="hecho"] { border-color: var(--tinta); color: var(--ink); }
 .mes-lio-moneda[data-estado="no-hecho"] { border-color: var(--regalo); }
 .mes-lio-moneda[data-pedido="si"] { border-style: dashed; }
-
-/* ---------------------------------------------------------------- Piezas -- */
-
-.grupo { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
-.grupo:first-child { margin-top: 6px; }
-.grupo-titulo {
-  font-family: var(--mono); font-size: 11.5px; letter-spacing: .13em;
-  text-transform: uppercase; color: var(--ink-faint);
-}
-
-/* Los dos niveles de la vista de lista.
-
-   El rótulo de proximidad —«Esta semana»— sube a cuerpo de título en serifa, y
-   el separador de día se queda con la versalita diminuta que aquel llevaba. Solo
-   con eso, grupo y día quedarían pegados al empezar cada grupo y lo único que
-   los separaría sería el cuerpo de la letra; por eso el día lleva además una
-   raya fina que llega al margen. Lo que dice esa raya es «de aquí para abajo»,
-   que es exactamente lo que un separador de día quiere decir, y de paso lo
-   coloca por debajo del grupo sin discutir. Las cuatro formas que se estudiaron
-   están en `specs/prototipo-separadores-de-lista.html`. */
-.cuerpo-agenda .grupo-titulo {
-  font-family: var(--serif); font-size: 18px; font-weight: 500;
-  letter-spacing: -.01em; text-transform: none; color: var(--ink);
-}
 
 
 /* La cabecera de una persona dentro de una fecha señalada. No es un rótulo de
@@ -920,36 +647,27 @@ textarea:-webkit-autofill:focus {
 .persona-cabeza { display: flex; flex-direction: column; gap: 1px; }
 .persona-cabeza-fila { display: flex; align-items: center; gap: 10px; min-height: 34px; }
 .persona-cabeza h3 {
-  font-family: var(--serif); font-size: 20px; font-weight: 500; letter-spacing: -.01em;
+  font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: -.01em;
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .mas-regalo {
   margin-left: auto; flex: none;
-  width: 34px; height: 34px; border-radius: 9px;
+  width: 34px; height: 34px; border-radius: 8px;
   display: grid; place-items: center;
   background: var(--tinta-suave); color: var(--tinta);
   font-size: 22px; line-height: 1;
 }
 .mas-regalo:hover { filter: brightness(.97); }
 .persona-cuentas {
-  font-size: 13.5px; color: var(--ink-soft);
+  font-size: 13px; color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
 /* Lo que falta por comprar es lo único de la línea que pide algo, y se lee sin
    leerla. El dinero, en tinta plena: es la cifra que se ha venido a buscar. */
 .persona-cuentas .falta { color: var(--aviso); }
 .persona-cuentas .dinero { color: var(--ink); }
-
-.tarjeta {
-  background: var(--paper-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radio);
-  padding: 13px 15px;
-  display: flex; flex-direction: column; gap: 6px;
-  text-align: left; width: 100%;
-}
 .tarjeta h3 { font-size: 17px; font-weight: 600; letter-spacing: -.005em; }
-.tarjeta p { font-size: 14.5px; color: var(--ink-soft); }
+.tarjeta p { font-size: 15px; color: var(--ink-soft); }
 .tarjeta-fila { display: flex; align-items: center; gap: 9px; }
 
 /* La esquina es corta a propósito, y no la cápsula que era antes: en esta
@@ -960,8 +678,8 @@ textarea:-webkit-autofill:focus {
    casilla, para no estrenar un valor más. */
 .etiqueta {
   display: inline-flex; align-items: center; gap: 5px;
-  font-family: var(--mono); font-size: 11.5px; letter-spacing: .06em;
-  padding: 3px 9px; border-radius: 6px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
+  padding: 3px 9px; border-radius: 8px;
   background: var(--paper-3); color: var(--ink-soft);
 }
 .etiqueta[data-tono="regalo"] { background: var(--regalo-suave); color: var(--regalo); }
@@ -984,15 +702,15 @@ textarea:-webkit-autofill:focus {
   text-align: center;
   color: var(--sello-text);
 }
-.sello strong { display: block; font-family: var(--serif); font-size: 18.5px; font-weight: 500; }
-.sello span { font-size: 13.5px; opacity: .85; }
+.sello strong { display: block; font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.sello span { font-size: 13px; opacity: .85; }
 
 .vacio { color: var(--ink-faint); font-size: 15px; padding: 22px 0; text-align: center; }
 
 .avatar {
   width: 42px; height: 42px; border-radius: 50%;
   display: grid; place-items: center;
-  font-family: var(--mono); font-size: 14px; letter-spacing: .04em;
+  font-family: var(--mono); font-size: 15px; letter-spacing: .04em;
   color: var(--paper); flex: 0 0 auto;
 }
 
@@ -1001,25 +719,16 @@ textarea:-webkit-autofill:focus {
    verdad se consulta —de quién es y cuándo cumple—, que además cabe en menos
    alto (specs/ux.md §7.1). */
 .personas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
-.persona {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
-  /* Con cuatro columnas en un teléfono estrecho la celda baja de los setenta
-     píxeles, así que el relleno lateral es corto y el texto no se envuelve. */
-  padding: 9px 9px 10px; border-radius: var(--radio);
-  background: var(--paper-2); border: 1px solid var(--line);
-  text-align: left; min-height: var(--toque);
-  overflow: hidden;
-}
 .persona:hover { background: var(--paper-3); }
 .persona-nombre {
   font-size: 15px; line-height: 1.25;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .persona-quien {
-  font-size: 12.5px; color: var(--ink-soft); line-height: 1.3;
+  font-size: 13px; color: var(--ink-soft); line-height: 1.3;
   max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.persona-nota { font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); margin-top: 3px; }
+.persona-nota { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); margin-top: 3px; }
 /* Los años que hará, un peldaño por detrás de la fecha: acompañan, no compiten
    con el dato que se ha venido a mirar. */
 .persona-anos { color: var(--ink-faint); opacity: .8; }
@@ -1036,55 +745,6 @@ textarea:-webkit-autofill:focus {
 /* «Familia Extendida · 4» no cabe en media pantalla al cuerpo de los demás
    conmutadores, y partido deja el recuento huérfano en la segunda línea. */
 .grupo > .seg button { flex: 1; font-size: 13px; padding: 5px 6px; white-space: nowrap; }
-
-/* El «+» de un círculo, al pie de su lista. Sigue diciendo a cuál añade, que
-   es lo que importaba de tenerlo dentro del grupo. */
-.anadir-persona {
-  display: flex; align-items: center; gap: 9px; width: 100%;
-  min-height: var(--toque); padding: 9px 13px;
-  border: 1.5px dashed var(--line); border-radius: var(--radio);
-  color: var(--ink-soft); font-size: 14.5px; text-align: left;
-}
-.anadir-persona:hover { border-color: var(--tinta); color: var(--tinta); background: var(--paper-2); }
-.anadir-signo { font-size: 19px; line-height: 1; }
-
-/* El resultado de buscar una persona es una tabla y no una rejilla: es donde
-   hace falta el nombre entero —lo que distingue a dos Marías—, de quién es y
-   cuándo cumple, en tres columnas que se leen hacia abajo de un vistazo. */
-.tabla-personas { overflow-x: auto; }
-.tabla-personas table { border-collapse: collapse; width: 100%; }
-.tabla-personas th, .tabla-personas td {
-  text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-.tabla-personas th {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em;
-  text-transform: uppercase; color: var(--ink-faint); font-weight: 400;
-  padding-top: 0;
-}
-/* La cabecera que ordena. Es un botón dentro del `th` y no el `th` entero: así
-   la celda sigue siendo cabecera de columna para quien no ve —con su
-   `aria-sort`— y lo tocable es solo la palabra, que es lo que se toca.
-
-   La activa se marca en tinta y con una flecha, y la flecha va por
-   pseudoelemento para que no le quite sitio al rótulo cuando no está. */
-.orden-columna {
-  font: inherit; color: inherit; letter-spacing: inherit; text-transform: inherit;
-  padding: 0; background: none; border: 0; cursor: pointer;
-}
-.orden-columna[data-activa="si"] { color: var(--tinta); }
-.orden-columna[data-activa="si"]::after { content: ' ↑'; }
-.tabla-personas td { font-size: 15px; }
-.tabla-personas td:nth-child(2) { color: var(--ink-soft); font-size: 13.5px; }
-.tabla-personas td:last-child { text-align: right; padding-right: 0; white-space: nowrap; }
-.tabla-personas tbody tr { cursor: pointer; }
-.tabla-personas tbody tr:hover { background: var(--paper-2); }
-.tabla-personas tbody tr:last-child td { border-bottom: 0; }
-
-/* El aspa que borra la búsqueda. `type="search"` trae una del navegador, pero
-   en la cáscara de iOS no aparece, que es justo donde se usa esto. */
-.buscador { position: relative; }
-.buscador input { padding-right: 40px; }
 .buscador-aspa {
   position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
   width: 34px; height: 34px; border-radius: 50%;
@@ -1098,8 +758,6 @@ textarea:-webkit-autofill:focus {
 /* La fecha, con las dos maneras de ponerla una al lado de la otra: el selector
    del sistema para lo cercano, y el texto para 1947, que en un calendario está
    a setenta y nueve pantallas. */
-.fecha-doble { display: flex; gap: 8px; }
-.fecha-doble > * { flex: 1 1 0; min-width: 0; }
 
 /* El teclado numérico de iPhone no trae tecla de retorno, así que de la casilla
    escrita no se sale escribiendo. Este es el modo de salir, y solo aparece
@@ -1111,49 +769,26 @@ textarea:-webkit-autofill:focus {
   position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
   min-height: 32px; padding: 0 11px; border-radius: 8px;
   background: var(--tinta); color: var(--paper);
-  font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
+  font-size: 13px; font-weight: 500; letter-spacing: .01em;
 }
-
-/* --------------------------------------------------------------- Formulario -- */
-
-.campo { display: flex; flex-direction: column; gap: 6px; }
-.campo > label { font-family: var(--mono); font-size: 11.5px; letter-spacing: .13em; text-transform: uppercase; color: var(--ink-faint); }
-.campo input, .campo select, .campo textarea {
-  min-height: var(--toque);
-  background: var(--hueco);
-  border: 1px solid var(--hueco-linea);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 16.5px; /* de 16 para arriba, o iOS hace zoom al enfocar */
-}
-.campo textarea { min-height: 84px; resize: vertical; }
 
 /* La propuesta de la IA se pide desde el final del campo que va a rellenar, con
    el destello dentro del recuadro. El hueco solo se reserva cuando el botón
    está: sin persona a quien regalarle nada, el título escribe de borde a borde. */
 .campo[data-con-destello] { position: relative; }
-.campo[data-con-destello] input { padding-right: 48px; }
-.destello-campo {
-  position: absolute; right: 5px; bottom: 5px;
-  width: 34px; height: 34px; border-radius: 9px;
-  display: grid; place-items: center;
-  background: var(--tinta-suave); color: var(--tinta);
-}
 .destello-campo:disabled { opacity: .5; cursor: default; }
 .destello-campo .icono-svg svg { width: 17px; height: 17px; }
 
 /* El redondel del emoji de un sitio: una vista previa, no un segundo campo.
    Vacío de verdad hasta que hay algo —nunca con un emoji de muestra dentro—,
    que es la frontera que ya costó quitar los dos campos que tuvo esta hoja. */
-.fila-nombre-swatch { display: flex; align-items: flex-end; gap: 10px; }
-.fila-nombre-swatch .campo { flex: 1; min-width: 0; }
 .emoji-hueco {
   flex: none; position: relative;
   width: 44px; height: 44px; border-radius: 50%;
   border: 1.5px solid var(--hueco-linea); background: var(--hueco);
   display: grid; place-items: center;
 }
-.emoji-hueco-glifo { font-size: 21px; line-height: 1; }
+.emoji-hueco-glifo { font-size: 22px; line-height: 1; }
 .emoji-hueco-destello {
   position: absolute; right: -4px; bottom: -4px;
   width: 22px; height: 22px; border-radius: 50%;
@@ -1176,30 +811,30 @@ textarea:-webkit-autofill:focus {
   flex: 1; min-width: 0; min-height: 72px;
   display: flex; flex-direction: column; justify-content: center; gap: 4px;
 }
-.propuesta-que { font-size: 16px; font-weight: 500; }
-.propuesta-porque { font-size: 14px; color: var(--ink-soft); }
+.propuesta-que { font-size: 17px; font-weight: 500; }
+.propuesta-porque { font-size: 15px; color: var(--ink-soft); }
 /* El emoji de un sitio no lleva porqué: la tanda es un carácter grande y ya
    está, para que se reconozca sin entornar los ojos. */
-.propuesta-emoji { font-size: 34px; text-align: center; width: 100%; }
+.propuesta-emoji { font-size: 30px; text-align: center; width: 100%; }
 /* Una felicitación es un párrafo, no un título de ocho palabras: ocupa dos o
    tres líneas y el hueco reservado crece con ella para que el marco siga sin
    moverse al pasar de una a otra. */
-.propuesta-felicitacion { font-size: 15.5px; line-height: 1.45; }
+.propuesta-felicitacion { font-size: 15px; line-height: 1.45; }
 .propuesta[data-holgado="si"] .propuesta-texto { min-height: 104px; }
 .propuesta-flecha {
-  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  width: 34px; height: 34px; border-radius: 8px; flex: none;
   display: grid; place-items: center;
   background: var(--paper); border: 1px solid var(--line); color: var(--ink-soft);
-  font-family: var(--serif); font-size: 19px; line-height: 1;
+  font-family: var(--serif); font-size: 17px; line-height: 1;
 }
 .propuesta-flecha:disabled { opacity: .35; cursor: default; }
 .propuesta-pie { display: flex; align-items: center; gap: 8px; }
 .propuesta-cuenta {
   margin-left: auto;
-  font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft);
+  font-family: var(--mono); font-size: 11px; color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
-.pista { font-size: 14px; color: var(--ink-soft); }
+.pista { font-size: 15px; color: var(--ink-soft); }
 .pista[data-tono="aviso"] { color: var(--aviso); }
 
 /* Los verbos de una hoja, en una línea, con «Cancelar» a la derecha del
@@ -1207,37 +842,9 @@ textarea:-webkit-autofill:focus {
    esa decisión tienen que verse juntas. Envuelve cuando no caben —tres verbos y
    la salida en 360 puntos— en lugar de apretar el texto de los botones. */
 .acciones { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 4px; }
-
-/* Y cuando Cancelar va solo, porque no hay ningún verbo que ofrecer: al final de
-   la hoja y a la derecha, que ahí no es la alternativa a nada sino la salida. */
-.acciones-cierre { justify-content: flex-end; margin-top: 14px; }
-/* Dentro de una hoja, los botones de un formulario se quedan a la vista al
-   pie aunque el formulario sea largo o el teclado esté abierto
-   (`specs/propuesta-formularios-fechas-regalos.html`, A1). Pegajosos y no
-   fijos: si caben, están donde siempre; solo cuando se saldrían por abajo se
-   quedan pegados al borde, con el fondo de la hoja detrás. */
-.hoja .acciones {
-  position: sticky; bottom: 0; z-index: 2;
-  margin-inline: -20px; padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
-  background: var(--paper);
-}
-/* Salvo los verbos que no cierran ningún formulario —copiar el enlace de
-   Claude, rehacerlo—: esos se quedan donde están, porque pegados al pie
-   taparían justo lo que el apartado explica debajo de ellos. */
-.hoja .acciones.en-su-sitio {
-  position: static; z-index: auto;
-  margin-inline: 0; padding: 0;
-  background: none;
-}
-
-/* «Más: …», la misma línea en todos los formularios: dice qué hay dentro. */
-.mas-opciones {
-  align-self: flex-start; min-height: var(--toque);
-  color: var(--tinta); font-size: 15px; text-align: left;
-}
 .boton {
-  min-height: var(--toque); padding: 10px 18px; border-radius: 10px;
-  font-size: 16px; font-weight: 500;
+  min-height: var(--toque); padding: 10px 18px; border-radius: 8px;
+  font-size: 17px; font-weight: 500;
   background: var(--tinta); color: var(--paper);
 }
 .boton[data-tono="discreto"] { background: var(--paper-3); color: var(--ink); }
@@ -1252,7 +859,7 @@ textarea:-webkit-autofill:focus {
 .boton[data-con-icono] .icono-svg svg { width: 17px; height: 17px; }
 
 .boton-mini {
-  min-height: 36px; padding: 7px 14px; border-radius: 9px; font-size: 15px;
+  min-height: 36px; padding: 7px 14px; border-radius: 8px; font-size: 15px;
   background: var(--paper); border: 1px solid var(--line); color: var(--ink);
 }
 .boton-mini[data-tono="principal"] { background: var(--tinta); border-color: var(--tinta); color: var(--paper); }
@@ -1263,21 +870,11 @@ textarea:-webkit-autofill:focus {
 .boton-mini[data-tono="discreto"] { background: var(--paper-3); border-color: transparent; color: var(--ink); }
 .boton-mini:disabled { opacity: .5; cursor: default; }
 .crecer { flex: 1; }
-
-/* Una de las maneras de compartir, en la hoja que se abre al tocar el botón.
-   Lleva su dibujo a la izquierda y su explicación debajo del nombre, que es lo
-   que un icono suelto en una cabecera no puede decir. */
-.eleccion {
-  display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
-  min-height: var(--toque); padding: 11px 13px;
-  border: 1px solid var(--line); border-radius: var(--radio);
-  background: var(--paper-2); color: var(--ink);
-}
 .eleccion:hover { background: var(--paper-3); }
 .eleccion:disabled { opacity: .5; cursor: default; }
 .eleccion .icono-accion { flex: none; }
 .eleccion-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.eleccion-nombre { font-size: 15.5px; }
+.eleccion-nombre { font-size: 15px; }
 .eleccion-pista { font-size: 13px; color: var(--ink-soft); }
 
 
@@ -1287,7 +884,7 @@ textarea:-webkit-autofill:focus {
 .eleccion-idea { flex-direction: row; align-items: center; gap: 12px; }
 .eleccion-idea[aria-pressed="true"] { border-color: var(--tinta); background: var(--tinta-suave); }
 .casilla {
-  width: 21px; height: 21px; border-radius: 6px; flex: none;
+  width: 21px; height: 21px; border-radius: 8px; flex: none;
   display: grid; place-items: center;
   border: 1.6px solid var(--hueco-linea); background: var(--hueco);
   color: var(--paper);
@@ -1301,31 +898,10 @@ textarea:-webkit-autofill:focus {
    el teléfono de negro y quedaba un cuadrado macizo en medio de la hoja. Se le
    quita el dibujo y se le dan el hueco y la tinta de `.casilla`, que es la que
    tiene al lado, con la marca hecha de dos bordes girados. */
-.conmutador { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--ink-soft); min-height: var(--toque); }
-.conmutador input {
-  appearance: none; -webkit-appearance: none;
-  width: 21px; height: 21px; border-radius: 6px; flex: none; margin: 0;
-  display: grid; place-items: center;
-  border: 1.6px solid var(--hueco-linea); background: var(--hueco);
-}
-.conmutador input:checked { background: var(--tinta); border-color: var(--tinta); }
-.conmutador input::after {
-  content: ''; width: 10px; height: 5px;
-  border-left: 2.4px solid var(--paper); border-bottom: 2.4px solid var(--paper);
-  border-radius: 1px;
-  transform: translateY(-1.5px) rotate(-45deg);
-  opacity: 0;
-}
-.conmutador input:checked::after { opacity: 1; }
-
-/* Apartado plegable. El triángulo del navegador se retira y en su lugar va un
-   ángulo a la derecha, que es donde el pulgar lo espera en un teléfono. */
-.acordeon { border-top: 1px solid var(--line); }
-.acordeon:last-of-type { border-bottom: 1px solid var(--line); }
 .acordeon > summary {
   display: flex; align-items: center; gap: 10px;
   min-height: var(--toque); padding: 4px 0;
-  font-size: 16.5px; font-weight: 500;
+  font-size: 17px; font-weight: 500;
   cursor: pointer; list-style: none;
 }
 .acordeon > summary::-webkit-details-marker { display: none; }
@@ -1337,8 +913,7 @@ textarea:-webkit-autofill:focus {
   transition: transform .16s ease;
 }
 .acordeon[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
-.acordeon > summary:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; border-radius: 6px; }
-.acordeon-cuerpo { display: flex; flex-direction: column; gap: 11px; padding: 2px 0 15px; }
+.acordeon > summary:focus-visible { outline: 2px solid var(--tinta); outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .acordeon > summary::after { transition: none; } }
 
 /* La versión compacta (`acordeon(..., {compacta: true})`), hoy solo en
@@ -1351,9 +926,9 @@ textarea:-webkit-autofill:focus {
 .acordeon-compacta { border-top: 0; }
 .acordeon-compacta:last-of-type { border-bottom: 0; }
 .acordeon-compacta > summary {
-  background: var(--paper-3); border-radius: 9px;
+  background: var(--paper-3); border-radius: 8px;
   min-height: 34px; padding: 5px 10px 5px 9px; gap: 9px;
-  font-size: 14.5px; font-weight: 600;
+  font-size: 15px; font-weight: 600;
 }
 .acordeon-compacta > summary::after { content: none; }
 .acordeon-angulo {
@@ -1372,7 +947,7 @@ textarea:-webkit-autofill:focus {
    normal, y en la cabecera compacta —más baja que su alto de siempre—
    encoge para caber sin estirar la fila. */
 .acordeon-compacta > summary > .icono-accion {
-  margin-left: auto; flex: none; width: 24px; height: 24px; border-radius: 7px;
+  margin-left: auto; flex: none; width: 24px; height: 24px; border-radius: 8px;
 }
 .acordeon-compacta > summary > .icono-accion .icono-svg svg { width: 14px; height: 14px; }
 .acordeon-compacta .acordeon-cuerpo { padding: 8px 9px 4px; }
@@ -1405,15 +980,6 @@ textarea:-webkit-autofill:focus {
   font-size: 13px; font-weight: 400; color: var(--ink-faint);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-
-/* Los verbos de una tarjeta, escondidos debajo de ella y descubiertos al
-   deslizarla hacia la izquierda. El recorte del marco es lo que los tapa; la
-   cara lleva fondo propio —el de la tarjeta— y por eso no se transparentan.
-
-   `touch-action: pan-y` reparte los gestos sin discutirlos: el vertical sigue
-   siendo de la página y el horizontal es de la fila. Y con el teclado no hay
-   nada que arrastrar: enfocar cualquiera de los dos botones abre la fila. */
-.deslizable { position: relative; overflow: hidden; border-radius: var(--radio); --verbos: 96px; }
 .deslizable-verbos {
   position: absolute; inset: 0 0 0 auto; width: var(--verbos);
   display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-right: 4px;
@@ -1424,22 +990,22 @@ textarea:-webkit-autofill:focus {
 .deslizable-verbos .icono-accion { width: 40px; height: 40px; }
 .deslizable-verbos .icono-accion[data-tono="peligro"] { background: var(--regalo-suave); }
 .deslizable-cara { position: relative; touch-action: pan-y; transition: transform .18s ease; }
-.deslizable:focus-within .deslizable-cara { transform: translateX(calc(-1 * var(--verbos))); }
+.deslizable:has(.deslizable-verbos :focus-visible) .deslizable-cara { transform: translateX(calc(-1 * var(--verbos))); }
 @media (prefers-reduced-motion: reduce) { .deslizable-cara { transition: none; } }
 
 /* Una función dentro de un apartado: la instrucción de contar los días, dentro
    del de la inteligencia artificial. */
 .subtitulo-ajuste {
-  font-size: 14px; font-weight: 600; color: var(--ink-soft);
+  font-size: 15px; font-weight: 600; color: var(--ink-soft);
   margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line);
 }
 
 /* La traza de una prueba se lee como salida de máquina: monoespaciada, con sus
    saltos de línea y con desplazamiento propio si se pasa de ancha. */
 .traza {
-  font-family: var(--mono); font-size: 12px; line-height: 1.5;
+  font-family: var(--mono); font-size: 13px; line-height: 1.5;
   white-space: pre-wrap; overflow-wrap: anywhere;
-  background: var(--paper-2); border-radius: 10px; padding: 10px 12px;
+  background: var(--paper-2); border-radius: 8px; padding: 10px 12px;
   max-height: 240px; overflow-y: auto;
   color: var(--ink-soft);
 }
@@ -1448,9 +1014,9 @@ textarea:-webkit-autofill:focus {
 /* El enlace para Claude: entero y en monoespaciada, porque es una credencial
    que se copia y no un texto que se lea, y un toque lo selecciona de una vez. */
 .enlace-claude {
-  font-family: var(--mono); font-size: 12px; line-height: 1.5;
+  font-family: var(--mono); font-size: 13px; line-height: 1.5;
   overflow-wrap: anywhere; user-select: all; -webkit-user-select: all;
-  background: var(--paper-2); border-radius: 10px; padding: 10px 12px;
+  background: var(--paper-2); border-radius: 8px; padding: 10px 12px;
   color: var(--ink);
 }
 
@@ -1458,16 +1024,16 @@ textarea:-webkit-autofill:focus {
    código de aeropuerto, la ciudad y la hora, y la duración en medio. */
 .embarque {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
-  background: var(--paper-2); border-radius: 14px; padding: 14px 12px;
+  background: var(--paper-2); border-radius: 12px; padding: 14px 12px;
 }
 .polo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .polo.der { text-align: right; }
-.polo .code { font-family: var(--mono); font-size: 25px; font-weight: 600; color: var(--ink); }
+.polo .code { font-family: var(--mono); font-size: 22px; font-weight: 600; color: var(--ink); }
 /* Cuando no hay código y el hueco lo ocupa el nombre de la ciudad, que no se
    dibuje como un código: una palabra larga en monoespaciada de 25 puntos se
    sale del lado que le toca. */
 .polo .code.sin-codigo { font-family: var(--sans); font-size: 17px; overflow-wrap: anywhere; }
-.polo .time { font-size: 14px; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.polo .time { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 2px; }
 .tramo { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 72px; }
 .tramo .dur { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); white-space: nowrap; }
 .tramo .via {
@@ -1520,7 +1086,7 @@ a.enlace-discreto { display: inline-flex; align-items: center; align-self: flex-
   background: var(--tinta-suave); padding: 10px;
 }
 .buscagente-rotulo {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
   text-transform: uppercase; color: var(--ink-soft);
 }
 .buscagente .opciones { min-height: 40px; }
@@ -1528,66 +1094,16 @@ a.enlace-discreto { display: inline-flex; align-items: center; align-self: flex-
    heredaría: alto de toque y cuerpo de 16 para que iOS no haga zoom al enfocar. */
 .buscagente input {
   min-height: var(--toque);
-  background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 12px; font-size: 16.5px; width: 100%;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
+  padding: 10px 12px; font-size: 17px; width: 100%;
 }
 
 /* -------------------------------------------------------------- Hoja modal -- */
 
 .scrim { position: fixed; inset: 0; z-index: 40; background: var(--velo); }
-
-/**
- * La hoja es el plano de arriba, y se dibuja como tal.
- *
- * Las cuatro pestañas son el suelo: siempre están y se pasa de una a otra sin
- * salir de ninguna. Todo lo que llega en una hoja —el día, el evento, el
- * formulario, Ajustes, compartir— está encima, y de ahí hay que salir antes de
- * seguir. Antes los dos planos compartían papel, borde y la sombra suave de las
- * tarjetas, de modo que la diferencia había que deducirla del contenido.
- *
- * Lo que hace que esto salga barato es la línea de abajo: dentro de la hoja se
- * redefine la escala entera de papeles, no solo el fondo. Todo lo que va dentro
- * —tarjetas, campos, botones discretos, apartados— está escrito contra
- * `--paper-2` y `--paper-3`, así que se recalcula solo sobre el papel elevado y
- * conserva exactamente el relieve que tenía. Sin esto habría que repasar una a
- * una cada pieza que vive en una hoja.
- */
-.hoja {
-  --paper:   var(--paper-alto);
-  --paper-2: var(--paper-alto-2);
-  --paper-3: var(--paper-alto-3);
-  --hueco:       var(--hueco-alto);
-  --hueco-linea: var(--hueco-alto-linea);
-
-  position: fixed; z-index: 41; left: 0; right: 0; bottom: 0;
-  max-height: 88dvh; overflow-y: auto;
-  background: var(--paper);
-  border-radius: 18px 18px 0 0;
-  border-top: 1px solid var(--borde-alto);
-  box-shadow: var(--sombra-alta);
-  /* Por debajo del contenido se deja libre la banda de las pestañas. La hoja
-     las tapa —es el plano de arriba— pero sus botones no deben terminar justo
-     encima de ellas: quien va a guardar tiene el pulgar sobre cuatro rótulos
-     que no puede tocar, y el borde de la pantalla a un milímetro. */
-  padding: 8px 20px calc(20px + var(--alto-tabbar) + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; gap: 14px;
-  animation: subir .22s cubic-bezier(.22, .8, .3, 1);
-}
 @keyframes subir { from { transform: translateY(14px); opacity: .6; } }
-@media (prefers-reduced-motion: reduce) { .hoja { animation: none; } }
-@media (min-width: 680px) {
-  .hoja { left: 50%; right: auto; bottom: 24px; width: min(560px, 92vw); transform: translateX(-50%); border-radius: 18px; }
-}
-.hoja-asa { width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 4px auto 2px; }
-.hoja h2 { font-family: var(--serif); font-weight: 500; font-size: 23px; letter-spacing: -.01em; }
-
-/* Las acciones de la hoja van a la altura del título, que es donde se buscan.
-   Un pie de hoja no se ve hasta que se ha bajado del todo. */
-.hoja-cabecera { display: flex; align-items: flex-start; gap: 10px; }
-.hoja-cabecera h2 { flex: 1 1 auto; min-width: 0; text-wrap: balance; }
-.hoja-acciones { display: flex; gap: 5px; flex: 0 0 auto; }
 .icono-accion {
-  width: 38px; height: 38px; border-radius: 10px;
+  width: 38px; height: 38px; border-radius: 8px;
   display: grid; place-items: center;
   color: var(--tinta); background: var(--tinta-suave);
 }
@@ -1608,7 +1124,6 @@ a.enlace-discreto { display: inline-flex; align-items: center; align-self: flex-
 .icono-accion:hover { filter: brightness(.97); }
 .icono-svg { display: block; line-height: 0; }
 .icono-svg svg { width: 19px; height: 19px; display: block; }
-.hoja-seccion { display: flex; flex-direction: column; gap: 11px; }
 
 /* Las confirmaciones —«Marcado», «Comentario añadido»— van por encima de la
    banda de las pestañas, que es lo que hay más abajo en una pantalla normal.
@@ -1625,15 +1140,12 @@ a.enlace-discreto { display: inline-flex; align-items: center; align-self: flex-
   pointer-events: none;
   transition: bottom .18s ease;
 }
-body.con-hoja .avisos { bottom: calc(15px + env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { .avisos { transition: none; } }
 .aviso-burbuja {
   background: var(--ink); color: var(--paper);
-  border-radius: 999px; padding: 10px 17px; font-size: 14.5px;
+  border-radius: 999px; padding: 10px 17px; font-size: 15px;
   box-shadow: var(--sombra);
 }
-
-.lista { display: flex; flex-direction: column; gap: 8px; }
 
 /* Un dato de una persona se escribe de corrido y puede traer saltos de línea
    dentro, así que se respetan tal cual. */
@@ -1652,7 +1164,7 @@ body.con-hoja .avisos { bottom: calc(15px + env(safe-area-inset-bottom)); }
    `specs/prototipo-comentarios.html`. */
 .comentarios { display: flex; flex-direction: column; gap: 7px; }
 .comentario { display: flex; align-items: flex-start; gap: 6px; }
-.comentario-texto { flex: 1 1 auto; min-width: 0; font-size: 13.5px; color: var(--ink-soft); }
+.comentario-texto { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--ink-soft); }
 .comentario-texto b { font-weight: 500; color: var(--ink); }
 .comentario-cuando { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
 /* El verbo de borrar lo propio, pequeño y contra el borde: está para cuando
@@ -1670,7 +1182,7 @@ body.con-hoja .avisos { bottom: calc(15px + env(safe-area-inset-bottom)); }
   flex: 1 1 auto; min-width: 0; min-height: 34px;
   background: transparent; border: 0; border-bottom: 1px solid var(--hueco-linea);
   border-radius: 0; padding: 4px 0;
-  font-size: 16.5px; /* de 16 para arriba, o iOS hace zoom al enfocar */
+  font-size: 17px; /* de 16 para arriba, o iOS hace zoom al enfocar */
   color: var(--ink);
 }
 .comentario-campo::placeholder { color: var(--ink-faint); }
@@ -1681,17 +1193,17 @@ body.con-hoja .avisos { bottom: calc(15px + env(safe-area-inset-bottom)); }
    una separación y no una etiqueta más. */
 .raya-sin-leer {
   display: flex; align-items: center; gap: 9px; padding-top: 2px;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
+  font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
   text-transform: uppercase; color: var(--tinta);
 }
 .raya-sin-leer::after { content: ""; flex: 1; height: 1px; background: var(--tinta); opacity: .45; }
 
-.barra { height: 7px; border-radius: 999px; background: var(--paper-3); overflow: hidden; }
-.barra i { display: block; height: 100%; background: var(--tinta); }
-.barra[data-excedido="si"] i { background: var(--regalo); }
+.barra-gasto { height: 7px; border-radius: 999px; background: var(--paper-3); overflow: hidden; }
+.barra-gasto i { display: block; height: 100%; background: var(--tinta); }
+.barra-gasto[data-excedido="si"] i { background: var(--regalo); }
 
-table.presupuesto { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-table.presupuesto th { text-align: left; font-family: var(--mono); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); padding-bottom: 7px; }
+table.presupuesto { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.presupuesto th { text-align: left; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); padding-bottom: 7px; }
 table.presupuesto td { padding: 7px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 table.presupuesto td:not(:first-child) { text-align: right; }
 .desplazable { overflow-x: auto; }
@@ -1711,7 +1223,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
   flex-direction: column;
   gap: 1rem;
 }
-.documento h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; letter-spacing: -.01em; }
+.documento h1 { font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -.01em; }
 .documento h2 { font-size: 17px; font-weight: 600; margin-top: 1.25rem; }
 .documento p, .documento li { color: var(--ink-soft); line-height: 1.55; }
 .documento ul { padding-left: 1.1rem; display: flex; flex-direction: column; gap: .4rem; }
@@ -1743,10 +1255,10 @@ table.presupuesto td:not(:first-child) { text-align: right; }
   display: flex; flex-direction: column; gap: 1px; min-width: 0;
   text-align: left; padding: 9px 0;
 }
-.apunte-titulo { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apunte-titulo { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .apunte-pie { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .apunte-detalle {
-  font-size: 13.5px; color: var(--ink-soft);
+  font-size: 13px; color: var(--ink-soft);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .apunte-comentarios {
@@ -1774,42 +1286,9 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 }
 .voto[data-mio="si"] { background: var(--tinta-suave); border-color: var(--tinta); color: var(--tinta); }
 .voto[data-vacio="si"] { color: var(--ink-faint); }
-.voto-pulgar { font-size: 12px; }
+.voto-pulgar { font-size: 13px; }
 .voto-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.voto-dicho { font-size: 13.5px; color: var(--ink-soft); }
-
-.subcabecera-verbos { display: flex; gap: 6px; margin-left: auto; }
-
-/* Las migas del título: «Sitios › Bolonia». Lo grande es dónde estás y lo
-   pequeño, por dónde has llegado; así se lee como un camino y no como dos
-   rótulos peleándose por la misma línea. Van con la línea base compartida, que
-   es lo que hace que el «›» caiga a la altura de las dos palabras. */
-.migas { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.miga {
-  font-family: var(--sans); font-size: 16px; color: var(--tinta);
-  padding: 0; min-height: 0;
-}
-.miga:hover { text-decoration: underline; text-underline-offset: 3px; }
-.miga-flecha { font-size: 16px; color: var(--ink-faint); }
-
-/* ------------------------------------------------ La lista de la compra --
-
-   «Llevar» no es una clase más: es la lista que se mira de pie y antes de salir
-   por la puerta. Una línea, una casilla y un aspa; nada que abrir, nada que
-   votar y nada que comentar. Tocar la línea entera tacha, porque es el gesto que
-   se repite doce veces seguidas y no puede pedir puntería. */
-/* El verbo de compartir de Llevar vive en la cabecera del acordeón compacto
-   (`acordeon(..., {verbos: ...})`), a la derecha del ángulo y el total —
-   `.acordeon-compacta > summary > .icono-accion`, más abajo—, no suelto en
-   una fila propia del cuerpo. */
-
-/* Cada sección es una lista de un solo bloque: sin raya bajo cada fila, con
-   un hilo tenue solo *entre* filas —ni antes de la primera ni después de la
-   última—, para que «apretado» no se lea como «una fila sola». El hilo pesa
-   la mitad que `--line`: lo justo para no confundir dos filas seguidas sin
-   volver a las rayas de antes. */
-.acordeon-lista { display: flex; flex-direction: column; }
-.acordeon-lista > * + * { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.voto-dicho { font-size: 13px; color: var(--ink-soft); }
 
 .llevar {
   display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;
@@ -1824,7 +1303,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .llevar-cuerpo { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
 .llevar-casilla {
   flex: none;
-  width: 21px; height: 21px; border-radius: 6px;
+  width: 21px; height: 21px; border-radius: 8px;
   border: 1.5px solid var(--line);
   display: grid; place-items: center;
   color: var(--paper); background: transparent;
@@ -1837,21 +1316,15 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 }
 /* El título es lo que se recorta y la firma se queda entera: es lo más corto de
    los dos y lo que peor se adivina. */
-.llevar-titulo { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.llevar-firma { flex: none; font-size: 12.5px; color: var(--ink-faint); }
+.llevar-titulo { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llevar-firma { flex: none; font-size: 13px; color: var(--ink-faint); }
 .llevar[data-hecho="si"] .llevar-titulo { text-decoration: line-through; color: var(--ink-faint); }
 /* El campo de la edición inline: mismo alto y mismo tamaño de letra que el
    título que sustituye —16, o iOS hace zoom al enfocar—, sin caja propia. */
 .llevar-editar {
   flex: 1; min-width: 0; border: none; background: transparent; padding: 10px 0; margin: 0;
-  font-size: 16px; font-family: inherit; color: var(--ink);
+  font-size: 17px; font-family: inherit; color: var(--ink);
 }
-.llevar-quitar {
-  flex: none; width: 34px; height: 34px; border-radius: 9px;
-  display: grid; place-items: center;
-  font-size: 18px; line-height: 1; color: var(--ink-faint);
-}
-.llevar-quitar:hover { background: var(--paper-2); color: var(--regalo); }
 
 /* La fila de escribir, primera línea de `.acordeon-lista`: debajo de la
    barra de sección y antes de lo que ya hay apuntado, para añadir sin
@@ -1870,7 +1343,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    entera con él. */
 .fila-escribir input {
   border: none; background: transparent; padding: 0; margin: 0; min-width: 0;
-  font-size: 16px; font-family: inherit; color: var(--ink);
+  font-size: 17px; font-family: inherit; color: var(--ink);
 }
 /* En Llevar, la fila de escribir precede a una lista con casilla: el texto
    tiene que empezar donde empieza el texto de «Sombrilla» debajo, no donde
@@ -1880,14 +1353,14 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .fila-escribir input::placeholder { color: var(--ink-faint); }
 .fila-escribir-verbos { display: flex; align-items: center; gap: 2px; }
 .fila-confirmar {
-  flex: none; width: 32px; height: 32px; border-radius: 9px;
+  flex: none; width: 32px; height: 32px; border-radius: 8px;
   display: grid; place-items: center; color: var(--tinta);
-  font-size: 20px; line-height: 1;
+  font-size: 22px; line-height: 1;
 }
 /* El lápiz de «más detalle»: mismo dibujo que «Editar», porque las dos abren
    la misma hoja completa; lo que cambia es que aquí el apunte aún no existe. */
 .fila-lapiz {
-  flex: none; width: 32px; height: 32px; border-radius: 9px;
+  flex: none; width: 32px; height: 32px; border-radius: 8px;
   display: grid; place-items: center; color: var(--ink-faint);
 }
 .fila-lapiz:hover { background: var(--paper-2); color: var(--tinta); }
@@ -1902,7 +1375,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .tarjeta.mejora { flex-direction: row; align-items: flex-start; gap: 11px; }
 .mejora-visto {
   flex: none; margin-top: 1px;
-  width: 21px; height: 21px; border-radius: 6px;
+  width: 21px; height: 21px; border-radius: 8px;
   border: 1.5px solid var(--line);
   display: grid; place-items: center;
   color: var(--paper); background: transparent;
@@ -1914,18 +1387,8 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 /* Lo hecho se tacha y se apaga, y además baja al final de la lista: lo que
    falta tiene que quedar arriba, que es a lo que se entra. */
 .tarjeta.mejora[data-hecha="si"] .mejora-texto { text-decoration: line-through; color: var(--ink-faint); }
-.mejora-firma { font-size: 12.5px; color: var(--ink-faint); }
+.mejora-firma { font-size: 13px; color: var(--ink-faint); }
 .mejora-firma:empty { display: none; }
-
-/* ------------------------------------------------------------------ Avisos --
-
-   Dos grupos y una diferencia que no es de forma: lo de arriba se contesta y lo
-   de abajo se descarta. Por eso solo estas filas llevan aspa. */
-.aviso-fila {
-  display: grid; grid-template-columns: 20px 1fr auto; gap: 9px; align-items: center;
-  border-bottom: 1px solid var(--line); min-height: 48px;
-}
-.aviso-fila:last-child { border-bottom: 0; }
 .aviso-emoji { font-size: 15px; }
 .aviso-cuerpo { display: flex; flex-direction: column; gap: 1px; text-align: left; padding: 8px 0; min-width: 0; }
 .aviso-cuerpo > span:first-child { font-size: 15px; }
@@ -1934,24 +1397,15 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    significa hoy «llévame al siguiente» en la agenda, y darle en otra pantalla
    el significado de «destruye esto» es como un gesto deja de ser fiable. */
 .aviso-descartar {
-  width: 34px; height: 34px; border-radius: 9px; flex: none;
+  width: 34px; height: 34px; border-radius: 8px; flex: none;
   display: grid; place-items: center;
-  font-size: 18px; line-height: 1; color: var(--ink-faint);
+  font-size: 17px; line-height: 1; color: var(--ink-faint);
 }
 .aviso-descartar:hover { background: var(--paper-2); color: var(--ink-soft); }
 
-/* La línea que es a la vez el dato y el verbo, como la de la versión: se lee
-   cuándo fue la última buena y, al tocarla, sincroniza contando por dónde va. */
-.linea-verbo {
-  font-size: 14.5px; color: var(--ink-soft); text-align: left;
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line);
-  padding: 4px 0; min-height: var(--toque);
-}
-.linea-verbo:hover { color: var(--ink); }
-
 /* Y en Hoy, lo único que había que no perder al quitar el punto de la
    cabecera. Solo aparece cuando pasa. */
-.hoy-sync { font-size: 13.5px; color: var(--aviso); }
+.hoy-sync { font-size: 13px; color: var(--aviso); }
 
 /* --------------------------------------------------- Blancos de toque --
    El mínimo es 44 × 44 (specs/ux.md §1) y una docena de mandos se dibujaba por
@@ -1961,15 +1415,11 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    dedo, con un pseudoelemento centrado del tamaño del toque. No estorba a los
    vecinos: no ocupa sitio en el flujo, solo recoge el toque que caía a un
    milímetro del borde. */
-.icono-accion, .lio-visto, .lio-aspa, .mas-regalo, .buscador-aspa,
-.llevar-quitar, .llevar-casilla, .aviso-descartar, .mejora-visto, .boton-mini, .voto,
-.paso button {
+.icono-accion, .lio-visto, .lio-aspa, .mas-regalo, .buscador-aspa, .llevar-casilla, .aviso-descartar, .mejora-visto, .boton-mini, .voto, .paso button {
   position: relative;
 }
-.icono-accion::after, .lio-visto::after, .lio-aspa::after, .mas-regalo::after,
-.buscador-aspa::after, .llevar-quitar::after, .llevar-casilla::after, .aviso-descartar::after,
-.mejora-visto::after, .boton-mini::after, .voto::after,
-.paso button::after {
+
+.icono-accion::after, .lio-visto::after, .lio-aspa::after, .mas-regalo::after, .buscador-aspa::after, .llevar-casilla::after, .aviso-descartar::after, .mejora-visto::after, .boton-mini::after, .voto::after, .paso button::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -1980,19 +1430,6 @@ table.presupuesto td:not(:first-child) { text-align: right; }
   min-height: 100%;
   transform: translate(-50%, -50%);
 }
-
-/* ------------------------------------------------------------- Plugins -- */
-
-/* La hoja «Qué hay en la agenda» y las listas de dentro de cada plugin: una
-   fila por cosa, con el emoji delante, dos líneas de texto y el verbo a la
-   derecha. Es la figura de «Calendarios» del calendario de iOS
-   (specs/propuesta-plugins-agenda.html, B1). */
-.plugins { display: flex; flex-direction: column; }
-.plugin-fila {
-  display: flex; align-items: center; gap: 8px;
-  border-top: 1px solid var(--line); min-height: 54px;
-}
-.plugin-fila:first-child { border-top: 0; }
 .plugin-fila[data-apagado="si"] .plugin-cuerpo { opacity: .5; }
 .plugin-cuerpo {
   display: flex; align-items: center; gap: 11px; flex: 1 1 auto; min-width: 0;
@@ -2001,13 +1438,9 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .plugin-cuerpo-quieto { cursor: default; }
 .plugin-emoji { flex: none; font-size: 22px; width: 30px; text-align: center; }
 .plugin-texto { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 auto; }
-.plugin-nombre { font-size: 16px; }
-.plugin-de { font-size: 12.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plugin-flecha { flex: none; color: var(--ink-faint); font-size: 18px; padding-right: 4px; }
+.plugin-nombre { font-size: 17px; }
+.plugin-de { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plugin-interruptor { flex: none; min-height: 0; padding: 0 2px; }
-
-/* Lo que toca al «+»: la fila con emoji de la lista corta de «Nuevo». */
-.eleccion-emoji { flex: none; font-size: 24px; width: 34px; text-align: center; }
 
 /* Las dos filas de atajo del cuadro de Lío, encima de las siete: con fondo
    propio para que se lean como lo que escriben de golpe y no como dos días
@@ -2017,7 +1450,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 
 /* Los días de la semana de una actividad, como pastillas redondas de una letra. */
 .dias-semana { gap: 6px; }
-.opcion-dia { width: 40px; padding: 8px 0; text-align: center; font-family: var(--mono); font-size: 14px; }
+.opcion-dia { width: 40px; padding: 8px 0; text-align: center; font-family: var(--mono); font-size: 15px; }
 
 /* ------------------------------------------------- La semana, por plugin -- */
 
@@ -2026,7 +1459,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    (specs/propuesta-plugins-agenda.html, C1). Es el mismo fondo neutro que la
    cabecera de una sección de Sitios, no un tinte nuevo. */
 .linea[data-banda="si"] {
-  background: var(--paper-3); border-radius: 6px; padding: 3px 8px; min-height: 30px;
+  background: var(--paper-3); border-radius: 8px; padding: 3px 8px; min-height: 30px;
   align-items: center;
 }
 .linea[data-banda="si"] .linea-titulo { font-size: 15px; }
@@ -2036,15 +1469,15 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .linea[data-suave="si"] .linea-titulo, .linea[data-suave="si"] .linea-emoji { color: var(--ink-faint); }
 .tarjeta[data-suave="si"] h3 { color: var(--ink-faint); font-weight: 500; }
 /* Lo que acompaña al título en gris: «· de Óscar», «· todos», «· 12». */
-.linea-de { color: var(--ink-soft); font-size: 13.5px; }
-.tarjeta h3 .linea-de { font-weight: 400; font-size: 14.5px; }
+.linea-de { color: var(--ink-soft); font-size: 13px; }
+.tarjeta h3 .linea-de { font-weight: 400; font-size: 15px; }
 /* Quién lleva y quién recoge iba en dos pastillas a la derecha de la
    actividad (J3); ahora va entre paréntesis tras el título —«(↑An ↓Abu)»—
    para que la hora se quede a la derecha en todas las líneas. Las clases se
    conservan para la hoja del día. */
 .linea-pastilla {
   flex: none; display: inline-flex; align-items: center; gap: 2px;
-  font-family: var(--mono); font-size: 10.5px; line-height: 1;
+  font-family: var(--mono); font-size: 11px; line-height: 1;
   padding: 3px 5px; border-radius: 999px;
   background: var(--paper-3); color: var(--ink-soft);
 }
@@ -2058,9 +1491,9 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .hoy-escapada {
   display: flex; flex-direction: column; gap: 3px; align-items: flex-start;
   width: 100%; text-align: left;
-  background: var(--paper-3); border-radius: 10px; padding: 10px 13px; margin-bottom: 4px;
+  background: var(--paper-3); border-radius: 8px; padding: 10px 13px; margin-bottom: 4px;
 }
-.hoy-escapada-titulo { font-size: 15.5px; }
+.hoy-escapada-titulo { font-size: 15px; }
 .hoy-escapada-pie { font-size: 13px; color: var(--tinta); }
 
 /* La subcabecera de la agenda gana el botón de capas al lado de compartir. */
@@ -2071,17 +1504,12 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 /* El campo de fecha es un botón que escribe la fecha en palabras, con el
    molde de un campo de formulario. Sin fecha va en gris, como un marcador. */
 .fecha-propia { display: flex; flex-direction: column; gap: 6px; }
-.fecha-boton {
-  min-height: var(--toque); padding: 10px 12px; border-radius: 10px;
-  background: var(--hueco); border: 1px solid var(--hueco-linea);
-  font-size: 16.5px; text-align: left; color: var(--ink);
-}
 .fecha-boton[data-vacio="si"] { color: var(--ink-faint); }
 .fecha-boton[aria-expanded="true"] { border-color: var(--tinta); }
 /* El mes desplegado: siete columnas, hoy con borde y el elegido relleno, que es
    la misma figura que el mes de la agenda. */
 .calendario {
-  border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
   padding: 8px 8px 6px; display: flex; flex-direction: column; gap: 4px;
 }
 .calendario-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -2093,7 +1521,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .calendario-paso .icono-svg svg { width: 18px; height: 18px; }
 .calendario-rejilla { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .calendario-dia-nombre {
-  font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; color: var(--ink-faint);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .1em; color: var(--ink-faint);
   text-align: center; padding: 4px 0;
 }
 .calendario-dia {
@@ -2110,7 +1538,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    «Recoge»—, por debajo del título del grupo y sin su peso. */
 .grupo-subtitulo {
   margin: 10px 0 4px;
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-soft, var(--ink-faint));
@@ -2121,7 +1549,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    calendario propio; la de las horas mide cinco filas y se abre con la elegida
    en el centro. Cada paso mide 44 puntos de alto: es un blanco de dedo. */
 .reloj {
-  border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
+  border: 1px solid var(--line); border-radius: 8px; background: var(--paper);
   padding: 8px; display: flex; flex-direction: column; gap: 4px;
 }
 .reloj-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -2148,7 +1576,8 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .reparto-eligiendo { padding: 4px 0 10px; }
 .reparto-opciones { margin: 0 0 8px; }
 .fila-otro { display: flex; gap: 8px; align-items: center; }
-.fila-otro > .campo-entrada, .fila-otro > input { flex: 1; min-width: 0; }
+
+.fila-otro > input { flex: 1; min-width: 0; }
 
 /* ----------------------------------------------------------------- Cenas -- */
 
@@ -2158,52 +1587,40 @@ table.presupuesto td:not(:first-child) { text-align: right; }
    es una semana, el punto dice qué noche tiene cena y lo pasado se atenúa. */
 .tira { display: flex; align-items: center; gap: 2px; width: 100%; flex: 1 1 auto; }
 .tira-flecha {
-  flex: none; width: 28px; height: var(--toque); font-size: 20px; line-height: 1;
+  flex: none; width: 28px; height: var(--toque); font-size: 22px; line-height: 1;
   color: var(--ink-soft); display: grid; place-items: center;
 }
 .tira-dias { display: flex; flex: 1; min-width: 0; gap: 2px; }
 .tira-dia {
-  flex: 1 1 0; min-width: 0; padding: 5px 0 6px; border-radius: 9px;
+  flex: 1 1 0; min-width: 0; padding: 5px 0 6px; border-radius: 8px;
   display: flex; flex-direction: column; align-items: center; color: var(--ink);
 }
-.tira-letra { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--ink-faint); }
-.tira-num { font-size: 16px; font-weight: 600; line-height: 1.2; }
+.tira-letra { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; color: var(--ink-faint); }
+.tira-num { font-size: 17px; font-weight: 600; line-height: 1.2; }
 .tira-punto { width: 4px; height: 4px; margin-top: 3px; border-radius: 99px; background: transparent; }
 .tira-punto[data-hay="si"] { background: var(--ink-faint); }
 .tira-dia[data-pasado="si"] { opacity: .4; }
 .tira-dia[data-hoy="si"] { background: var(--tinta); }
 .tira-dia[data-hoy="si"] .tira-letra, .tira-dia[data-hoy="si"] .tira-num { color: var(--paper); }
 .tira-dia[data-hoy="si"] .tira-punto[data-hay="si"] { background: var(--paper); }
-.cena-fila, .receta-fila {
-  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
-  min-height: var(--toque); padding: 9px 12px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--paper-2);
-}
 .cena-fila[data-hoy="si"] { background: var(--tinta-suave); border-color: transparent; }
-.cena-fila[data-vacia="si"] { background: transparent; border-style: dashed; }
 .cena-fila[data-vacia="si"] .cena-plato { color: var(--ink-faint); }
 .cena-dia { display: flex; flex-direction: column; align-items: center; width: 26px; flex: none; }
-.cena-dia-letra { font-family: var(--mono); font-size: 10.5px; color: var(--ink-faint); }
+.cena-dia-letra { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); }
 .cena-dia-num { font-size: 17px; font-weight: 600; line-height: 1.1; }
 .cena-texto { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
-.cena-plato { font-size: 15.5px; }
-.cena-ninas { font-size: 12.5px; color: var(--ink-soft); }
-.cena-veredicto { flex: none; font-size: 16px; }
+.cena-plato { font-size: 15px; }
+.cena-ninas { font-size: 13px; color: var(--ink-soft); }
+.cena-veredicto { flex: none; font-size: 17px; }
 .cenas-rellenar { margin-top: 4px; }
 .cenas-proponer { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
 .cenas-propuestas { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-/* Rellenar la semana: una fila por noche, con el día fijo delante, la casilla,
-   el plato y a la derecha sus flechas y su destello. */
-.relleno {
-  display: flex; align-items: center; gap: 10px;
-  border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px;
-}
 .relleno[data-marcada="si"] { background: var(--tinta-suave); border-color: transparent; }
 .relleno[data-pensando="si"] { opacity: .55; }
 .relleno .cena-texto .propuesta-que { font-size: 15px; }
-.relleno .cena-texto .propuesta-porque { font-size: 12.5px; }
+.relleno .cena-texto .propuesta-porque { font-size: 13px; }
 .relleno-casilla {
-  flex: none; width: 24px; height: 24px; border-radius: 7px;
+  flex: none; width: 24px; height: 24px; border-radius: 8px;
   border: 1.5px solid var(--line); background: var(--paper);
   display: grid; place-items: center; color: var(--paper); position: relative;
 }
@@ -2215,14 +1632,6 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .relleno-mandos .propuesta-flecha { width: 30px; height: 30px; }
 .relleno-destello { width: 30px; height: 30px; display: grid; place-items: center; color: var(--tinta); }
 .relleno-destello .icono-svg svg { width: 16px; height: 16px; display: block; }
-
-/* «Esta noche» en Hoy: la figura de las filas de Lío. */
-.cena-hoy {
-  display: flex; align-items: center; gap: 8px;
-  border: 1px solid var(--line); border-radius: 12px;
-  background: var(--paper-2); padding: 9px 12px;
-}
-.cena-hoy[data-ayer="si"] { background: transparent; }
 .cena-hoy-texto { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; text-align: left; }
 
 /* El día de una recurrente: una línea con quién lleva y quién recoge, y
@@ -2257,10 +1666,10 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .adjuntos-tira { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .adjuntos-tira:empty { display: none; }
 .adjunto {
-  flex: none; width: 72px; height: 72px; border-radius: 10px; border: 1px solid var(--line);
+  flex: none; width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--paper-3) center / cover no-repeat; display: grid; place-items: center;
 }
-.adjunto-pdf { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--ink-soft); }
+.adjunto-pdf { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; color: var(--ink-soft); }
 .adjunto-subiendo { background: var(--paper-2); animation: adjunto-latido 1s ease-in-out infinite alternate; }
 .adjunto-fallido { background-image: none !important; }
 @keyframes adjunto-latido { from { opacity: .5; } to { opacity: 1; } }
@@ -2268,29 +1677,12 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .adjuntos-verbos { display: flex; gap: 8px; flex-wrap: wrap; }
 .adjuntos-boton { display: inline-flex; align-items: center; gap: 6px; }
 .adjuntos-boton .icono-svg svg { width: 16px; height: 16px; color: var(--ink-soft); }
-.adjunto-grande { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 10px; background: var(--paper-2); }
-
-/* ------------------------------------- La compra y las comidas con invitados --
-   specs/compra-y-comidas-con-invitados.md §3 a §5. Las filas son las de
-   «Llevar» de Sitios, con la casilla redonda: allí se tacha y aquí se echa al
-   carro. */
-#botonCesta { position: relative; color: var(--tinta); }
-#botonCesta[hidden] { display: none; }
-.cesta-numero {
-  position: absolute; top: -3px; right: -4px;
-  min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
-  background: var(--tinta); color: var(--paper);
-  font-size: 11px; font-weight: 600; line-height: 17px; text-align: center;
-}
-.cesta-numero[hidden] { display: none; }
-/* Con el número puesto, la cesta necesita algo más de aire hasta Ajustes. */
-#botonCesta:has(.cesta-numero:not([hidden])) { margin-right: 4px; }
+.adjunto-grande { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; border-radius: 8px; background: var(--paper-2); }
 
 .compra-seg { display: flex; }
 .compra-seg button { flex: 1; padding: 6px 8px; }
 .compra-hoja { display: flex; flex-direction: column; gap: 10px; }
 .compra-lista { display: flex; flex-direction: column; }
-.compra-escribir { border-bottom: 1px solid var(--line); }
 .compra-grupo { gap: 0; margin-top: 18px; }
 .compra-grupo:first-child { margin-top: 10px; }
 .compra-articulo .llevar-casilla { border-radius: 50%; border-color: var(--ink-faint); }
@@ -2299,16 +1691,14 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .compra-texto { display: flex; flex-direction: column; align-items: flex-start; flex: 1; min-width: 0; text-align: left; padding: 8px 0; min-height: var(--toque); justify-content: center; }
 .compra-articulo .llevar-titulo { white-space: normal; overflow-wrap: anywhere; }
 .compra-nota { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.compra-cantidad { font-size: 14.5px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compra-cantidad { font-size: 15px; color: var(--ink-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .compra-articulo[data-hecho="si"] .compra-cantidad, .compra-articulo[data-hecho="si"] .compra-nota { color: var(--ink-faint); }
 .compra-verbos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .compra-medida { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.compra-medida .campo { min-width: 0; }
-.compra-medida input, .compra-medida select { width: 100%; }
 .compra-comida { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
 .compra-comida:first-child { margin-top: 8px; }
 .compra-comida-nombre { display: flex; flex-direction: column; flex: 1; min-width: 0; text-align: left; min-height: var(--toque); justify-content: center; }
-.compra-comida-nombre .cena-plato { font-family: var(--serif); font-size: 18.5px; }
+.compra-comida-nombre .cena-plato { font-family: var(--serif); font-size: 17px; }
 .compra-comida + .compra-grupo { margin-top: 8px; }
 
 /* El repaso: la misma fila, con la cantidad escribible y marcada de tinta. */
@@ -2316,22 +1706,413 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .compra-repaso[data-marcada="no"] .llevar-titulo { color: var(--ink-faint); }
 .compra-cantidad-editar {
   width: 104px; min-height: 36px; padding: 5px 9px; text-align: right;
-  background: var(--hueco); border: 1px solid var(--hueco-linea); border-radius: 9px;
-  color: var(--ink); font-family: inherit; font-size: 16px; /* de 16 para arriba, o iOS hace zoom al enfocar */
+  background: var(--hueco); border: 1px solid var(--hueco-linea); border-radius: 8px;
+  color: var(--ink); font-family: inherit; font-size: 17px; /* de 16 para arriba, o iOS hace zoom al enfocar */
 }
 .compra-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* El bloque de la comida, en la hoja de su evento. */
 .comida-comensales { display: flex; align-items: center; justify-content: space-between; }
-.comida-cuantos { min-width: 34px; text-align: center; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.comida-cuantos { min-width: 34px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .comida-paso button:disabled { opacity: .35; }
 .comida-parte-nombre { font-size: 13px; color: var(--ink-soft); }
 .comida-plato { display: flex; flex-direction: column; justify-content: center; gap: 1px; width: 100%; min-height: var(--toque); padding: 6px 0; text-align: left; }
 .comida-verbos { flex-wrap: wrap; margin-top: 18px; }
 .comida-verbos .boton { flex: 1 1 auto; }
-.compra-volver { margin-top: 22px; }
-/* Con el sobre, la cesta y Ajustes, los dibujos se juntan un poco para que
-   «Miércoles 23 Dic» quepa entero en 375 puntos, y por debajo de 340 la fecha
-   baja de cuerpo antes que recortarse. */
-.icono-cabecera + .icono-cabecera { margin-left: -4px; }
-@media (max-width: 340px) { .titulo-dia-texto { font-size: 23px; } }
+
+
+/* ==========================================================================
+   El armazón y las piezas comunes (specs/aplicacion-nativa.md)
+
+   Una sola escala de letra —30, 22, 17, 15, 13 y 11— y tres radios —8, 12 y
+   20—. Lo que se añada usa estas piezas; una pantalla no trae las suyas.
+   ========================================================================== */
+
+:root {
+  --grupo: #FFFFFF;
+  --alto-barra: 50px;
+  --curva: cubic-bezier(.32, .72, 0, 1);
+}
+@media (prefers-color-scheme: dark) { :root { --grupo: #192328; } }
+:root[data-tema="claro"] { --grupo: #FFFFFF; }
+:root[data-tema="oscuro"] { --grupo: #192328; }
+
+.aplicacion { height: 100dvh; display: flex; flex-direction: column; }
+.escena { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+
+/* Una capa es una pantalla entera: la pestaña abajo y, encima, las que entran
+   por la derecha. La barra de pestañas queda fuera y no se mueve. */
+.capa { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--paper); }
+.pila { position: absolute; inset: 0; pointer-events: none; }
+.pila:empty { display: none; }
+.pila > .capa { pointer-events: auto; box-shadow: -8px 0 24px rgba(8, 16, 20, .08); }
+.borde-volver { position: absolute; z-index: 25; left: 0; top: var(--alto-barra); bottom: 0; width: 18px; touch-action: none; }
+
+/* La barra mide siempre lo mismo. Al empezar a bajar, el título grande se va
+   con la lista y aparece aquí en pequeño. */
+.barra {
+  flex: none; position: relative; z-index: 20;
+  display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center; gap: 8px;
+  height: calc(var(--alto-barra) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;
+  border-bottom: 1px solid transparent; background: var(--paper);
+}
+.barra[data-encogida="si"] { border-bottom-color: var(--line); }
+.barra-lado { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.barra-derecha { justify-content: flex-end; }
+.barra-titulo {
+  grid-column: 2; text-align: center; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--serif); font-size: 17px; font-weight: 600; padding-top: 3px;
+}
+.capa > .barra > .barra-titulo { opacity: 0; transform: translateY(5px); transition: opacity .18s ease, transform .18s ease; }
+.capa > .barra[data-encogida="si"] > .barra-titulo { opacity: 1; transform: none; }
+.barra-derecha { grid-column: 3; }
+.barra-verbo { min-height: var(--toque); padding: 0; font-size: 17px; color: var(--tinta); white-space: nowrap; }
+.barra-verbo-principal { font-weight: 600; }
+.barra-verbo:disabled { color: var(--ink-faint); cursor: default; }
+.barra-volver { display: inline-flex; align-items: center; margin-left: -8px; }
+.barra-volver .icono-svg svg { width: 24px; height: 24px; }
+.barra .icono-accion { width: 34px; height: 34px; border-radius: 50%; background: transparent; color: var(--tinta); }
+.barra .icono-accion[data-tono="peligro"] { color: var(--regalo); }
+.barra .icono-accion .icono-svg svg { width: 21px; height: 21px; }
+
+.yo {
+  position: relative; width: 32px; height: 32px; border-radius: 50%; flex: none;
+  display: grid; place-items: center; background: var(--tinta-suave); color: var(--tinta);
+  font-size: 15px; font-weight: 600;
+}
+.yo::after, .icono-barra::after { content: ''; position: absolute; inset: -6px; }
+.icono-barra { position: relative; width: 34px; height: 34px; display: grid; place-items: center; color: var(--tinta); }
+.icono-barra + .icono-barra { margin-left: 4px; }
+.cuenta {
+  position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 99px; background: var(--regalo); color: var(--paper);
+  font-family: var(--sans); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+}
+#numeroCesta { background: var(--tinta); }
+.pastilla-demo {
+  font-size: 11px; color: var(--aviso); border: 1px solid var(--aviso);
+  border-radius: 999px; padding: 1px 8px;
+}
+
+/* Lo que se desplaza: el título, los mandos y el contenido, en ese orden. */
+.desplazador {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column;
+  padding: 0 max(16px, calc((100% - var(--ancho)) / 2)) 28px;
+}
+.titulo-pantalla {
+  flex: none; font-family: var(--serif); font-weight: 500; font-size: 30px;
+  line-height: 1.15; letter-spacing: -.01em; padding: 0 2px 8px; text-wrap: balance;
+}
+.titulo-pantalla:empty { display: none; }
+.titulo-pantalla::first-letter, .barra-titulo::first-letter { text-transform: uppercase; }
+.titulo-pantalla .titulo-dia-texto { display: block; }
+.subcabecera { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 0 12px; }
+.subcabecera:empty { display: none; }
+.subcabecera > .campo { flex: 1; }
+.pantalla { flex: 1 0 auto; outline: none; min-width: 0; }
+.capa-cuerpo { padding-top: 2px; }
+
+/* La semana cabe entera: se reparte el alto en vez de desplazarse. */
+.desplazador-justo { overflow: hidden; padding-bottom: 10px; }
+.desplazador-justo .pantalla { flex: 1 1 0; min-height: 0; }
+.desplazador-justo .pantalla > * { flex: 1 1 0; min-height: 0; }
+
+.semana {
+  display: grid; grid-template-rows: repeat(7, minmax(0, 1fr));
+  background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); overflow: hidden;
+}
+.dia {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; align-items: center;
+  gap: 8px; padding: 2px 10px 2px 12px; min-height: 0; overflow: hidden;
+}
+.dia + .dia { border-top: 1px solid var(--line); }
+.dia[data-hoy="si"] { background: var(--tinta-suave); }
+.dia[data-festivo="si"] { background: var(--festivo-suave); }
+.dia-fecha { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.dia-inicial { font-size: 11px; line-height: 1.2; color: var(--ink-faint); }
+.dia-numero { font-family: var(--serif); font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.dia[data-hoy="si"] .dia-numero, .dia[data-hoy="si"] .dia-inicial { color: var(--tinta); }
+.dia-contenido { align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.dia-mas { align-self: stretch; min-width: 30px; font-size: 13px; font-weight: 600; color: var(--tinta); }
+.dia-lio { grid-column: 4; display: flex; flex-direction: column; gap: 4px; }
+.dia-lio .mes-lio-moneda { height: 22px; padding: 0 7px 0 4px; font-size: 11px; gap: 2px; background: var(--grupo); }
+.dia-lio .mes-lio-moneda::after { inset: -3px -8px; }
+.semana .linea { min-height: 0; padding: 0; align-items: center; line-height: 1.3; }
+.semana .linea-emoji { font-size: 15px; }
+.semana .linea-titulo { font-size: 15px; }
+.semana .linea:first-child:not([data-continuacion="si"]) .linea-titulo { font-size: 17px; }
+.semana .linea[data-banda="si"] { background: none; border: 0; padding: 0; }
+
+.hoy-fila { padding: 6px 14px; min-height: 46px; }
+.hoy-fila .boton-mini { min-height: 34px; }
+.cena-hoy-texto[data-abre="si"] { position: relative; padding-right: 20px; }
+.cena-hoy-texto[data-abre="si"]::after {
+  content: ''; position: absolute; right: 2px; top: 50%; width: 8px; height: 8px;
+  border-right: 1.8px solid var(--ink-faint); border-top: 1.8px solid var(--ink-faint);
+  transform: translateY(-50%) rotate(45deg); opacity: .7;
+}
+.hoy-notas:not(:has(> :not([hidden]))) { display: none; }
+.cuerpo-dia .grupo-titulo, .cuerpo-agenda .grupo-titulo { padding: 0 2px; font-family: var(--serif); font-size: 17px; font-weight: 500; color: var(--ink); margin: 0; }
+.cuerpo-dia > .grupo { margin-top: 20px; }
+
+/* --------------------------------------------------------- Listas agrupadas --
+
+   Las filas seguidas se leen como un solo grupo redondeado: la primera y la
+   última llevan las esquinas y entre medias queda un hilo. Vale con ponerlas
+   una detrás de otra dentro de uno de estos contenedores. */
+.grupo { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.grupo:first-child { margin-top: 0; }
+.lista, .hoja-seccion, .acordeon-cuerpo { display: flex; flex-direction: column; gap: 10px; }
+.hoja-seccion > .grupo, .acordeon-cuerpo > .grupo { margin-top: 10px; }
+.hoja-seccion > .grupo:first-child { margin-top: 0; }
+.grupo-titulo, .campo-suelto-titulo { font-size: 13px; color: var(--ink-soft); padding: 0 14px; margin-bottom: -4px; }
+
+.tarjeta, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila, .aviso-fila {
+  position: relative; display: flex; width: 100%; text-align: left;
+  background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio);
+}
+.tarjeta { flex-direction: column; gap: 3px; padding: 11px 14px; }
+.tarjeta h3 { font-size: 17px; font-weight: 500; }
+.cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila {
+  align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px;
+}
+.grupo > .grupo { margin-top: 0; }
+.cena-fila[data-hoy="si"] { background: var(--tinta-suave); }
+.aviso-fila { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; min-height: 48px; padding: 0 6px 0 14px; }
+.plugin-cuerpo { padding: 4px 0; }
+.deslizable {
+  position: relative; overflow: hidden; --verbos: 96px;
+  border: 1px solid var(--line); border-radius: var(--radio); background: var(--paper-2);
+}
+.deslizable-cara > * { border: 0; border-radius: 0; background-color: var(--grupo); }
+
+:is(.grupo, .lista, .hoja-seccion, .acordeon-cuerpo, .cenas-propuestas, .lio-banda, .plugins) >
+  :is(.tarjeta, .deslizable, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila, .aviso-fila) +
+  :is(.tarjeta, .deslizable, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila, .aviso-fila) {
+  margin-top: -10px; border-top-left-radius: 0; border-top-right-radius: 0;
+}
+:is(.grupo, .lista, .hoja-seccion, .acordeon-cuerpo, .cenas-propuestas, .lio-banda, .plugins) >
+  :is(.tarjeta, .deslizable, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila, .aviso-fila):has(+
+  :is(.tarjeta, .deslizable, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila, .aviso-fila)) {
+  border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-width: 0;
+}
+.plugins { display: flex; flex-direction: column; gap: 10px; }
+
+/* La punta de lo que abre otra pantalla. */
+button.tarjeta:not(.eleccion-idea), button.cena-fila, .receta-fila, .fila-ajuste { padding-right: 32px; }
+button.tarjeta:not(.eleccion-idea)::after, button.cena-fila::after, .receta-fila::after, .fila-ajuste::after, .plugin-flecha::after {
+  content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px;
+  border-right: 1.8px solid var(--ink-faint); border-top: 1.8px solid var(--ink-faint);
+  transform: translateY(-50%) rotate(45deg); opacity: .7;
+}
+.plugin-flecha { position: relative; flex: none; width: 14px; height: 20px; font-size: 0; }
+.plugin-flecha::after { right: 4px; }
+button.tarjeta:active, button.cena-fila:active, .receta-fila:active, .fila-ajuste:active, .eleccion:active, .menu-opcion:active { background-color: var(--paper-3); }
+.fila-ajuste-nombre { flex: 0 0 auto; max-width: 75%; font-size: 17px; }
+.fila-ajuste-nota { flex: 0 1 auto; margin-left: auto; min-width: 0; font-size: 15px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-ajuste-nota[data-viva="si"] { color: var(--regalo); font-weight: 600; }
+.fila-persona .persona-nota { font-size: 13px; margin: 0; }
+.orden-de-lista { align-self: flex-end; min-height: 32px; padding: 0 14px; margin-bottom: -6px; font-size: 13px; color: var(--tinta); }
+
+.persona {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: var(--radio); background: var(--grupo);
+  text-align: left; min-height: var(--toque); overflow: hidden;
+}
+
+/* Un apartado plegable, que solo queda donde plegar sirve de algo. */
+.acordeon > summary::after { margin-left: 10px; }
+.acordeon-nota { margin-left: auto; }
+.acordeon > summary > span:nth-last-child(1):not(.acordeon-nota) { margin-right: auto; }
+.acordeon > summary { min-height: 40px; padding: 0 2px; font-size: 17px; font-weight: 600; }
+.acordeon-cuerpo { padding: 4px 0 16px; }
+.acordeon-compacta .acordeon-cuerpo { padding: 6px 0 4px; }
+.acordeon-compacta > summary { background: none; padding: 0 2px; }
+.acordeon-lista { display: flex; flex-direction: column; background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); overflow: hidden; }
+.acordeon-lista > * + * { border-top: 1px solid var(--line); }
+.acordeon-lista .deslizable { border-width: 0; border-radius: 0; }
+.acordeon-lista .deslizable + .deslizable, .acordeon-lista > * + .deslizable { border-top-width: 1px; }
+.acordeon-lista :is(.llevar, .apunte, .fila-escribir, .comida-plato), .compra-escribir { padding-inline: 14px; }
+.fila-escribir.compra-escribir input { padding-left: 0; }
+.compra-escribir { background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); }
+.ayuda-apartado { font-size: 13px; line-height: 1.4; color: var(--ink-soft); padding: 0 2px 10px; }
+
+/* Las opciones de filtrar van en una línea que se desliza con el dedo. */
+.opciones-en-linea { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 14px; padding: 0 16px; }
+.opciones-en-linea::-webkit-scrollbar { display: none; }
+.opciones-en-linea .opcion { flex: none; min-height: 34px; padding: 5px 13px; }
+.subcabecera > .seg, .grupo > .seg { display: flex; flex: 1; }
+.subcabecera > .seg button { flex: 1; }
+.seg button { min-height: 32px; padding: 4px 11px; font-size: 15px; }
+
+.buscador { position: relative; flex: 1; }
+.campo.buscador { display: block; }
+.campo.buscador input {
+  width: 100%; min-height: 40px; padding: 7px 40px 7px 12px; font-size: 17px;
+  background: var(--paper-3); border: 0; border-radius: 8px;
+}
+
+/* ----------------------------------------------------------- Menú del «+» -- */
+.menu-fondo { position: fixed; inset: 0; z-index: 45; }
+.menu {
+  position: absolute; min-width: 230px; overflow: hidden;
+  background: var(--grupo); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 40px rgba(8, 16, 20, .22);
+  transform-origin: top right; animation: crece .2s var(--curva);
+}
+@keyframes crece { from { transform: scale(.7); opacity: 0; } }
+.menu-opcion { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; min-height: 46px; padding: 8px 16px; font-size: 17px; text-align: left; }
+.menu-opcion + .menu-opcion { border-top: 1px solid var(--line); }
+
+/* ------------------------------------------------------------------ Hojas --
+
+   Solo para crear, editar y confirmar. «Cancelar» a la izquierda, el verbo a la
+   derecha, y el título entre los dos. */
+.hoja {
+  --paper: var(--paper-alto); --paper-2: var(--paper-alto-2); --paper-3: var(--paper-alto-3);
+  --hueco: var(--hueco-alto); --hueco-linea: var(--hueco-alto-linea);
+  --papel-de-grupo: var(--paper-2);
+  position: fixed; z-index: 41; left: 0; right: 0; bottom: 0; max-height: 93dvh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--paper); border-radius: 20px 20px 0 0; border-top: 1px solid var(--borde-alto);
+  box-shadow: var(--sombra-alta); animation: subir .3s var(--curva);
+}
+.hoja .campos, .hoja .acordeon-lista,
+.hoja :is(.tarjeta, .cena-fila, .receta-fila, .fila-ajuste, .lio-fila, .eleccion, .relleno, .plugin-fila) { background-color: var(--paper-2); }
+@keyframes subir { from { transform: translateY(100%); } }
+@media (min-width: 680px) {
+  .hoja { left: calc(50% - 280px); right: auto; bottom: 24px; width: 560px; border-radius: 20px; }
+}
+.hoja-barra { height: 54px; padding: 4px 16px 0; background: transparent; }
+.hoja-desplazable { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 16px calc(20px + env(safe-area-inset-bottom)); }
+.hoja.con-aparte { min-height: min(560px, 80dvh); }
+.aparte { position: absolute; inset: 0; z-index: 26; display: flex; flex-direction: column; background: var(--paper); transform: translateX(100%); transition: transform .26s var(--curva); }
+.aparte[data-dentro="si"] { transform: none; }
+.capa > .aparte > .hoja-barra { height: calc(var(--alto-barra) + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); }
+.filas-verbo { display: flex; flex-direction: column; margin-top: 8px; border: 1px solid var(--line); border-radius: var(--radio); overflow: hidden; background: var(--paper-2); }
+.fila-verbo { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 14px; font-size: 17px; color: var(--tinta); }
+.fila-verbo + .fila-verbo { border-top: 1px solid var(--line); }
+.fila-verbo[data-tono="peligro"] { color: var(--regalo); }
+body.con-hoja .avisos { bottom: calc(20px + env(safe-area-inset-bottom)); }
+
+/* ---------------------------------------------------- Las filas de rellenar --
+
+   El nombre a la izquierda y el valor a la derecha; lo que tiene muchas
+   opciones se abre aparte y vuelve solo. */
+.campos { display: flex; flex-direction: column; background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); overflow: hidden; }
+.campos:not(:has(> .campo:not([hidden]))) { display: none; }
+.campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.campos > .campo { padding: 9px 14px; }
+.campos > .campo:not([hidden]) ~ .campo:not([hidden]) { border-top: 1px solid var(--line); }
+.campo > label, .campo-nombre { font-size: 13px; color: var(--ink-soft); }
+.campo input, .campo select, .campo textarea { font-size: 17px; background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 28px; min-width: 0; color: var(--ink); }
+.campo textarea { min-height: 76px; resize: vertical; width: 100%; }
+.campo input:focus, .campo textarea:focus { outline: none; }
+.campo ::placeholder { color: var(--ink-faint); opacity: .75; }
+.campos > .campo-fila { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 48px; padding-block: 8px; }
+.campo-fila > label, .campo-nombre { flex: none; max-width: 60%; font-size: 17px; color: var(--ink); }
+.campo-fila > :is(input, select) { flex: 1 1 0; text-align: right; }
+.campo-fila > select { text-align-last: right; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; padding-right: 18px;
+  background: linear-gradient(45deg, transparent 50%, var(--ink-faint) 50%) right 5px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--ink-faint) 50%) right 0 center / 5px 5px no-repeat; }
+.campo-fila > select option { text-align: left; }
+.campo > .pista { font-size: 13px; line-height: 1.35; }
+.campo-fila > .pista { flex: 1 0 100%; }
+.campo > .seg { display: flex; }
+.campo > .seg button { flex: 1; padding: 4px 6px; }
+.campos > .campo-aparte { padding: 0; }
+.campo-abrir { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; text-align: left; }
+.campo-valor { flex: 1 1 0; min-width: 0; text-align: right; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.campo-valor[data-vacio="si"] { color: var(--ink-faint); }
+.campo-abrir .flecha { flex: none; font-size: 0; width: 8px; height: 8px; margin-right: 2px; border-right: 1.8px solid var(--ink-faint); border-top: 1.8px solid var(--ink-faint); transform: rotate(45deg); opacity: .7; }
+.campo-taller { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
+.campo[data-con-destello] input { padding-right: 38px; }
+.destello-campo { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--tinta-suave); color: var(--tinta); }
+.compra-medida { background: none; }
+.compra-medida > .campo { min-width: 0; padding: 9px 14px; background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); }
+.hoja .compra-medida > .campo { background: var(--paper-2); }
+.compra-medida > .campo > :is(input, select) { width: 100%; text-align: left; text-align-last: left; }
+
+/* Un sí o no: la frase y su interruptor, como en el teléfono. */
+.conmutador {
+  display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 14px;
+  min-height: 48px; padding: 8px 14px; font-size: 17px; color: var(--ink);
+  background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio);
+}
+.hoja .conmutador { background: var(--paper-2); }
+.campos .conmutador, .conmutador.plugin-interruptor { padding: 0; border: 0; background: none; min-height: 0; }
+.conmutador input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; padding: 0;
+  width: 46px; height: 28px; min-height: 0; border: 0; border-radius: 99px;
+  background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--line); transition: background-color .18s ease;
+}
+.conmutador input[type="checkbox"]::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+  background: #FFFFFF; box-shadow: 0 1px 3px rgba(8, 16, 20, .3); transition: transform .18s var(--curva);
+}
+.conmutador input[type="checkbox"]:checked { background: var(--tinta); box-shadow: none; }
+.conmutador input[type="checkbox"]:checked::after { transform: translateX(18px); }
+
+/* La fecha y la hora: el valor en la fila, y el calendario debajo al tocarlo. */
+.campo-fila > .fecha-propia { flex: 1 1 0; display: contents; }
+.campo-fila .fecha-boton { flex: 1 1 0; text-align: right; }
+.fecha-boton { min-height: 32px; font-size: 17px; color: var(--ink); text-align: left; }
+.campo-fila :is(.calendario, .reloj) { flex: 1 0 100%; margin: 6px 0; }
+
+.boton.crecer { flex: 1; }
+.acciones.en-su-sitio { margin-top: 4px; }
+.mas-opciones[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja, .menu { animation: none; }
+  .conmutador input[type="checkbox"], .conmutador input[type="checkbox"]::after { transition: none; }
+  .aparte, .capa > .barra > .barra-titulo { transition: none; }
+}
+
+/* Lo que dice que no hay nada ocupa una línea y no una tarjeta. */
+.hoja-seccion > .grupo > .vacio, .acordeon-cuerpo > .vacio { padding: 0 14px; text-align: left; }
+.enlace-discreto { font-size: 15px; color: var(--tinta); text-decoration: none; }
+.grupo > .enlace-discreto { align-self: flex-start; padding: 0 14px; min-height: 36px; }
+.campo input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.campo input[type="number"]::-webkit-inner-spin-button, .campo input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.campo-nacimiento > .fecha-escrita { flex: 1 1 0; }
+.campo-nacimiento .fecha-escrita input { text-align: right; }
+.campo-nacimiento .fecha-boton {
+  flex: none; order: 1; position: relative; width: 26px; min-height: 28px; padding: 0; font-size: 0;
+}
+.campo-nacimiento .fecha-boton::before {
+  content: ''; position: absolute; inset: 0; background: var(--tinta);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='3.5' y='5' width='17' height='15.5' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E") center / 21px no-repeat;
+}
+.campo-nacimiento .fecha-boton::after { content: ''; position: absolute; inset: -9px; }
+.campo-nacimiento .calendario { order: 2; }
+
+.fila-quieta { padding-right: 8px; }
+.fila-quieta::after { content: none; }
+.fila-quieta > .paso { margin-left: auto; }
+.fila-nueva {
+  min-height: 48px; padding: 8px 14px; text-align: left; font-size: 17px; color: var(--tinta);
+  background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio);
+}
+.fila-escribir input:focus { outline: none; }
+input::-webkit-calendar-picker-indicator { display: none !important; }
+.campo > .seg:has(> :nth-child(4)) button { font-size: 13px; white-space: nowrap; }
+.acordeon-lista > .festivo-fila { padding: 10px 14px; border-top-color: var(--line); }
+
+/* En oscuro la elegida se levanta en vez de hundirse, como en iOS. */
+:root { --elegida: var(--paper); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) { --elegida: #37444B; } }
+:root[data-tema="oscuro"] { --elegida: #37444B; }
+.seg button[aria-pressed="true"] { background: var(--elegida); }
+@media (prefers-color-scheme: dark) { :root:not([data-tema="claro"]) .hoja { --line: #35434A; } }
+:root[data-tema="oscuro"] .hoja { --line: #35434A; }
+/* Un día con una sola cosa la dice entera. */
+.semana .linea:first-child:last-child .linea-titulo {
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
+.acordeon-lista > .festivo-fila .festivo-fecha { flex: 0 0 auto; width: auto; }
+.acordeon-lista > .festivo-fila > span:last-child { margin-left: auto; text-align: right; }
+.campo > .emoji-hueco { width: 32px; height: 32px; border-width: 1px; }
+.campo > .emoji-hueco > .emoji-hueco-glifo { font-size: 18px; }

@@ -3,8 +3,9 @@
  *
  * Es la sexta pestaña (`specs/propuesta-cenas.html`, A4). La pantalla enseña
  * la semana en curso —lo escrito y, en cada noche vacía, «Proponer»— y debajo
- * dos apartados plegables: cómo se cocina en casa, con la dieta y la línea de
- * las niñas (D1), y el recetario con lo que se dijo de cada receta (B1). Hoy
+ * dos filas que abren su pantalla: el recetario, con lo que se dijo de cada
+ * receta (B1), y cómo se cocina en casa, con la dieta y la línea de las niñas
+ * (D1). Hoy
  * corrige la noche; esta pantalla planifica la semana (E1).
  *
  * Las propuestas son del séptimo encargo de IA (C1). Antes de pedirlas se
@@ -13,8 +14,9 @@
  */
 
 import {
-  abrirHoja, acordeon, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, el, entrada, icono, vaciar,
+  abrirHoja, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
 } from '../ui.js';
+import { abrirPantalla, volver } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar, pedirReceta, proponerCenas, retirar } from '../sincronizacion.js';
 import { nuevoId } from '../modelo.js';
@@ -49,14 +51,23 @@ export function pintarCenas(pantalla, subcabecera, ctx) {
   pantalla.append(
     semana(lunes, ctx),
     el('div', { class: 'grupo' }, [
-      acordeon('Cómo se cocina en casa', (cuerpo) => cocina(cuerpo, ctx), {
+      filaConFlecha('Recetario', () => { toque(); abrirRecetario(ctx); }, { nota: String(recetas(datos).length) }),
+      filaConFlecha('Cómo se cocina en casa', () => { toque(); abrirCocina(ctx); }, {
         nota: datos.cenas_casa?.dieta ? null : 'sin escribir',
-      }),
-      acordeon('Recetario', (cuerpo) => recetario(cuerpo, ctx), {
-        nota: String(recetas(datos).length),
       }),
     ]),
   );
+}
+
+/** Lo que ofrece el «+» en Cenas. */
+export function nuevoEnCenas(ctx) {
+  if (!hayCenas(ctx.vista.datos)) return [];
+  const lunes = lunesVisto || lunesDe(hoy());
+  const noches = nochesDeLaSemana(lunes).map(iso).filter((n) => n >= iso(hoy()));
+  return [
+    { texto: 'Receta', emoji: '📖', accion: () => abrirFormularioReceta(ctx, null) },
+    noches.length ? { texto: 'Rellenar la semana', emoji: '✨', accion: () => abrirRellenar(noches, ctx) } : null,
+  ];
 }
 
 // ------------------------------------------------------------ La semana --
@@ -189,6 +200,38 @@ function pintarPropuesta(propuesta) {
   ];
 }
 
+/** Lo que se cena una noche, de la noche o de las niñas: se escribe en una hoja. */
+function abrirQueSeCena(fecha, ctx) {
+  const datos = ctx.vista.datos;
+  const cena = cenaDe(datos, fecha);
+  const [a, m, d] = fecha.split('-').map(Number);
+
+  abrirHoja(`Cena del ${formatearFechaLarga(new Date(a, m - 1, d))}`, (cuerpo) => {
+    const lista = listaDeRecetas(datos);
+    const que = entrada({ value: platoDe(datos, cena), placeholder: 'Lubina a la plancha', list: lista.id });
+    const ninas = entrada({ value: platoDeLasNinas(datos, cena), placeholder: 'Lo mismo', list: lista.id });
+    cuerpo.append(
+      lista.nodo,
+      campo('Qué se cena', que, 'Una receta del recetario, o lo que sea: «pizza, pedida», «fuera».'),
+      campo('Las niñas', ninas, 'Solo si cenan otra cosa.'),
+      el('div', { class: 'acciones' }, [
+        el('button', {
+          class: 'boton crecer', type: 'button',
+          onclick: async () => {
+            if (que.value.trim() || ninas.value.trim()) {
+              await escribirNoche(datos, fecha, { que: que.value, ninas: ninas.value }, ctx.vista.yo.id);
+            } else if (cena) await vaciarNoche(fecha);
+            toque('media');
+            cerrarHoja();
+            ctx.refrescar();
+          },
+        }, ['Guardar']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+      ]),
+    );
+  });
+}
+
 export function abrirNoche(fecha, ctx) {
   const datos = ctx.vista.datos;
   const cena = cenaDe(datos, fecha);
@@ -196,53 +239,34 @@ export function abrirNoche(fecha, ctx) {
   const noche = new Date(a, m - 1, d);
   const pasada = fecha <= iso(hoy());
 
-  abrirHoja(`Cena del ${formatearFechaLarga(noche)}`, (cuerpo) => {
-    const lista = listaDeRecetas(datos);
-    const que = entrada({ value: platoDe(datos, cena), placeholder: 'Lubina a la plancha', list: lista.id });
-    const ninas = entrada({ value: platoDeLasNinas(datos, cena), placeholder: 'Lo mismo', list: lista.id });
-    let veredicto = cena?.veredicto || null;
-
-    cuerpo.append(
-      lista.nodo,
-      campo('Qué se cena', que, 'Una receta del recetario, o lo que sea: «pizza, pedida», «fuera».'),
-      campo('Las niñas', ninas, 'Solo si cenan otra cosa.'),
-    );
+  abrirPantalla(`Cena del ${formatearFechaLarga(noche)}`, (cuerpo) => {
+    const escribir = () => { toque(); abrirQueSeCena(fecha, ctx); };
+    cuerpo.append(el('div', { class: 'grupo' }, [
+      filaConFlecha('Se cena', escribir, { nota: platoDe(datos, cena) || 'sin decidir' }),
+      filaConFlecha('Las niñas', escribir, { nota: platoDeLasNinas(datos, cena) || 'lo mismo' }),
+    ]));
     // La receta del plato apuntado, con sus ingredientes y sus pasos (C1).
     const receta = cena?.receta_id ? recetaPorId(datos, cena.receta_id) : null;
     if (receta) cuerpo.append(bloqueDeReceta(receta, ctx));
 
     // El veredicto, cuando ya se ha cenado (F1): lo que hace que la
-    // sugerencia aprenda. Tocar el que está puesto lo quita.
-    if (pasada) {
-      const opciones = el('div', { class: 'opciones' }, VEREDICTOS.map((v) => el('button', {
-        class: 'opcion', type: 'button', 'aria-pressed': veredicto === v.id ? 'true' : 'false',
-        onclick: (evento) => {
-          veredicto = veredicto === v.id ? null : v.id;
-          for (const otro of evento.currentTarget.parentElement.children) otro.setAttribute('aria-pressed', 'false');
-          if (veredicto) evento.currentTarget.setAttribute('aria-pressed', 'true');
-        },
-      }, [`${v.emoji} ${v.nombre}`])));
-      cuerpo.append(campo('¿Qué tal?', opciones));
-    }
-
-    cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', {
-        class: 'boton crecer', type: 'button',
-        onclick: async () => {
-          if (!que.value.trim() && !ninas.value.trim()) {
-            if (cena) await vaciarNoche(fecha);
-          } else {
+    // sugerencia aprenda. Se escribe al tocarlo, y tocar el puesto lo quita.
+    if (pasada && cena) {
+      cuerpo.append(el('div', { class: 'grupo' }, [
+        el('p', { class: 'grupo-titulo', texto: '¿Qué tal?' }),
+        el('div', { class: 'opciones' }, VEREDICTOS.map((v) => el('button', {
+          class: 'opcion', type: 'button', 'aria-pressed': cena.veredicto === v.id ? 'true' : 'false',
+          onclick: async () => {
+            toque();
             await escribirNoche(datos, fecha, {
-              que: que.value, ninas: ninas.value, veredicto: pasada ? veredicto : undefined,
+              que: platoDe(datos, cena), ninas: platoDeLasNinas(datos, cena),
+              veredicto: cena.veredicto === v.id ? null : v.id,
             }, ctx.vista.yo.id);
-          }
-          toque('media');
-          cerrarHoja();
-          ctx.refrescar();
-        },
-      }, [cena ? 'Guardar' : 'Apuntar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
-    ]));
+            ctx.refrescar();
+          },
+        }, [`${v.emoji} ${v.nombre}`]))),
+      ]));
+    }
 
     // Proponer va debajo: es lo que se hace cuando no se sabe qué poner arriba.
     // Dos fuentes (D4): «Algo nuevo» lo pide a la IA, con lo que hay en casa;
@@ -271,7 +295,7 @@ export function abrirNoche(fecha, ctx) {
         hacer: async (propuesta) => {
           toque('media');
           if (!propuesta.actual) await elegirPropuesta(datos, fecha, propuesta, ctx.vista.yo.id);
-          cerrarHoja();
+          volver();
           avisar(propuesta.actual ? 'Se queda la que había' : `Apuntado: ${propuesta.que}`);
           ctx.refrescar();
         },
@@ -316,11 +340,11 @@ export function abrirNoche(fecha, ctx) {
       onclick: async () => {
         await vaciarNoche(fecha);
         toque('media');
-        cerrarHoja();
+        volver();
         ctx.refrescar();
       },
     }) : null,
-  ]);
+  ], { clave: `noche:${fecha}`, otraVez: () => abrirNoche(fecha, ctx) });
 }
 
 // ------------------------------------------------------ Rellenar la semana --
@@ -471,6 +495,10 @@ const CASILLAS = [
   { id: 'dieta_ninas', nombre: 'Las niñas', ejemplo: 'Pueden tomar hidrato; nada picante.' },
 ];
 
+function abrirCocina(ctx) {
+  abrirPantalla('Cómo se cocina en casa', (cuerpo) => cocina(cuerpo, ctx), [], { clave: 'cocina' });
+}
+
 function cocina(cuerpo, ctx) {
   const casa = ctx.vista.datos.cenas_casa || {};
 
@@ -511,6 +539,42 @@ function cocina(cuerpo, ctx) {
 
 // ------------------------------------------------------------ Recetario --
 
+function abrirRecetario(ctx) {
+  abrirPantalla('Recetario', (cuerpo) => recetario(cuerpo, ctx), [
+    botonIcono('mas', { etiqueta: 'Nueva receta', onclick: () => { toque(); abrirFormularioReceta(ctx, null); } }),
+  ], { clave: 'recetario', otraVez: () => abrirRecetario(ctx) });
+}
+
+/** Una receta para mirarla; se cambia en su formulario. */
+function abrirReceta(ctx, id) {
+  const receta = recetaPorId(ctx.vista.datos, id);
+  if (!receta) return;
+  abrirPantalla(receta.nombre, (cuerpo) => {
+    const pie = [receta.como, receta.tiempo ? `${receta.tiempo} min` : null, receta.etiquetas].filter(Boolean).join(' · ');
+    if (pie) cuerpo.append(el('p', { class: 'pista', texto: pie }));
+    cuerpo.append(bloqueDeReceta(receta, ctx));
+    if (receta.nota) {
+      cuerpo.append(el('div', { class: 'grupo' }, [
+        el('p', { class: 'grupo-titulo', texto: 'Nota' }), el('p', { texto: receta.nota }),
+      ]));
+    }
+  }, [
+    botonIcono('editar', { etiqueta: 'Editar la receta', onclick: () => abrirFormularioReceta(ctx, id) }),
+    quitarReceta(ctx, receta, volver),
+  ], { clave: `receta:${id}`, otraVez: () => abrirReceta(ctx, id) });
+}
+
+const quitarReceta = (ctx, receta, despues = () => {}) => botonIcono('borrar', {
+  etiqueta: 'Quitar del recetario', tono: 'peligro',
+  onclick: async () => {
+    await retirar('receta', receta.id);
+    toque('media');
+    despues();
+    avisar('Quitada del recetario; lo cenado se queda');
+    ctx.refrescar();
+  },
+});
+
 function recetario(cuerpo, ctx) {
   const datos = ctx.vista.datos;
   const lista = recetas(datos);
@@ -524,6 +588,8 @@ function recetario(cuerpo, ctx) {
     cuerpo.append(el('p', { class: 'pista', texto: 'Se llena solo al elegir lo que se propone, o a mano.' }));
   }
 
+  const filas = el('div', { class: 'grupo' });
+  if (lista.length) cuerpo.append(filas);
   for (const receta of lista) {
     const veredicto = VEREDICTOS.find((v) => v.id === veredictoDeReceta(datos, receta.id));
     const uso = usoDeReceta(datos, receta.id);
@@ -533,7 +599,7 @@ function recetario(cuerpo, ctx) {
       receta.tiempo ? `${receta.tiempo} min` : null,
       uso.veces ? `${uso.veces} ${uso.veces === 1 ? 'vez' : 'veces'}` : receta.para_invitados ? null : 'sin cenar todavía',
     ].filter(Boolean).join(' · ');
-    cuerpo.append(el('button', {
+    filas.append(conVerbosAlDeslizar(el('button', {
       class: 'receta-fila', type: 'button',
       onclick: () => { toque(); abrirReceta(ctx, receta.id); },
     }, [
@@ -542,13 +608,11 @@ function recetario(cuerpo, ctx) {
         el('span', { class: 'cena-ninas', texto: pie }),
       ]),
       veredicto ? el('span', { class: 'cena-veredicto', title: veredicto.nombre, texto: veredicto.emoji }) : null,
+    ]), [
+      botonIcono('editar', { etiqueta: `Editar ${receta.nombre}`, tono: 'discreto', onclick: () => abrirFormularioReceta(ctx, receta.id) }),
+      quitarReceta(ctx, receta),
     ]));
   }
-
-  cuerpo.append(el('button', {
-    class: 'anadir-persona', type: 'button',
-    onclick: () => { toque(); abrirReceta(ctx, null); },
-  }, ['+ Una receta']));
 }
 
 // ------------------------------------------------------------ La receta --
@@ -615,14 +679,14 @@ function bloqueDeReceta(receta, ctx) {
     }
     nodo.append(el('button', {
       class: 'enlace-discreto', type: 'button',
-      onclick: () => { toque(); abrirReceta(ctx, r.id); },
+      onclick: () => { toque(); abrirFormularioReceta(ctx, r.id); },
     }, ['Corregir la receta']));
   };
   pintar(receta);
   return nodo;
 }
 
-function abrirReceta(ctx, id) {
+function abrirFormularioReceta(ctx, id) {
   const receta = id ? recetaPorId(ctx.vista.datos, id) : null;
 
   abrirHoja(receta ? receta.nombre : 'Una receta', (cuerpo) => {
@@ -712,17 +776,5 @@ function abrirReceta(ctx, id) {
         el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
-  }, [
-    receta ? botonIcono('borrar', {
-      etiqueta: 'Quitar del recetario',
-      tono: 'peligro',
-      onclick: async () => {
-        await retirar('receta', receta.id);
-        toque('media');
-        cerrarHoja();
-        avisar('Quitada del recetario; lo cenado se queda');
-        ctx.refrescar();
-      },
-    }) : null,
-  ]);
+  });
 }

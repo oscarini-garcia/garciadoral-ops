@@ -27,6 +27,29 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Una aplicación más nativa (2.1.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
+  F1 en `specs/propuesta-aplicacion-mas-nativa.html` y especificado en
+  `specs/aplicacion-nativa.md`, que manda sobre `specs/ux.md` en navegación,
+  hojas, formularios, «+» y listas. **Lo que se mira es una pantalla y lo que se
+  rellena es una hoja**: `abrirPantalla(titulo, construir, acciones, { clave,
+  otraVez, viva })` en `pwa/publico/js/pantallas.js` apila por la derecha, y
+  `abrirHoja` se queda para crear, editar, elegir y confirmar. `ctx.refrescar()`
+  repinta la pestaña y la pantalla de arriba con su `otraVez`; una que al
+  repintarse no se vuelve a abrir —su objeto ya no está— se cierra sola. Con un
+  borrador a medias, `ctx.refrescar({ pantallas: false })`. **Los verbos de una
+  hoja se escriben como siempre**, en un `.acciones` al final, y `abrirHoja` los
+  sube a la barra; `en-su-sitio` los deja donde están. **`campo()` hace filas**
+  y aparta en una subpantalla de la hoja los controles `.opciones`; en contenido
+  que llega más tarde hay que llamar a `agruparCampos`. **El «+»** es de la
+  pestaña (`abrirMenu`), no hay `fab`, y los plugins lo llevan en su pantalla.
+  **Ajustes se abre desde la inicial**, con lo que espera dentro, en
+  «Pendiente»; «Avisos» pasó a llamarse «Notificaciones», y los siete encargos
+  de IA son siete filas (`ENCARGOS`). El aspecto está al final de
+  `estilos.css`. Todo lo que más abajo diga «hoja» de un detalle, botón
+  flotante, sobre en la cabecera o apartados plegables de Ajustes es de antes de
+  esto. Queda por confirmar en el teléfono: el arrastre desde el borde
+  izquierdo frente al gesto propio de Safari en la web, y la semana en
+  pantallas de menos de 700 puntos de alto.
 - **Una comida con invitados se crea a la vista (2.0.0).** El tipo «Comida o
   cena» solo estaba dentro de «Más» y no se encontraba. Ahora es una fila del
   «+» (`abrirMenuDeNuevo`) y un botón en «Con invitados», los dos sobre

@@ -16,17 +16,18 @@
 import {
   abrirHoja, avisar, botonIcono, campo, cerrarHoja, deslizarHorizontal, deslizarVertical, masOpciones, dobleToque, el, enfocarAlAbrir, enlazar, entrada, icono, seleccion, selectorDeFecha, selectorDeHora, vaciar,
 } from '../ui.js';
+import { abrirMenu, abrirPantalla, cerrar } from '../pantallas.js';
 import { guardar, redactarDia, redactarPeriodo, retirar } from '../sincronizacion.js';
 import { REPETICIONES, estaActivo, nuevoId, presentarVuelo, redaccionDisponible, textoDeEstado } from '../modelo.js';
 import {
-  INICIALES_DIA, MESES_LARGOS, NOMBRES_DIA, TECHO_EVENTOS_DIA, diaDeEvento, diasDeLaSemana, formatearFechaLarga, formatearHora, formatearRango, horaDe, hoy, idDiaDeEvento, indiceDia, instanciasEn, iso, isoConHora, lunesDe, parsearMomento, quienDelDia, repartirPorDia, soloFecha, sumarDias,
+  INICIALES_DIA, MESES_LARGOS, NOMBRES_DIA, diaDeEvento, diasDeLaSemana, formatearFechaLarga, formatearHora, formatearRango, horaDe, hoy, idDiaDeEvento, indiceDia, instanciasEn, iso, isoConHora, lunesDe, parsearMomento, quienDelDia, repartirPorDia, soloFecha, sumarDias,
 } from '../semana.js';
 import {
   POR_SU_CUENTA, ajustesDe, columnasDeQuien, comoCambiar, comoOtro, esOtro, esPorSuCuenta, inicialesDeOtro, nombreDeOtro, otrosRecientes, partesDelReparto, pluginDeEvento, proponerCambioDeDia, recordarOtro, resolverTratoDeDia, retirarTratoDeDia, tratoDeDia,
 } from '../plugins.js';
 import { viajeDelVuelo } from '../viajes.js';
 import {
-  abrirFormularioActividad, abrirFormularioEscapada, abrirHojaDePlugin, abrirMenuDeNuevo, abrirPlugins, quienesVan, tiposVisibles,
+  abrirFormularioActividad, abrirFormularioEscapada, abrirHojaDePlugin, opcionesDeNuevo, abrirPlugins, quienesVan, tiposVisibles,
 } from './plugins.js';
 import { abrirFicha } from './familia.js';
 import { irALugar } from './sitios.js';
@@ -34,11 +35,11 @@ import { abrirCumple, abrirDetalleRegalo, abrirSelectorDeRegalo, ocasionDeEvento
 import { bloqueDeComentarios } from '../comentarios.js';
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import { compartir, toque } from '../native.js';
-import { alVolverAlEvento, bloqueDeComida, llevaBloqueDeComida } from './compra.js';
+import { bloqueDeComida, llevaBloqueDeComida } from './compra.js';
 import { TIPO_COMIDA, comensalesDe } from '../compra-reglas.js';
 import { cuerpoDelDia, tituloDelDia } from './hoy.js';
 import {
-  TURNOS, cogerTurno, desmarcar, genteDeCasa, hayLio, inicialesDe, inicioDeVentana,
+  TURNOS, cogerTurno, desmarcar, genteDeCasa, hayLio, inicialesDe,
   marcarHecho, marcarNoHecho, nombreDeTurno, pedirCambio, resolverPropuesta, retirarPropuesta,
   rotuloDeTurno, turnoDe, turnosDe,
 } from '../lio.js';
@@ -89,7 +90,7 @@ export function volverAHoyEnAgenda() {
 export function tituloDeAgenda(ctx) {
   // El día es solo la fecha: sus flechas van junto al conmutador, como en la
   // semana y el mes.
-  if (modo === 'dia') return el('span', { class: 'titulo-dia-texto', texto: tituloDelDia(ancla, ctx) });
+  if (modo === 'dia') return tituloDelDia(ancla, ctx);
   if (modo === 'semana') {
     const lunes = lunesDe(ancla);
     return mesesDe(lunes, sumarDias(lunes, 6));
@@ -169,6 +170,11 @@ export function pintarAgenda(pantalla, subcabecera, ctx) {
 
   // El deslizamiento se cuelga del cuerpo de la vista, que se construye entero
   // en cada pintado: así no quedan escuchadores viejos sobre la pantalla.
+  // La semana se reparte la altura que quede libre: es lo que la hace caber
+  // entera, se mire en el teléfono que se mire.
+  const desplazador = document.getElementById('desplazador');
+  desplazador.classList.toggle('desplazador-justo', modo === 'semana');
+
   deslizarHorizontal(cuerpo, (pasos) => { toque(); mover(pasos); ctx.refrescar(); });
   // La semana también se arrastra en vertical, como la parrilla del mes:
   // arriba, la siguiente; abajo, la anterior. Pero la semana es una lista que
@@ -179,7 +185,7 @@ export function pintarAgenda(pantalla, subcabecera, ctx) {
   if (modo === 'semana' || modo === 'dia') {
     deslizarVertical(cuerpo, (pasos) => { toque(); mover(pasos); ctx.refrescar(); });
     requestAnimationFrame(() => {
-      cuerpo.classList.toggle('arrastre-vertical', pantalla.scrollHeight <= pantalla.clientHeight + 1);
+      cuerpo.classList.toggle('arrastre-vertical', desplazador.scrollHeight <= desplazador.clientHeight + 1);
     });
   }
   if (ultimoPaso) {
@@ -390,8 +396,15 @@ function mover(pasos) {
   ultimoPaso = pasos;
 }
 
-// --------------------------------------------------------------- Semana --
+/** Cuántas cosas enseña un día en la semana; el resto se cuenta y se toca. */
+const CABEN_EN_UN_DIA = 2;
 
+/**
+ * La semana entera, sin desplazar (specs/aplicacion-nativa.md §6).
+ *
+ * Los siete días se reparten el alto. Cada uno enseña dos cosas y, si hay más,
+ * «+2», que abre el día; los turnos de Lío van a la derecha, en la misma línea.
+ */
 function vistaSemana(ctx) {
   const dias = diasDeLaSemana(lunesDe(ancla));
   const reparto = repartirPorDia(instanciasEn(ctx.vista.datos, dias[0], dias[6], { conCanceladas: true }), dias);
@@ -402,75 +415,39 @@ function vistaSemana(ctx) {
   for (const dia of dias) {
     const apariciones = reparto.get(iso(dia)) || [];
     const vacio = !apariciones.length;
-    const contenido = el('div', { class: 'dia-contenido' });
-    // Lío no ocupa renglones: dos monedas, como en el detalle del mes
-    // (specs/propuesta-semana-como-mes.html, A1). Tocarlas abre la hoja del
-    // turno.
     const turnos = conLio ? turnosDe(ctx.vista.datos, dia) : [];
+    const restantes = apariciones.length - CABEN_EN_UN_DIA;
 
-    if (vacio) {
-      // Los días vacíos son información y no espacio desperdiciado: enseñan la
-      // forma de la semana, que es justo lo que se quiere ver al planificar.
-      contenido.append(el('div', { class: 'dia-vacio', texto: '—' }));
-    } else {
-      // Todo lo del día, sin techo ni «y N más» (F1): lo que hay se ve, y el
-      // día crece lo que haga falta.
-      for (const aparicion of apariciones) contenido.append(lineaDeEvento(aparicion, ctx));
-    }
+    const abrir = () => { toque(); abrirDia(dia, ctx); };
+    const contenido = el('div', { class: 'dia-contenido' },
+      apariciones.slice(0, CABEN_EN_UN_DIA).map((aparicion) => lineaDeEvento(aparicion, ctx)));
 
-    // Un día con una sola cosa abre esa cosa, no la lista de una cosa: la hoja
-    // del día sería un rodeo con un único destino a la vista. Con dos o más sí
-    // hay algo que elegir, y entonces se abre el día entero.
-    const unico = apariciones.length === 1 ? apariciones[0] : null;
-
-    // Hoy lleva el borde en tinta (C1). El fondo tintado de los días con algo
-    // se probó y se retiró: en la semana no hacía falta resaltarlos.
     const fila = el('div', {
       class: 'dia',
       'data-hoy': iso(dia) === clavehoy ? 'si' : 'no',
       'data-algo': vacio ? 'no' : 'si',
-      // El día festivo, tintado entero (specs/propuesta-festivos.html, D3).
       'data-festivo': apariciones.some((a) => pluginDeEvento(a.evento) === 'festivos') ? 'si' : 'no',
     }, [
       el('button', {
         class: 'dia-fecha', type: 'button',
-        // El botón dibuja un día, así que su etiqueta empieza por el día: si
-        // solo lleva a un evento, lo dice detrás. «Ver» delante del título
-        // tartamudearía con cualquiera que empiece por un verbo.
-        'aria-label': vacio
-          ? `Crear un evento el ${formatearFechaLarga(dia)}`
-          : unico
-            ? `${formatearFechaLarga(dia)}: ${ctx.vista.caraDe(unico.evento).titulo}`
-            : `Ver el ${formatearFechaLarga(dia)}`,
-        // En un día vacío no hay día que abrir: la hoja no tendría más que el
-        // botón de añadir, que es justo lo que hace el doble toque de la fila.
-        onclick: vacio
-          ? null
-          : () => (unico ? abrirDetalleEvento(unico.evento.id, ctx, unico) : abrirDia(dia, ctx)),
+        'aria-label': `Ver el ${formatearFechaLarga(dia)}`,
+        onclick: abrir,
       }, [
-        el('div', { class: 'dia-inicial', texto: INICIALES_DIA[(dia.getDay() + 6) % 7] }),
-        el('div', { class: 'dia-numero', texto: String(dia.getDate()) }),
+        el('span', { class: 'dia-inicial', texto: INICIALES_DIA[(dia.getDay() + 6) % 7] }),
+        el('span', { class: 'dia-numero', texto: String(dia.getDate()) }),
       ]),
       contenido,
+      restantes > 0 ? el('button', {
+        class: 'dia-mas', type: 'button', 'aria-label': `Y ${restantes} más el ${formatearFechaLarga(dia)}`,
+        onclick: abrir,
+      }, [`+${restantes}`]) : null,
+      turnos.length ? el('div', { class: 'dia-lio' }, turnos.map((turno) => monedaDeLio(turno, ctx))) : null,
     ]);
-    // Lío va apilado bajo el número, en la columna de la fecha, para que los
-    // eventos tengan el ancho entero (specs/propuesta-semana-legible.html,
-    // A3). Las monedas son botones y no caben dentro del de la fecha, así que
-    // la columna es un envoltorio con los dos.
-    if (turnos.length) {
-      const fecha = fila.firstChild;
-      const columna = el('div', { class: 'dia-columna' });
-      fila.replaceChild(columna, fecha);
-      columna.append(fecha, el('div', { class: 'dia-lio' }, turnos.map((turno) => monedaDeLio(turno, ctx))));
-    }
 
-    // El hueco de un día vacío es el sitio natural para llenarlo: un doble
-    // toque en cualquier punto de la fila abre el formulario con ese día ya
-    // puesto. Se pide doble y no sencillo porque la fila entera está a un dedo
-    // de distancia mientras se recorre la semana, y un toque suelto no puede
-    // significar «crear».
+    // En un día sin nada, dos toques apuntan algo en él. Con algo dentro no:
+    // el hueco que queda es poco y se toca al ir a por una línea.
     if (vacio) {
-      dobleToque(fila, () => { toque(); abrirFormularioEvento(ctx, { fecha: dia }); });
+      dobleToque(contenido, () => { toque(); abrirFormularioEvento(ctx, { fecha: dia }); });
     }
     marco.append(fila);
   }
@@ -488,12 +465,12 @@ function vistaSemana(ctx) {
  * quien ya sabe marcar desde Hoy no tiene que aprender nada aquí.
  */
 export function abrirLioDelDia(fecha, ctx) {
-  abrirHoja('🐾 Lío', (cuerpo) => {
+  abrirPantalla('Lío', (cuerpo) => {
     cuerpo.append(el('p', { class: 'pista', texto: formatearFechaLarga(fecha) }));
     for (const turno of turnosDe(ctx.vista.datos, fecha)) {
       cuerpo.append(filaDeTurno(turno, ctx));
     }
-  });
+  }, [], { clave: `lio:${iso(fecha)}`, otraVez: () => abrirLioDelDia(fecha, ctx) });
 }
 
 /**
@@ -652,7 +629,7 @@ export function abrirTurnoDeLio(fecha, turnoId, ctx) {
   const estado = turnoDe(ctx.vista.datos, fecha, turnoId);
   const yo = ctx.vista.yo.id;
 
-  abrirHoja(rotuloDeTurno(estado.turno), (cuerpo) => {
+  abrirPantalla(rotuloDeTurno(estado.turno), (cuerpo) => {
     cuerpo.append(el('p', { class: 'pista', texto: formatearFechaLarga(fecha) }));
     cuerpo.append(el('p', { texto: mayuscula(resumenDeTurno(estado, ctx)) }));
 
@@ -666,7 +643,7 @@ export function abrirTurnoDeLio(fecha, turnoId, ctx) {
     const hecho = async (accion, dicho) => {
       toque();
       const resultado = await accion();
-      cerrarHoja();
+      cerrar();
       avisar(typeof dicho === 'function' ? dicho(resultado) : dicho);
       ctx.refrescar();
     };
@@ -734,16 +711,9 @@ export function abrirTurnoDeLio(fecha, turnoId, ctx) {
     // Cancelar se pone en la última línea de verbos que haya, sea la de arriba o
     // la de los nombres a quien pedírselo. Cuando el turno propio está por venir
     // no hay nada que marcar y esa línea es la única que hay.
-    if (acciones.childElementCount) {
-      if (!relevo) acciones.append(botonDeCancelar());
-      cuerpo.append(acciones);
-    }
+    if (acciones.childElementCount) cuerpo.append(acciones);
     if (relevo) cuerpo.append(relevo);
-
-    // Y si no hubo ninguna línea de verbos —un turno que ya sacó otro—, Cancelar
-    // se va al final y a la derecha: ahí no es la alternativa a nada.
-    if (!acciones.childElementCount && !relevo?.dataset.conSalida) cuerpo.append(cierreDeHoja());
-  });
+  }, [], { clave: `turno:${iso(fecha)}:${turnoId}`, otraVez: () => abrirTurnoDeLio(fecha, turnoId, ctx) });
 }
 
 /**
@@ -765,19 +735,13 @@ function selectorDeRelevo(estado, ctx) {
         class: 'boton-mini lio-relevo-nombre', 'data-tono': 'principal', type: 'button',
         onclick: async () => {
           await pedirCambio(ctx.vista.datos, estado, persona.id);
-          cerrarHoja();
+          cerrar();
           avisar(`Se lo he pedido a ${persona.nombre}`);
           ctx.refrescar();
         },
       }, [persona.nombre])),
-      el('span', { class: 'lio-relevo-salida' }, [
-        el('button', {
-          class: 'boton-mini', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja,
-        }, ['Cancelar']),
-      ]),
     ]),
   ]);
-  bloque.dataset.conSalida = 'si';
   return bloque;
 }
 
@@ -808,12 +772,11 @@ export function bloqueDePropuesta(trato, ctx) {
         class: 'boton crecer', type: 'button',
         onclick: async () => {
           await retirarPropuesta(trato);
-          cerrarHoja();
+          cerrar();
           avisar('Retirado: el turno se queda como estaba');
           ctx.refrescar();
         },
       }, ['Retirar lo que pedí']),
-      botonDeCancelar(),
     ]));
     return bloque;
   }
@@ -823,7 +786,7 @@ export function bloqueDePropuesta(trato, ctx) {
       class: 'boton crecer', type: 'button',
       onclick: async () => {
         await resolverPropuesta(trato, true);
-        cerrarHoja();
+        cerrar();
         avisar(trato.clase === 'cambio' ? 'Hecho: ese turno es tuyo' : 'Confirmado');
         ctx.refrescar();
       },
@@ -832,23 +795,16 @@ export function bloqueDePropuesta(trato, ctx) {
       class: 'boton', type: 'button',
       onclick: async () => {
         await resolverPropuesta(trato, false);
-        cerrarHoja();
+        cerrar();
         avisar('Se queda como estaba');
         ctx.refrescar();
       },
     }, [trato.clase === 'cambio' ? 'No puedo' : 'No fue así']),
-    botonDeCancelar(),
   ]));
   return bloque;
 }
 
-/** Cancelar, para poner al lado del verbo del que es la alternativa. */
-const botonDeCancelar = () => el('button', {
-  class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja,
-}, ['Cancelar']);
 
-/** Y Cancelar cuando va solo: al final de la hoja y a la derecha. */
-const cierreDeHoja = () => el('div', { class: 'acciones acciones-cierre' }, [botonDeCancelar()]);
 
 /**
  * Qué se está pidiendo, contado desde el lado de quien lee.
@@ -1051,10 +1007,8 @@ function lineaDeEvento(aparicion, ctx) {
  * final porque es lo único que se repite todos los días: puesto arriba, taparía
  * lo que hace distinto a ese día de los demás.
  */
-const ORDEN_LIO_MANANA = -1;
 const ORDEN_VIAJE = 0;
 const ORDEN_EVENTO = 1;
-const ORDEN_LIO = 2;
 
 const ordenDeEvento = (evento) => {
   const plugin = pluginDeEvento(evento);
@@ -1244,9 +1198,9 @@ export function abrirDia(fecha, ctx) {
     .map((d) => ({ dia: d, evento: ctx.vista.evento(d.evento_id) }))
     .filter((c) => c.evento && estaActivo(c.evento));
 
-  const contenido = abrirHoja(formatearFechaLarga(fecha), (cuerpo) => {
+  abrirPantalla(formatearFechaLarga(fecha), (cuerpo) => {
     if (!apariciones.length && !cancelados.length) cuerpo.append(el('p', { class: 'vacio', texto: 'Nada este día.' }));
-    for (const aparicion of apariciones) cuerpo.append(tarjetaDeEvento(aparicion, ctx));
+    for (const aparicion of apariciones) cuerpo.append(tarjetaDeEvento(aparicion, ctx, { conFecha: false }));
     for (const { dia, evento } of cancelados) {
       cuerpo.append(el('button', {
         class: 'tarjeta tarjeta-apagada', type: 'button',
@@ -1254,7 +1208,6 @@ export function abrirDia(fecha, ctx) {
           await guardar('evento_dia', dia.id, { cancelado: 0 });
           avisar('Vuelve a haber');
           ctx.refrescar();
-          abrirDia(fecha, ctx);
         },
       }, [
         el('div', { class: 'tarjeta-fila' }, [
@@ -1266,15 +1219,13 @@ export function abrirDia(fecha, ctx) {
     }
     // Evento, actividad o fin de semana, como el «+» de la barra, y nacido en
     // este día.
-    cuerpo.append(el('button', {
-      class: 'boton', type: 'button',
-      onclick: () => abrirMenuDeNuevo(ctx, { fecha }),
-    }, ['+ Añadir a este día']));
-  }, accionesDelDia(fecha, apariciones, ctx));
-
-  // El mismo gesto que en la semana y en el mes, un piso más abajo: aquí lo que
-  // pasa es el día. Se cuelga del cuerpo, que la hoja rehace en cada apertura.
-  deslizarHorizontal(contenido, (pasos) => { toque(); abrirDia(sumarDias(fecha, pasos), ctx); });
+  }, [
+    ...accionesDelDia(fecha, apariciones, ctx),
+    botonIcono('mas', {
+      etiqueta: 'Añadir a este día',
+      onclick: (evento) => { toque(); abrirMenu(evento.currentTarget, opcionesDeNuevo(ctx, { fecha })); },
+    }),
+  ], { clave: 'dia', otraVez: () => abrirDia(fecha, ctx) });
 }
 
 /**
@@ -1318,8 +1269,10 @@ function textoDelDia(apariciones, ctx) {
 // -------------------------------------------------------- Detalle de evento --
 
 export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
-  const evento = ctx.vista.evento(eventoId) || aparicion?.evento;
-  if (!evento) return;
+  // Lo borrado se queda en la aparición con la que se entró: sin mirarlo, la
+  // pantalla seguiría enseñando un evento que acaba de irse.
+  const evento = ctx.vista.evento(eventoId) || (aparicion?.evento?.origen === 'manual' ? null : aparicion?.evento);
+  if (!evento || !estaActivo(evento)) return;
 
   const inicio = parsearMomento(evento.inicio);
 
@@ -1381,7 +1334,7 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
   // quién es el feed.
   const duenyo = ctx.vista.duenyoDelCalendario?.(evento) || null;
 
-  abrirHoja(cara.titulo, (cuerpo) => {
+  abrirPantalla(cara.titulo, (cuerpo) => {
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
       el('span', { style: 'font-size:26px', texto: cara.emoji }),
       el('div', {}, [
@@ -1466,10 +1419,9 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
       texto: textoDelEvento,
       redactar: () => redactarDia(iso(dia), [evento.id]),
     }),
-  ]);
+  ], { clave: `evento:${evento.id}`, otraVez: () => abrirDetalleEvento(eventoId, ctx, aparicion) });
 }
 
-alVolverAlEvento(abrirDetalleEvento);
 
 /** «Ana y Óscar»: quién va a una recurrente, con el apodo, para la línea de
  *  la fecha de su hoja. */
@@ -1519,7 +1471,6 @@ function bloqueDelDiaDeActividad(evento, aparicion, ctx) {
           onclick: async () => {
             await (festivo ? escribirCancelado(0, { hay_en_festivo: 1 }) : escribirCancelado(0));
             toque('media');
-            cerrarHoja();
             avisar(`De nuevo hay ${titulo} ese día`);
             ctx.refrescar();
           },
@@ -1735,7 +1686,7 @@ export function escribirDiaDeTrato(trato, ctx) {
  */
 export function bloqueDePropuestaDeDia(trato, ctx, { alTerminar = null } = {}) {
   const yo = ctx.vista.yo.id;
-  const terminar = () => { if (alTerminar) alTerminar(); else { cerrarHoja(); ctx.refrescar(); } };
+  const terminar = () => { if (alTerminar) alTerminar(); else ctx.refrescar(); };
   const bloque = el('div', { class: 'lio-propuesta' }, [
     el('p', { texto: textoDeTratoDia(trato, ctx) }),
   ]);
@@ -1790,7 +1741,7 @@ function bloqueDeEscapada(evento, ctx) {
   if (lugar) {
     lineas.push(el('button', {
       class: 'enlace-discreto', type: 'button',
-      onclick: () => { cerrarHoja(); irALugar(lugar.id, ctx); },
+      onclick: () => irALugar(lugar.id, ctx),
     }, [`Ver el sitio: ${lugar.nombre} ›`]));
   }
   return lineas.length ? el('div', { class: 'grupo' }, lineas) : el('div', { hidden: true });
@@ -1824,7 +1775,7 @@ function bloqueDeVuelta(evento, ctx) {
 function abrirSanto(evento, ctx, aparicion) {
   const persona = ctx.vista.persona(evento.persona_origen_id);
   const dia = aparicion ? aparicion.dia : parsearMomento(evento.inicio);
-  abrirHoja(`Santo ${persona ? `de ${persona.nombre}` : ''}`.trim(), (cuerpo) => {
+  abrirPantalla(`Santo ${persona ? `de ${persona.nombre}` : ''}`.trim(), (cuerpo) => {
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
       el('span', { style: 'font-size:26px', texto: '✨' }),
       el('div', {}, [
@@ -1837,7 +1788,7 @@ function abrirSanto(evento, ctx, aparicion) {
       etiqueta: `Ver la ficha de ${persona.nombre}`, tono: 'discreto',
       onclick: () => abrirFicha(persona.id, ctx),
     }) : null,
-  ]);
+  ], { clave: `evento:${evento.id}`, otraVez: () => abrirSanto(evento, ctx, aparicion) });
 }
 
 /** La hoja de una ausencia: entre qué días, y a quién le pasan sus turnos. */
@@ -1860,7 +1811,7 @@ function abrirFestivo(evento, ctx, aparicion = null) {
     .filter((i) => i.cancelada && i.festivo)
     .map((i) => ctx.vista.caraDe(i.evento).titulo);
 
-  abrirHoja(evento.titulo, (cuerpo) => {
+  abrirPantalla(evento.titulo, (cuerpo) => {
     cuerpo.append(
       el('p', { texto: formatearFechaLarga(dia) }),
       el('p', { class: 'pista', texto: deDonde }),
@@ -1876,21 +1827,21 @@ function abrirFestivo(evento, ctx, aparicion = null) {
         class: 'boton', 'data-tono': 'peligro', type: 'button',
         onclick: async () => {
           await retirar('evento', evento.id);
-          cerrarHoja();
+          cerrar();
           avisar('Festivo quitado');
           ctx.refrescar();
         },
       }, ['Quitar']));
     }
     cuerpo.append(el('div', { class: 'acciones' }, acciones));
-  });
+  }, [], { clave: `evento:${evento.id}`, otraVez: () => abrirFestivo(evento, ctx, aparicion) });
 }
 
 function abrirAusencia(evento, ctx) {
   const extra = evento.extra || {};
   const ausencia = (ctx.vista.datos.ausencias || []).find((a) => a.id === extra.ausencia);
   const persona = ausencia ? ctx.vista.persona(ausencia.persona_id) : null;
-  abrirHoja(evento.titulo, (cuerpo) => {
+  abrirPantalla(evento.titulo, (cuerpo) => {
     const desde = parsearMomento(evento.inicio);
     const hasta = evento.fin ? parsearMomento(evento.fin) : desde;
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
@@ -1913,7 +1864,7 @@ function abrirAusencia(evento, ctx) {
           class: 'boton', 'data-tono': 'peligro', type: 'button',
           onclick: async () => {
             await retirar('ausencia', ausencia.id);
-            cerrarHoja();
+            cerrar();
             avisar('Ausencia quitada');
             ctx.refrescar();
           },
@@ -1925,13 +1876,13 @@ function abrirAusencia(evento, ctx) {
       etiqueta: `Ver la ficha de ${persona.nombre}`, tono: 'discreto',
       onclick: () => abrirFicha(persona.id, ctx),
     }) : null,
-  ]);
+  ], { clave: `evento:${evento.id}`, otraVez: () => abrirAusencia(evento, ctx) });
 }
 
 /** Los días de fuera de un viaje: adónde, hasta cuándo, y el vuelo del que sale. */
 function abrirFuera(evento, ctx) {
   const extra = evento.extra || {};
-  abrirHoja(evento.titulo, (cuerpo) => {
+  abrirPantalla(evento.titulo, (cuerpo) => {
     cuerpo.append(el('div', { class: 'tarjeta-fila' }, [
       el('span', { style: 'font-size:26px', texto: '✈️' }),
       el('div', {}, [
@@ -1945,7 +1896,7 @@ function abrirFuera(evento, ctx) {
         onclick: () => abrirDetalleEvento(extra.viaje, ctx),
       }, ['Ver el vuelo de ida ›']));
     }
-  });
+  }, [], { clave: `evento:${evento.id}`, otraVez: () => abrirFuera(evento, ctx) });
 }
 
 /**
@@ -2134,8 +2085,8 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     cuerpo.append(
       campo('Qué', titulo),
       campo('Cuándo', dia.nodo),
-      campo('A qué hora', hora.nodo, 'Sin hora, dura todo el día.'),
-      campo('Hasta', hasta.nodo, 'Con fecha, el evento sale en la agenda todos los días que dura.'),
+      campo('A qué hora', hora.nodo),
+      campo('Hasta', hasta.nodo),
     );
 
     const mas = masOpciones('qué es, de quién, quién va, dónde, si se repite', { abierto: Boolean(existente) });
@@ -2162,8 +2113,8 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     };
     // Cuántos son, solo cuando es una comida con invitados. Va
     // justo debajo del tipo, que es quien lo pide.
-    const comensales = entrada({ value: comensalesDe(existente) || '', inputmode: 'numeric' });
-    const campoComensales = campo('Comensales', comensales, 'Cuántos sois; las cantidades de la compra salen de aquí.');
+    const comensales = entrada({ value: comensalesDe(existente) || '', inputmode: 'numeric', placeholder: 'Cuántos sois' });
+    const campoComensales = campo('Comensales', comensales, 'Las cantidades de la compra salen de aquí.');
     const ensenarComensales = () => { campoComensales.hidden = tipoElegido !== TIPO_COMIDA; };
     pintarTipos();
     // Si ya se entra en una comida, cuántos sois es de lo esencial y sube.

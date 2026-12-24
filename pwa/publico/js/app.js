@@ -7,16 +7,19 @@
  * regalos vive en su propia pestaña —se visita con intención, no de paso— y la
  * ficha de persona de la opción C hace de pantalla de detalle dentro de Gente.
  *
- * El botón de crear pertenece a la pantalla y no a la aplicación: su acción
- * depende de dónde esté quien lo pulsa. Un botón genérico obligaría a elegir el
- * tipo antes de escribir, que es justo la fricción que la captura rápida trata
- * de evitar.
+ * El «+» está en la cabecera y pertenece a la pestaña: abre el menú de lo que
+ * esa pestaña crea (`specs/aplicacion-nativa.md` §5). Un botón genérico
+ * obligaría a elegir el tipo antes de escribir, que es justo la fricción que la
+ * captura rápida trata de evitar.
  */
 
 import {
-  el, vaciar, abrirHoja, cerrarHoja, acordeon, avisar, botonIcono, campo, enfocarAlAbrir, entrada,
-  icono, seleccion,
+  el, vaciar, abrirHoja, agruparCampos, cerrarDeslizada, cerrarHoja, avisar, campo, enfocarAlAbrir, entrada,
+  filaConFlecha, icono, seleccion,
 } from './ui.js';
+import {
+  abrirMenu, abrirPantalla, encogerTitulo, hayPantallaAbierta, repintarLaCima, vaciarPila,
+} from './pantallas.js';
 import { borrarSesion, guardarSesion, leerSesion, olvidarTodo } from './almacen.js';
 import { crearVista, nuevoId } from './modelo.js';
 import {
@@ -54,61 +57,42 @@ import {
   abrirDetalleEvento, abrirTurnoDeLio, bloqueDePropuesta, bloqueDePropuestaDeDia, escribirDiaDeTrato, pintarAgenda, reiniciarAgenda, tituloDeAgenda, volverAHoyEnAgenda,
 } from './vistas/semana.js';
 import {
-  abrirDetalleIdea, abrirDetalleRegalo, pintarRegalos, reiniciarRegalos,
+  abrirDetalleIdea, abrirDetalleRegalo, nuevoEnRegalos, pintarRegalos, reiniciarRegalos,
 } from './vistas/regalos.js';
-import { pintarFamilia, reiniciarFamilia } from './vistas/familia.js';
+import { nuevoEnFamilia, pintarFamilia, reiniciarFamilia } from './vistas/familia.js';
 import { abrirBandeja as abrirBandejaDeSolicitudes } from './bandeja.js';
 import {
-  abrirApunte, hayFabEnSitios, nuevoDesdeSitios, pintarSitios, reiniciarSitios, tituloDeSitios,
+  abrirApunte, nuevoEnSitios, pintarSitios, reiniciarSitios,
 } from './vistas/sitios.js';
 import { abrirCesta } from './vistas/compra.js';
 import { hayCompra } from './compra.js';
 import { numeroDeLaCesta } from './compra-reglas.js';
-import { pintarCenas, reiniciarCenas } from './vistas/cenas.js';
+import { nuevoEnCenas, pintarCenas, reiniciarCenas } from './vistas/cenas.js';
 import { hayCenas } from './cenas.js';
-import { hayAvisos, marcarVisto, novedades, porContestar } from './avisos.js';
+import { marcarVisto, novedades, porContestar } from './avisos.js';
 import { antelacionDe, avisosDePlugins, resolverTratoDeDia } from './plugins.js';
-import { abrirMenuDeNuevo } from './vistas/plugins.js';
+import { opcionesDeNuevo } from './vistas/plugins.js';
 
+/**
+ * Las secciones: cómo se titulan, quién las pinta y qué ofrece su «+».
+ *
+ * `nuevo` devuelve las opciones del menú, y con una sola se hace sin menú. Va
+ * en la misma esquina en todas (specs/aplicacion-nativa.md §5): antes era un
+ * botón flotante en unas, la primera fila de la lista en otra y la última en
+ * otra.
+ *
+ * La pestaña se llama Gente en la barra; la clave conserva el nombre del módulo
+ * que la pinta. Y Cenas es la sexta, a sabiendas de que los rótulos se estrechan
+ * (`specs/propuesta-cenas.html`, A4).
+ */
 const PESTANAS = {
-  // Hoy dejó la barra: es la vista «Día» de la agenda, la primera del
-  // conmutador y la que abre la aplicación.
-  // La agenda no repite su nombre en la cabecera: la vista en la que se está ya
-  // se lee en el conmutador, y el sitio lo ocupa mejor el periodo, que es lo
-  // único de esa pantalla que cambia. Por eso su título es una función: cambia
-  // al pasar de semana, y con las demás pestañas no cambia nunca.
-  // El «+» de la agenda abre una lista corta —un evento, una actividad, un fin
-  // de semana— y no directamente el formulario: los dos plugins escritos se
-  // crean desde donde se piensa (specs/propuesta-plugins-hojas.html, H2).
-  semana: { titulo: tituloDeAgenda, pintar: pintarAgenda, fab: (ctx) => abrirMenuDeNuevo(ctx) },
-  // Sin botón flotante: el «+» de Regalos es la primera fila de cada lista y
-  // dice lo que crea (specs/propuesta-regalos-para-mi-y-para-otros.html, A1).
-  regalos: { titulo: 'Regalos', pintar: pintarRegalos, fab: null },
-  // La pestaña se llama Gente en la barra; la clave conserva el nombre del
-  // módulo que la pinta, que es de donde sale. Y va sin botón flotante: la
-  // pantalla lleva un «+» dentro de cada círculo, y uno encima que hiciera otra
-  // cosa —apuntar una idea— dejaría dos signos iguales con dos significados a
-  // la vez (specs/ux.md §7.1).
-  familia: { titulo: 'Gente', pintar: pintarFamilia, fab: null },
-  // Sitios ocupa el hueco que dejó Buscar, que se retiró: de las tres
-  // colecciones que cubría solo el banco de ideas acumula volumen, y gastar uno
-  // de los cinco huecos de la barra en una búsqueda global era el peor reparto
-  // posible. Su título es una función porque la pestaña tiene dos alturas: la
-  // lista de sitios y un sitio abierto, que escribe su nombre arriba.
-  //
-  // Y es la única con un flotante que puede desaparecer sin cambiar de
-  // pestaña: crea un sitio en la lista, pero dentro de uno ya no hace nada
-  // —eso lo hacen las filas de escribir de cada sección—, así que `hayFab` se
-  // vuelve a preguntar en cada pintado.
-  sitios: {
-    titulo: tituloDeSitios, pintar: pintarSitios, fab: (ctx) => nuevoDesdeSitios(ctx),
-    hayFab: hayFabEnSitios,
-  },
-  // Cenas es la sexta, a sabiendas de que los rótulos se estrechan
-  // (`specs/propuesta-cenas.html`, A4). Sin botón flotante: las noches se
-  // escriben tocándolas, y una receta nueva tiene su fila dentro del
-  // recetario.
-  cenas: { titulo: 'Cenas', pintar: pintarCenas, fab: null },
+  // El título de la agenda es el periodo que se mira: en qué vista se está ya
+  // lo dice el conmutador.
+  semana: { titulo: tituloDeAgenda, pintar: pintarAgenda, nuevo: opcionesDeNuevo },
+  regalos: { titulo: 'Regalos', pintar: pintarRegalos, nuevo: nuevoEnRegalos },
+  familia: { titulo: 'Gente', pintar: pintarFamilia, nuevo: nuevoEnFamilia },
+  sitios: { titulo: 'Sitios', pintar: pintarSitios, nuevo: nuevoEnSitios },
+  cenas: { titulo: 'Cenas', pintar: pintarCenas, nuevo: nuevoEnCenas },
 };
 
 let pestana = 'semana';
@@ -116,7 +100,7 @@ let configuracion = {};
 let sesionActual = null;
 const ctx = {
   vista: null,
-  refrescar,
+  refrescar: refrescarTodo,
   /** Cambiar de pestaña desde dentro de una pantalla: la escapada abre su sitio. */
   irA: (cual) => {
     const boton = document.querySelector(`.tab[data-pestana="${cual}"]`);
@@ -252,36 +236,40 @@ function prepararInterfaz() {
     else boton.removeAttribute('aria-current');
 
     boton.onclick = () => {
-      // Tocar «Agenda» estando ya en ella vuelve a hoy, en la vista que sea.
-      if (boton.dataset.pestana === 'semana' && pestana === 'semana') {
+      const habia = hayPantallaAbierta();
+      const otra = boton.dataset.pestana !== pestana;
+      vaciarPila();
+      const desplazador = document.getElementById('desplazador');
+
+      // Tocar la pestaña en la que se está vuelve a su principio, como en el
+      // teléfono: primero quita lo que haya encima, y solo si no había nada
+      // sube del todo —y en la agenda, además, vuelve a hoy—.
+      if (!otra) {
+        if (habia) { refrescar(); return; }
         toque();
-        volverAHoyEnAgenda();
+        if (pestana === 'semana') volverAHoyEnAgenda();
         refrescar();
-        // Y se lleva la vista al día: `refrescar` conserva el desplazamiento,
-        // y en una semana larga hoy podía quedar fuera de la pantalla. Si la
-        // vista tiene un día de hoy dibujado, se acerca a él; si no, arriba.
-        const pantalla = document.getElementById('pantalla');
-        const deHoy = pantalla.querySelector('.dia[data-hoy="si"]');
-        if (deHoy) deHoy.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        else pantalla.scrollTo({ top: 0, behavior: 'smooth' });
+        desplazador.scrollTo({ top: 0, behavior: 'smooth' });
         return;
       }
       pestana = boton.dataset.pestana;
       for (const otro of document.querySelectorAll('.tab')) otro.removeAttribute('aria-current');
       boton.setAttribute('aria-current', 'page');
-      document.getElementById('pantalla').scrollTo(0, 0);
+      desplazador.scrollTo(0, 0);
       refrescar();
     };
   }
 
-  document.getElementById('fab').onclick = () => {
-    const accion = PESTANAS[pestana].fab;
-    if (!accion) return;
+  // El «+», siempre en la misma esquina. Cada pestaña dice qué ofrece, y con
+  // una sola cosa no hay menú: se abre su formulario.
+  const nuevo = document.getElementById('botonNuevo');
+  nuevo.onclick = () => {
     toque();
-    accion(ctx);
+    cerrarDeslizada();
+    abrirMenu(nuevo, PESTANAS[pestana].nuevo(ctx));
   };
+  encogerTitulo(document.getElementById('desplazador'), document.getElementById('barra'));
 
-  document.getElementById('botonAvisos').onclick = abrirAvisos;
   document.getElementById('botonCesta').onclick = () => { toque(); abrirCesta(ctx); };
   document.getElementById('botonAjustes').onclick = abrirAjustes;
 
@@ -297,6 +285,7 @@ function prepararInterfaz() {
 
   suscribir((datos, situacion) => {
     if (situacion.estado === 'sesion-caducada') {
+      vaciarPila();
       borrarSesion();
       mostrarAcceso('La sesión ha caducado. Vuelve a entrar.');
       return;
@@ -314,6 +303,7 @@ function prepararInterfaz() {
 
     if (!datos) return;
     refrescar();
+    repintarLaCima({ soloVivas: true });
 
     // La instantánea se sustituye entera en cada sincronización correcta, de
     // modo que basta comparar la referencia para no reprogramar los avisos en
@@ -365,7 +355,7 @@ function refrescarRecordatorios(datos) {
  * quien vuela: que Óscar ha aterrizado es justo lo que le sirve a Ana. Va
  * aparte del aviso previo y también con los avisos remotos puestos, porque el
  * servidor solo avisa por la mañana de lo de mañana. Encendido de origen en
- * todos los teléfonos; se apaga en Ajustes › Avisos.
+ * todos los teléfonos; se apaga en Ajustes › Notificaciones.
  */
 function avisosDeVuelo(datos, instancias) {
   if (!quiereVuelos()) return [];
@@ -416,6 +406,16 @@ function turnosPropios(datos, desde) {
 
 // -------------------------------------------------------------- Pintado --
 
+/**
+ * Repinta la pestaña y también la pantalla que haya encima. Es lo que se llama
+ * después de guardar algo; lo que llega solo, con cada sincronización, repinta
+ * la pestaña y deja en paz lo que se esté mirando (`soloVivas`).
+ */
+function refrescarTodo({ pantallas = true } = {}) {
+  refrescar();
+  if (pantallas) repintarLaCima();
+}
+
 function refrescar() {
   const datos = instantanea();
   if (!datos) return;
@@ -431,28 +431,17 @@ function refrescar() {
 
   const definicion = PESTANAS[pestana];
 
-  const titulo = document.getElementById('tituloPantalla');
-  // Los títulos que son función reciben el contexto: el de Hoy saluda por el
-  // nombre de quien mira, y el de la agenda no necesita nada y lo ignora.
-  //
-  // Y pueden devolver un nodo en vez de una cadena, que es lo que le hace falta
-  // a Sitios: dentro de un sitio el título son migas —«Sitios › Bolonia»— con la
-  // primera tocable, y eso no cabe en un `textContent`.
-  const escrito = typeof definicion.titulo === 'function' ? definicion.titulo(ctx) : definicion.titulo;
-  vaciar(titulo).append(escrito instanceof Node ? escrito : document.createTextNode(escrito));
-  // El de la agenda es una fecha y no un nombre: se compone más largo y se
-  // compone en cifras, así que se dibuja con su propio tamaño.
-  titulo.dataset.pestana = pestana;
-  // La mayoría de las pestañas deciden esto una vez, al entrar: `fab` es una
-  // función o no lo es. Sitios lo vuelve a preguntar en cada pintado, porque
-  // ahí el mismo flotante tiene o no tiene sentido según en qué altura se está.
-  const hayFab = Boolean(definicion.fab) && (definicion.hayFab ? definicion.hayFab(ctx) : true);
-  document.getElementById('fab').hidden = !hayFab;
+  const titulo = typeof definicion.titulo === 'function' ? definicion.titulo(ctx) : definicion.titulo;
+  document.getElementById('tituloPantalla').textContent = titulo;
+  document.getElementById('tituloBarra').textContent = titulo;
+  document.getElementById('botonNuevo').hidden = !definicion.nuevo(ctx).filter(Boolean).length;
 
   // Cada pestaña parte de la pantalla desnuda y le añade las clases de
   // disposición que necesite, sin heredar las de la anterior.
   const pantalla = document.getElementById('pantalla');
   pantalla.className = 'pantalla';
+  const desplazador = document.getElementById('desplazador');
+  desplazador.className = 'desplazador';
 
   // `refrescar` vacía y reconstruye `pantalla` entera, y eso por sí solo deja
   // el scroll a 0 —no queda nada que desplazar mientras está vacía—. Sin
@@ -461,14 +450,15 @@ function refrescar() {
   // no en el sitio donde se acababa de tocar. Al cambiar de pestaña el propio
   // botón ya deja `pantalla` en 0 antes de llamar aquí, así que capturarlo y
   // devolverlo sirve para los dos casos sin distinguirlos.
-  const scroll = pantalla.scrollTop;
+  const scroll = desplazador.scrollTop;
 
   definicion.pintar(
     pantalla,
     document.getElementById('subcabecera'),
     ctx,
   );
-  pantalla.scrollTop = scroll;
+  agruparCampos(pantalla);
+  desplazador.scrollTop = scroll;
   pintarCabecera();
 }
 
@@ -486,22 +476,29 @@ export const TEXTO_SINCRONIZACION = {
 };
 
 /**
- * Los dos mandos de la esquina, que casi siempre son uno.
+ * Lo que la barra dice de un vistazo: quién mira, cuánto le espera y cuánto
+ * falta por comprar.
  *
- * El sobre solo existe cuando hay algo que enseñar; la pastilla de la
- * demostración, solo en demostración. El punto de la sincronización se retiró:
- * su estado vive en Ajustes, que es donde se va a mirar cuando se sospecha de
- * él, y lo único que había que no perder —que algo lleve un rato sin subir— lo
- * dice Hoy con una línea, y solo cuando pasa.
- *
- * El sobre aparece también en la demostración, igual que la banda de Hoy: allí
- * hay peticiones y comentarios inventados, y esconder uno de los dos sitios
- * donde salen enseñaría una aplicación que no es la que se va a usar.
+ * Los avisos van contados sobre la inicial y se leen en la primera fila de
+ * Ajustes. Antes eran un sobre que aparecía y desaparecía a la derecha, y con el
+ * «+» y la cesta en esa esquina ya no cabía nada que se mueva.
  */
+const cuantosAvisos = () => porContestar(ctx).length + novedades(ctx).length;
+
 function pintarCabecera() {
   const demostracion = estado().estado === 'demostracion';
   document.getElementById('pastillaDemo').hidden = !demostracion;
-  document.getElementById('botonAvisos').hidden = !ctx.vista || !hayAvisos(ctx);
+
+  // Quién mira, con lo que le espera encima.
+  const yo = ctx.vista?.yo && ctx.vista.persona(ctx.vista.yo.id);
+  const inicial = yo ? (yo.apodo || yo.nombre || '').trim().charAt(0).toUpperCase() : '';
+  document.getElementById('inicialYo').textContent = inicial || '·';
+  const esperan = ctx.vista ? cuantosAvisos() : 0;
+  const cuenta = document.getElementById('numeroAvisos');
+  cuenta.textContent = esperan > 9 ? '9+' : String(esperan);
+  cuenta.hidden = !esperan;
+  document.getElementById('botonAjustes').setAttribute('aria-label', esperan
+    ? `Ajustes, con ${esperan} ${esperan === 1 ? 'aviso' : 'avisos'}` : 'Ajustes');
 
   // La cesta está siempre, también vacía, para quien vive en casa; el número,
   // solo si falta algo (`specs/compra-y-comidas-con-invitados.md` §3).
@@ -528,7 +525,7 @@ function abrirAvisos() {
   const pendientes = porContestar(ctx);
   const nuevos = novedades(ctx);
 
-  abrirHoja('Avisos', (cuerpo) => {
+  abrirPantalla('Pendiente', (cuerpo) => {
     if (pendientes.length) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         el('p', { class: 'grupo-titulo', texto: 'Por contestar' }),
@@ -551,7 +548,6 @@ function abrirAvisos() {
           onclick: async () => {
             for (const aviso of nuevos) await marcarVisto(ctx, aviso.tipo, aviso.objetoId);
             ctx.refrescar();
-            abrirAvisos();
           },
         }, ['Vaciar']) : null,
       ]));
@@ -563,7 +559,7 @@ function abrirAvisos() {
     if (!pendientes.length && !nuevos.length) {
       cuerpo.append(el('p', { class: 'vacio', texto: 'Nada más.' }));
     }
-  });
+  }, [], { clave: 'avisos', otraVez: abrirAvisos });
 }
 
 /**
@@ -575,7 +571,7 @@ function filaDeSolicitudes(aviso) {
     el('span', { class: 'aviso-emoji', 'aria-hidden': 'true', texto: aviso.emoji }),
     el('button', {
       class: 'aviso-cuerpo', type: 'button',
-      onclick: () => { cerrarHoja(); abrirBandejaDeSolicitudes(ctx); },
+      onclick: () => abrirBandejaDeSolicitudes(ctx),
     }, [
       el('span', {
         texto: aviso.solicitudes === 1
@@ -588,10 +584,7 @@ function filaDeSolicitudes(aviso) {
 }
 
 function filaDeAviso(aviso) {
-  const ir = () => {
-    cerrarHoja();
-    abrirLoComentado(aviso);
-  };
+  const ir = () => abrirLoComentado(aviso);
 
   return el('div', { class: 'aviso-fila' }, [
     el('span', { class: 'aviso-emoji', 'aria-hidden': 'true', texto: aviso.emoji }),
@@ -604,7 +597,6 @@ function filaDeAviso(aviso) {
       onclick: async () => {
         await marcarVisto(ctx, aviso.tipo, aviso.objetoId);
         ctx.refrescar();
-        abrirAvisos();
       },
     }, ['×']),
   ]);
@@ -824,7 +816,14 @@ const tratoDeDiaPorId = (id) => (instantanea()?.tratos_dia || []).find((t) => t.
 function abrirAjustes() {
   const demostracion = estado().estado === 'demostracion';
 
-  abrirHoja('Ajustes', (cuerpo) => {
+  abrirPantalla('Ajustes', (cuerpo) => {
+    // Lo que espera va lo primero: es a lo que se entra cuando la inicial de la
+    // cabecera lleva un número.
+    const esperan = cuantosAvisos();
+    cuerpo.append(filaConFlecha('Pendiente', abrirAvisos, {
+      icono: 'sobre', nota: esperan ? String(esperan) : 'ninguno', viva: Boolean(esperan),
+    }));
+
     // Quién eres queda fuera de los apartados: es lo primero que uno comprueba
     // al entrar aquí, y no algo que se venga a cambiar.
     if (sesionActual?.persona?.nombre) {
@@ -847,7 +846,7 @@ function abrirAjustes() {
     // «Como el sistema» pasa a «Automático» porque no hay segmento que lo
     // sostenga: quince caracteres al cuerpo del control dejan los otros dos
     // fuera de la pantalla. El valor guardado sigue siendo `auto`.
-    cuerpo.append(acordeon('Aspecto', (dentro) => {
+    cuerpo.append(apartado('Aspecto', (dentro) => {
       const TEMAS = [
         { valor: 'auto', texto: 'Automático' },
         { valor: 'claro', texto: 'Claro' },
@@ -876,14 +875,14 @@ function abrirAjustes() {
     // buena?» son la misma pregunta hecha a capas distintas. Sigue siendo el
     // abierto de origen aunque ya no sea el primero: lo que decide eso es a qué
     // se viene, no el orden.
-    if (!demostracion) cuerpo.append(acordeon('Sincronización', bloqueDeSincronizacion, { abierta: true, icono: 'sincronizar' }));
+    if (!demostracion) cuerpo.append(apartado('Sincronización', bloqueDeSincronizacion, { icono: 'sincronizar', nota: TEXTO_SINCRONIZACION[estado().estado] || null }));
 
     // Justo debajo de Sincronización, y plegado: las dos preguntas llegan en
     // ese orden —primero qué versión hay, y solo a veces qué trajo—, y esta es
     // la que se lee una vez después de actualizar y no de nuevo hasta la
     // siguiente. Sin dato de cuenta ni de administrador detrás, se enseña
     // también en la demostración. La idea es de `meeting-ops-air`.
-    cuerpo.append(acordeon('Novedades', bloqueDeNovedades, { icono: 'megafono' }));
+    cuerpo.append(apartado('Novedades', bloqueDeNovedades, { icono: 'megafono' }));
 
     // Los demás empiezan plegados. Ajustes es una lista de cosas que casi nunca
     // se tocan: enseñarlas todas abiertas obliga a leerlas enteras para
@@ -894,19 +893,19 @@ function abrirAjustes() {
     // (specs/propuesta-plugins-agenda.html, B1). Ajustes se queda para la
     // aplicación: tema, sincronización, la IA, los avisos y la cuenta.
     if (ctx.vista?.esAdministrador() && !demostracion) {
-      cuerpo.append(acordeon('Inteligencia artificial', bloqueDeRedaccion, { icono: 'destello' }));
+      cuerpo.append(apartado('Inteligencia artificial', bloqueDeRedaccion, { icono: 'destello' }));
     }
 
     // Aquí y no al arrancar. Preguntar por los avisos nada más entrar es lo que
     // más permisos consigue y lo que peor sienta, y un «no» de esos no se
     // recupera desde la aplicación: hay que ir a los Ajustes de iOS. En este
     // apartado lo enciende quien ha venido a buscarlo.
-    if (!demostracion) cuerpo.append(acordeon('Avisos', bloqueDeAvisos, { icono: 'campana' }));
+    if (!demostracion) cuerpo.append(apartado('Notificaciones', bloqueDeAvisos, { icono: 'campana' }));
 
     // Junto a Avisos porque es lo mismo visto desde fuera: por dónde llega la
     // agenda a otro sitio. Y no en la demostración, donde no hay cuenta con la
     // que Claude pudiera entrar.
-    if (!demostracion) cuerpo.append(acordeon('Claude', bloqueDeClaude, { icono: 'enlace' }));
+    if (!demostracion) cuerpo.append(apartado('Claude', bloqueDeClaude, { icono: 'enlace' }));
 
     // Las ideas sobre la aplicación viven aquí y no en una pestaña porque son
     // sobre la herramienta y no sobre el trabajo, que es la misma razón por la
@@ -919,9 +918,9 @@ function abrirAjustes() {
     // hecho: una mejora se da por hecha sin cerrar la hoja, y con una cadena el
     // rótulo se quedaba diciendo el número de cuando se abrió Ajustes.
     if (!demostracion) {
-      const cuenta = el('span', { class: 'acordeon-nota' });
-      cuerpo.append(acordeon('Mejoras', (dentro) => bloqueDeMejoras(dentro, cuenta), {
-        icono: 'bombilla', nota: cuenta,
+      const faltan = mejorasPorHacer();
+      cuerpo.append(apartado('Mejoras', (dentro) => bloqueDeMejoras(dentro), {
+        icono: 'bombilla', nota: faltan ? String(faltan) : null,
       }));
     }
 
@@ -931,7 +930,7 @@ function abrirAjustes() {
     // al pie de «Tu cuenta», que es de lo que hablan: qué se hace con tus datos y
     // a quién se escribe. Hacen falta el día que se use la ficha de la App Store
     // (`docs/despliegue-cloudflare.md` §8.4), y no cuestan un apartado.
-    cuerpo.append(acordeon('Tu cuenta', (dentro) => {
+    cuerpo.append(apartado('Tu cuenta', (dentro) => {
       dentro.append(el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
@@ -950,14 +949,15 @@ function abrirAjustes() {
 
       dentro.append(bloqueLegal());
     }, { icono: 'persona' }));
-  }, [
-    // Salir de aquí se hacía tocando fuera de la hoja, que es la convención de
-    // la plataforma pero no se ve. Con los apartados plegados la hoja es corta y
-    // queda mucho fuera que tocar; aun así, quien la busque merece una salida
-    // dibujada.
-    botonIcono('cerrar', { etiqueta: 'Cerrar los ajustes', tono: 'discreto', onclick: cerrarHoja }),
-  ]);
+  }, [], { clave: 'ajustes', otraVez: abrirAjustes });
 }
+
+/** El apartado, en su propia pantalla. Cada uno se escribe solo y sabe lo que
+ *  tiene a medias —una comprobación en marcha, un permiso a medio dar—, así que
+ *  no se repinta desde fuera. */
+const apartado = (titulo, construir, opciones) => filaConFlecha(
+  titulo, () => abrirPantalla(titulo, construir, [], { clave: `ajustes:${titulo}` }), opciones,
+);
 
 /**
  * Ideas sobre la propia aplicación, apuntadas desde el móvil.
@@ -992,6 +992,9 @@ function abrirAjustes() {
  * lo que hace que siga siendo verdad cuando el que escribe no es esta pantalla.
  */
 const TOPE_DE_MEJORA = 2000;
+
+const mejorasPorHacer = () => (instantanea()?.mejoras || [])
+  .filter((m) => m.activo !== 0 && m.activo !== false && !m.hecho).length;
 
 function bloqueDeMejoras(seccion, cuenta = null) {
   const lista = el('div', { class: 'grupo' });
@@ -1353,13 +1356,55 @@ function bloqueDeRedaccion(seccion) {
   seccion.append(el('p', { class: 'pista', texto: 'Cargando…' }));
 
   leerAjustesDeIa()
-    .then((ajustes) => vaciar(seccion).append(...formularioDeRedaccion(ajustes)))
+    .then((ajustes) => {
+      vaciar(seccion).append(...formularioDeRedaccion(ajustes));
+      agruparCampos(seccion);
+    })
     .catch((error) => {
       vaciar(seccion).append(
         el('p', { class: 'pista', texto: `No he podido leer los ajustes: ${error.message}` }),
       );
     });
 }
+
+/** Los siete encargos, con lo que conviene saber antes de reescribir cada uno. */
+const ENCARGOS = [
+  {
+    id: 'instruccion',
+    nombre: 'Contar los días',
+    pista: 'Lo que se le pide al modelo. Los eventos se los da la agenda aparte; aquí va solo el encargo.',
+  },
+  {
+    id: 'regalo',
+    nombre: 'Proponer un regalo',
+    pista: 'Se pide una tanda de cinco, y la agenda espera una por línea: si reescribes esto, conserva esa forma. Lo que se sabe de la persona —su edad, lo que ha pedido, lo que ya tiene apuntado y lo que recibió— se lo da aparte. Vacío, vuelve el encargo de origen.',
+  },
+  {
+    id: 'felicitacion',
+    nombre: 'Felicitar un cumpleaños',
+    pista: 'También en tandas de cinco, una por línea, y es el único encargo con emojis: el texto se copia y se pega en un WhatsApp. Se le dan el nombre, los años que cumple y lo que hay apuntado de esa persona; los regalos no, porque quien lo lea es quien cumple. Vacío, vuelve el encargo de origen.',
+  },
+  {
+    id: 'apunte',
+    nombre: 'Apuntar cosas de un sitio',
+    pista: 'También en tandas de cinco, con el porqué detrás de la raya: el porqué es lo que se guarda como detalle del apunte, y es lo que separa una lista de obviedades de algo que aporta. Se le dan el sitio, de qué clase se le pide, lo que ya hay apuntado ahí y quiénes son de casa. Vacío, vuelve el encargo de origen.',
+  },
+  {
+    id: 'chispa',
+    nombre: 'La frase del día',
+    pista: 'El único encargo que nadie pide: sale solo al abrir, una vez al día, y se pasa a la siguiente tocándola. También en tandas de cinco, una por línea: se piden de golpe y el teléfono las va enseñando, así que si reescribes esto conserva esa forma. Se le dan el día, lo que hay apuntado hoy, lo que viene en la semana y un tema sacado al azar de lo que esta casa hace de verdad. Aquí es donde se sube o se baja el nivel de guasa, y donde conviene dejarle prohibidos los tacos y las exclamaciones —sin decírselo se suelta— y prohibido nombrar regalos, ideas y lo que cada uno pide, que es la pantalla que se lee con alguien al lado. Vacío, vuelve el encargo de origen.',
+  },
+  {
+    id: 'lio',
+    nombre: 'La voz de Lío',
+    pista: 'El único encargo que habla en primera persona: el que se queja es el perro. También en tandas de cinco, una por línea. Se le dan los dos turnos de hoy, de quién son, cuáles quedaron sin marcar y los días seguidos que lleva saliendo. Conviene dejarle claro que se queja pero no riñe de verdad —quien lo lee es quien no marcó, y lo lee desayunando— y que no invente quién lo sacó, que eso es un dato. Vacío, vuelve el encargo de origen.',
+  },
+  {
+    id: 'cena',
+    nombre: 'Proponer cenas',
+    pista: 'Cinco propuestas para una noche, o una por noche al rellenar la semana: cuántas líneas se piden lo dice el material, así que conviene conservar «tantas líneas como te pidan» y la raya entre el plato y el porqué. Lo de las niñas va detrás de «| niñas:». Se le dan con qué se cocina, la dieta y la línea de las niñas, lo cenado estas dos semanas, el recetario con lo que gustó y lo que no, quién no está y, si se ha escrito, lo que hay en casa. Vacío, vuelve el encargo de origen.',
+  },
+];
 
 function formularioDeRedaccion(ajustes) {
   const clave = entrada({
@@ -1374,27 +1419,6 @@ function formularioDeRedaccion(ajustes) {
     : [{ id: ajustes.modelo, nombre: ajustes.modelo }, ...ajustes.modelos];
   const modelo = seleccion(lista.map((m) => ({ valor: m.id, texto: m.nombre })), ajustes.modelo);
 
-  const instruccion = el('textarea', { rows: '5', spellcheck: 'false' });
-  instruccion.value = ajustes.instruccion;
-
-  const regalo = el('textarea', { rows: '5', spellcheck: 'false' });
-  regalo.value = ajustes.regalo;
-
-  const felicitacion = el('textarea', { rows: '5', spellcheck: 'false' });
-  felicitacion.value = ajustes.felicitacion;
-
-  const apunte = el('textarea', { rows: '5', spellcheck: 'false' });
-  apunte.value = ajustes.apunte || '';
-
-  const chispa = el('textarea', { rows: '5', spellcheck: 'false' });
-  chispa.value = ajustes.chispa || '';
-
-  const lio = el('textarea', { rows: '5', spellcheck: 'false' });
-  lio.value = ajustes.lio || '';
-
-  const cena = el('textarea', { rows: '5', spellcheck: 'false' });
-  cena.value = ajustes.cena || '';
-
   const traza = el('pre', { class: 'traza', hidden: true });
   const contar = (texto, clase = 'traza') => {
     traza.className = clase;
@@ -1403,7 +1427,7 @@ function formularioDeRedaccion(ajustes) {
   };
 
   const guardar = el('button', { class: 'boton crecer', type: 'button' }, ['Guardar']);
-  const probar = el('button', { class: 'boton', type: 'button' }, ['Probar']);
+  const probar = el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button' }, ['Probar']);
 
   const conBotonesQuietos = async (activo, trabajo) => {
     const antes = activo.textContent;
@@ -1426,13 +1450,6 @@ function formularioDeRedaccion(ajustes) {
       const guardado = await guardarAjustesDeIa({
         clave: clave.value.trim() || undefined,
         modelo: modelo.value,
-        instruccion: instruccion.value.trim(),
-        regalo: regalo.value.trim(),
-        felicitacion: felicitacion.value.trim(),
-        apunte: apunte.value.trim(),
-        chispa: chispa.value.trim(),
-        lio: lio.value.trim(),
-        cena: cena.value.trim(),
       });
       clave.value = '';
       clave.placeholder = guardado.hay_clave ? `Guardada, termina en ${guardado.cola}` : 'sk-ant-…';
@@ -1453,43 +1470,46 @@ function formularioDeRedaccion(ajustes) {
   });
 
   return [
-    el('p', {
-      class: 'pista',
-      texto: 'La clave y el modelo valen para todo lo que la agenda haga con un modelo. Debajo va el encargo de cada cosa, que se puede reescribir: hoy son siete, contar los días antes de compartirlos, proponer un regalo, felicitar un cumpleaños, apuntar cosas de un sitio, la frase con la que abre Hoy, lo que dice Lío en su bloque y proponer cenas.',
-    }),
-    campo('Clave de Anthropic', clave, ajustes.guardada_en ? `Guardada ${formatearHace(ajustes.guardada_en)}. Deja el campo vacío para no cambiarla.` : null),
+    campo('Clave', clave, ajustes.guardada_en ? `Guardada ${formatearHace(ajustes.guardada_en)}. Vacía, no cambia.` : 'La de Anthropic. Vale para los siete encargos.'),
     campo('Modelo', modelo, ajustes.modelos_de === 'reserva'
       ? 'Lista de reserva: Anthropic no ha respondido con los modelos de la cuenta.'
       : 'Si falla, se prueba con los demás por orden.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'Contar los días para compartirlos' }),
-    campo('Instrucción', instruccion, 'Lo que se le pide al modelo. Los eventos se los da la agenda aparte; aquí va solo el encargo.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'Proponer un regalo' }),
-    campo('Instrucción', regalo, 'Se pide una tanda de cinco, y la agenda espera una por línea: si reescribes esto, conserva esa forma. Lo que se sabe de la persona —su edad, lo que ha pedido, lo que ya tiene apuntado y lo que recibió— se lo da aparte. Vacío, vuelve el encargo de origen.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'Felicitar un cumpleaños' }),
-    campo('Instrucción', felicitacion, 'También en tandas de cinco, una por línea, y es el único encargo con emojis: el texto se copia y se pega en un WhatsApp. Se le dan el nombre, los años que cumple y lo que hay apuntado de esa persona; los regalos no, porque quien lo lea es quien cumple. Vacío, vuelve el encargo de origen.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'Apuntar cosas de un sitio' }),
-    campo('Instrucción', apunte, 'También en tandas de cinco, con el porqué detrás de la raya: el porqué es lo que se guarda como detalle del apunte, y es lo que separa una lista de obviedades de algo que aporta. Se le dan el sitio, de qué clase se le pide, lo que ya hay apuntado ahí y quiénes son de casa. Vacío, vuelve el encargo de origen.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'La frase con la que abre Hoy' }),
-    campo('Instrucción', chispa, 'El único encargo que nadie pide: sale solo al abrir, una vez al día, y se pasa a la siguiente tocándola. También en tandas de cinco, una por línea: se piden de golpe y el teléfono las va enseñando, así que si reescribes esto conserva esa forma. Se le dan el día, lo que hay apuntado hoy, lo que viene en la semana y un tema sacado al azar de lo que esta casa hace de verdad. Aquí es donde se sube o se baja el nivel de guasa, y donde conviene dejarle prohibidos los tacos y las exclamaciones —sin decírselo se suelta— y prohibido nombrar regalos, ideas y lo que cada uno pide, que es la pantalla que se lee con alguien al lado. Vacío, vuelve el encargo de origen.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'La voz de Lío' }),
-    campo('Instrucción', lio, 'El único encargo que habla en primera persona: el que se queja es el perro. También en tandas de cinco, una por línea. Se le dan los dos turnos de hoy, de quién son, cuáles quedaron sin marcar y los días seguidos que lleva saliendo. Conviene dejarle claro que se queja pero no riñe de verdad —quien lo lee es quien no marcó, y lo lee desayunando— y que no invente quién lo sacó, que eso es un dato. Vacío, vuelve el encargo de origen.'),
-
-    el('h4', { class: 'subtitulo-ajuste', texto: 'Proponer cenas' }),
-    campo('Instrucción', cena, 'Cinco propuestas para una noche, o una por noche al rellenar la semana: cuántas líneas se piden lo dice el material, así que conviene conservar «tantas líneas como te pidan» y la raya entre el plato y el porqué. Lo de las niñas va detrás de «| niñas:». Se le dan con qué se cocina, la dieta y la línea de las niñas, lo cenado estas dos semanas, el recetario con lo que gustó y lo que no, quién no está y, si se ha escrito, lo que hay en casa. Vacío, vuelve el encargo de origen.'),
-
-    el('div', { class: 'acciones' }, [guardar, probar]),
-    el('p', {
-      class: 'pista',
-      texto: 'Guardar los guarda los siete. Probar usa el de contar el día, que es lo que comprueba que la clave y el modelo responden.',
-    }),
+    el('div', { class: 'acciones en-su-sitio' }, [guardar, probar]),
     traza,
+    el('p', { class: 'grupo-titulo', texto: 'Lo que se le pide' }),
+    ...ENCARGOS.map(({ id, nombre, pista }) => filaConFlecha(nombre, () => abrirEncargo(ajustes, id, nombre, pista))),
+    el('p', { class: 'pista', texto: '«Probar» cuenta el día de hoy, que es lo que comprueba que la clave y el modelo responden.' }),
   ];
+}
+
+/**
+ * Un encargo en su hoja, y no los siete seguidos: cada uno son veinte líneas y
+ * se viene a cambiar uno. Se guarda él solo; el Worker deja los demás como
+ * estaban.
+ */
+function abrirEncargo(ajustes, id, nombre, pista) {
+  const texto = el('textarea', { rows: '12', spellcheck: 'false', 'aria-label': nombre });
+  texto.value = ajustes[id] || '';
+  abrirHoja(nombre, (cuerpo) => {
+    const guardar = el('button', {
+      class: 'boton crecer', type: 'button',
+      onclick: async () => {
+        guardar.disabled = true;
+        try {
+          Object.assign(ajustes, await guardarAjustesDeIa({ [id]: texto.value.trim() }));
+          cerrarHoja();
+          avisar('Guardado');
+        } catch (error) {
+          avisar(`No he podido guardar: ${error.message}`);
+          guardar.disabled = false;
+        }
+      },
+    }, ['Guardar']);
+    cuerpo.append(campo('Instrucción', texto, pista), el('div', { class: 'acciones' }, [
+      guardar,
+      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+    ]));
+  });
 }
 
 /** El resultado de probar, con un renglón por intento: modelo, código, tiempo y
@@ -1609,7 +1629,7 @@ async function ejecutarBaja(boton) {
  * volver a la pantalla de acceso sin recargar la página.
  */
 async function salir() {
-  cerrarHoja();
+  vaciarPila();
   // El teléfono se queda mudo del todo: el token de avisos se da de baja
   // mientras la credencial todavía vale, y los recordatorios locales se
   // cancelan, porque su texto sale de una agenda que este aparato deja de

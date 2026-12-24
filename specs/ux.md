@@ -4,6 +4,8 @@
 **Fecha:** 24 de julio de 2026
 **Documentos complementarios:** Especificación Funcional · Modelo de Datos y Flujos
 
+> **Desde la versión 2.1** la navegación, las hojas, los formularios, el «+» y las listas siguen `specs/aplicacion-nativa.md`. Donde este documento hable de botón flotante, de fichas que se abren en una hoja, de apartados de Ajustes o del sobre de la cabecera, manda aquel; lo que dice de contenido, de visibilidad y de tono sigue en pie.
+
 ---
 
 ## 1. Criterios de evaluación

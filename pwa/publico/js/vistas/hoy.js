@@ -19,7 +19,8 @@
  * se hace tres veces al año; el mismo texto, tocable, no pide ninguno.
  */
 
-import { el, vaciar, abrirHoja, avisar } from '../ui.js';
+import { el, vaciar, avisar } from '../ui.js';
+import { abrirPantalla } from '../pantallas.js';
 import { formatearFechaLarga, hoy, horaDe, instanciasEn, iso, repartirPorDia, sumarDias } from '../semana.js';
 import { comprobarActualizacion, esNativo, toque, versionInstalada } from '../native.js';
 import { escribirLaChispa, escribirLoDeLio, estado, guardar } from '../sincronizacion.js';
@@ -133,11 +134,11 @@ export function cuerpoDelDia(dia, ctx) {
   // El orden pedido: Lío, la cena, el día y, al final, las notas —la frase
   // del día y la voz de Lío—, que se leen después de lo que se consulta.
   const notas = esHoy ? [laChispa(dia, ctx), ...(hayLio(ctx.vista.datos) ? [laVozDeLio(dia, ctx)] : [])] : [];
+  const deCasa = [...bloqueDeLio(dia, ctx), ...bloqueDeCenas(dia, ctx)];
   cuerpo.append(...[
     ...(esHoy ? bandaDePeticiones(ctx) : []),
     ...(esHoy ? bandaDeEscapadas(dia, ctx) : []),
-    ...bloqueDeLio(dia, ctx),
-    ...bloqueDeCenas(dia, ctx),
+    deCasa.length ? el('div', { class: 'acordeon-lista hoy-casa' }, deCasa) : null,
     bloqueDelDia(dia, ctx),
     notas.length ? el('div', { class: 'hoy-notas' }, notas) : null,
   ].filter(Boolean));
@@ -152,7 +153,7 @@ export function tituloDelDia(dia) {
   // Con las dos flechas al lado, «Miércoles 30 de Septiembre» no cabe: el
   // mes se abrevia y pierde el «de» antes que recortar la fecha
   // («Domingo 4 Oct»).
-  if (largo.length <= 18) return largo;
+  if (largo.length <= 23) return largo;
   return largo.replace(/ de (\p{L})(\p{L}{2})\p{L}*$/u, (_, a, b) => ` ${a}${b}`);
 }
 
@@ -383,10 +384,7 @@ const TOPE_PETICIONES = 2;
 function bandaDePeticiones(ctx) {
   // Las de Lío y las de un día de actividad, juntas y por fecha: para quien
   // tiene que contestar son la misma cosa, alguien esperando.
-  const pendientes = [
-    ...tratosParaMi(ctx.vista.datos).map((trato) => ({ trato, de: 'lio' })),
-    ...tratosDeDiaParaMi(ctx.vista.datos).map((trato) => ({ trato, de: 'dia' })),
-  ].sort((a, b) => a.trato.fecha.localeCompare(b.trato.fecha));
+  const pendientes = porContestar(ctx);
   if (!pendientes.length) return [];
 
   const banda = el('div', { class: 'lio-banda' });
@@ -398,14 +396,26 @@ function bandaDePeticiones(ctx) {
   if (restantes > 0) {
     banda.append(el('button', {
       class: 'desbordamiento', type: 'button',
-      onclick: () => abrirHoja('Por contestar', (cuerpo) => {
-        for (const { trato, de } of pendientes) {
-          cuerpo.append(de === 'lio' ? bloqueDePropuesta(trato, ctx) : bloqueDePropuestaDeDia(trato, ctx));
-        }
-      }),
+      onclick: () => abrirPorContestar(ctx),
     }, [`y ${restantes} más`]));
   }
   return [banda];
+}
+
+const porContestar = (ctx) => [
+  ...tratosParaMi(ctx.vista.datos).map((trato) => ({ trato, de: 'lio' })),
+  ...tratosDeDiaParaMi(ctx.vista.datos).map((trato) => ({ trato, de: 'dia' })),
+].sort((a, b) => a.trato.fecha.localeCompare(b.trato.fecha));
+
+/** Todo lo que espera respuesta. Contestado lo último, la pantalla se va sola. */
+function abrirPorContestar(ctx) {
+  const pendientes = porContestar(ctx);
+  if (!pendientes.length) return;
+  abrirPantalla('Por contestar', (cuerpo) => {
+    for (const { trato, de } of pendientes) {
+      cuerpo.append(de === 'lio' ? bloqueDePropuesta(trato, ctx) : bloqueDePropuestaDeDia(trato, ctx));
+    }
+  }, [], { clave: 'por-contestar', otraVez: () => abrirPorContestar(ctx) });
 }
 
 /** Una petición, con sus dos respuestas escritas enteras y del mismo tamaño. */
@@ -453,8 +463,6 @@ function bloqueDeLio(dia, ctx) {
   const rezagados = esHoy ? turnosDe(ctx.vista.datos, ayer).filter((turno) => turno.estado === 'sin-marcar' && !turno.trato) : [];
   const monedas = el('div', { class: 'hoy-lio' }, [
     ...turnosDe(ctx.vista.datos, dia).map((turno) => monedaDeLio(turno, ctx, { nombre: true })),
-    rezagados.length ? el('span', { class: 'hoy-lio-ayer', texto: 'Ayer' }) : null,
-    ...rezagados.map((turno) => monedaDeLio(turno, ctx, { nombre: true })),
   ]);
 
   // Una fila con su nombre a la izquierda, como la de la cena: así se sabe
@@ -462,7 +470,10 @@ function bloqueDeLio(dia, ctx) {
   return [el('div', { class: 'hoy-fila' }, [
     el('span', { class: 'hoy-fila-eti', texto: 'Lío' }),
     monedas,
-  ])];
+  ]), rezagados.length ? el('div', { class: 'hoy-fila', 'data-ayer': 'si' }, [
+    el('span', { class: 'hoy-fila-eti', texto: 'Ayer' }),
+    el('div', { class: 'hoy-lio' }, rezagados.map((turno) => monedaDeLio(turno, ctx, { nombre: true }))),
+  ]) : null].filter(Boolean);
 }
 
 /**
@@ -612,22 +623,18 @@ function bloqueDeCenas(dia, ctx) {
   const ninas = platoDeLasNinas(datos, cena);
 
   // Una fila como la de Lío: «Cena», el plato y el verbo.
-  const grupo = el('div', { class: 'hoy-cena' }, [
+  const filas = [
     el('div', { class: 'hoy-fila' }, [
       el('span', { class: 'hoy-fila-eti', texto: 'Cena' }),
       el('button', {
-        class: 'cena-hoy-texto', type: 'button',
+        class: 'cena-hoy-texto', type: 'button', 'data-abre': 'si',
         onclick: () => { toque(); abrirNoche(esta, ctx); },
       }, [
-        el('span', { class: 'cena-plato', texto: plato || 'Sin decidir' }),
+        el('span', { class: 'cena-plato', texto: plato || 'Sin decidir: proponer' }),
         ninas ? el('span', { class: 'cena-ninas', texto: `Las niñas: ${ninas}` }) : null,
       ]),
-      el('button', {
-        class: 'boton-mini empujar', type: 'button',
-        onclick: () => { toque(); abrirNoche(esta, ctx); },
-      }, [plato ? 'Cambiar' : 'Proponer']),
     ]),
-  ]);
+  ];
 
   const ayer = iso(sumarDias(dia, -1));
   const deAyer = cenaDe(datos, ayer);
@@ -639,7 +646,7 @@ function bloqueDeCenas(dia, ctx) {
       avisar(veredicto === 'repetir' ? 'Anotado: se repite' : 'Anotado: no más');
       ctx.refrescar();
     };
-    grupo.append(el('div', { class: 'hoy-fila', 'data-ayer': 'si' }, [
+    filas.push(el('div', { class: 'hoy-fila', 'data-ayer': 'si' }, [
       el('span', { class: 'hoy-fila-eti', texto: 'Ayer' }),
       el('button', {
         class: 'cena-hoy-texto', type: 'button',
@@ -654,7 +661,7 @@ function bloqueDeCenas(dia, ctx) {
     ]));
   }
 
-  return [grupo];
+  return filas;
 }
 
 // ------------------------------------------------------------- La versión --
