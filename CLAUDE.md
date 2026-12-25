@@ -32,8 +32,10 @@ pendiente. El hook lo inyecta al final del mapa.
   la compra. `apuntar_receta` escribe el texto y `ingredientes_datos` de la misma
   lista. **«Quién viene»** (`vistas/comensales.js`) elige por familias los
   participantes del evento y de ahí salen los comensales. **Xmas OPS se deja antes de lo previsto**: sus comidas ya están en
-  producción, pasadas por MCP y no por este repositorio. Queda: pasar sus once
-  recetas con `apuntar_receta` y enlazarlas a los platos.
+  producción, y sus once recetas también, enlazadas a sus platos salvo la del
+  nigiri, que no está en ningún menú, pasadas por MCP
+  y no por este repositorio. El recetario no tiene campo de fuente: va al final
+  de la nota.
 - **Gente, por familias (2.4.0).** Especificado en `specs/familias.md`, sobre el
   modelo de Xmas OPS. Conmutador «Personas · Familias»; cada familia es una fila
   y su pantalla (`vistas/familias.js`, reglas en `js/familias.js`). Tablas
