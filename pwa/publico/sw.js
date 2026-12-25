@@ -14,7 +14,7 @@
 // Los módulos y los estilos se sirven de la caché antes que de la red, así que
 // un cambio en ellos no llega a quien ya tiene la aplicación abierta hasta que
 // esta constante cambia: es lo que reinstala el armazón y borra el anterior.
-const VERSION = 'agenda-v125';
+const VERSION = 'agenda-v126';
 
 const ARMAZON = [
   '/',
@@ -58,6 +58,8 @@ const ARMAZON = [
   '/js/version.js',
   '/js/vistas/cenas.js',
   '/js/vistas/celebraciones.js',
+  '/js/familias.js',
+  '/js/vistas/familias.js',
   '/js/vistas/familia.js',
   '/js/vistas/hoy.js',
   '/js/vistas/regalos.js',

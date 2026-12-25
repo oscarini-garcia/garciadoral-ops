@@ -97,6 +97,9 @@ export function componerInstantanea(registro, observador) {
     },
     personas: registro.personas,
     atributos_persona: registro.atributos_persona,
+    // Quién es de qué familia lo sabe quien ya ve a las personas (`specs/familias.md` §2).
+    familias: registro.familias || [],
+    familia_miembros: (registro.familia_miembros || []).filter((m) => (registro.familias || []).some((f) => f.id === m.familia_id)),
     categorias: categoriasVisibles(registro, observador),
     etiquetas: registro.etiquetas,
     tipos_evento: registro.tipos_evento,

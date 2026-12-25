@@ -43,6 +43,8 @@ const PLURAL = {
   compra: 'compras',
   celebracion: 'celebraciones',
   nota_celebracion: 'notas_celebracion',
+  familia: 'familias',
+  familia_miembro: 'familia_miembros',
 };
 
 let configuracion = { base: '', token: '', demostracion: false };
@@ -55,6 +57,9 @@ let sincronizando = false;
 // Un cambio que llega mientras otra sincronización está en vuelo pide otra
 // vuelta al terminar: si no, se quedaba en la cola hasta el siguiente aviso.
 let otraVuelta = false;
+/** Cuántos cambios van en una petición. Traer una lista de familias son cientos,
+ *  y cada uno son varias consultas en el Worker, que tiene un tope por petición. */
+const TOPE_DE_LOTE = 40;
 
 export const instantanea = () => instantaneaActual;
 export const estado = () => estadoActual;
@@ -742,7 +747,7 @@ export async function sincronizar() {
   fijarEstado('sincronizando');
 
   try {
-    const cola = await leerCola();
+    const cola = (await leerCola()).slice(0, TOPE_DE_LOTE);
     let nueva;
     let noAplicados = [];
 

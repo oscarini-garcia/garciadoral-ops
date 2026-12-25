@@ -47,7 +47,7 @@ import { visible } from './visibilidad.js';
 import { idCena } from './cenas.js';
 import { esComentable } from './comentables.js';
 import { festivoQueAnula } from './festivos.js';
-import { TOPE_DE_MEJORA } from './repositorio.js';
+import { RELACIONES_DE_FAMILIA, TOPE_DE_MEJORA } from './repositorio.js';
 import { articulosDe, platosDe } from './compra-reglas.js';
 import {
   comensalesDichos, detalleDeArticulo, detalleDeComida, detalleDePlato, herramientasDeCompra,
@@ -55,7 +55,7 @@ import {
 import { detalleDeCelebracion, detalleDeNota, herramientasDeCelebraciones } from './asistente-celebraciones.js';
 
 /** Cómo se presenta este servidor en la lista de conectores de Claude. */
-export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.4.0' };
+export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.5.0' };
 
 /** Lo más que se consulta de una vez: un mes cabe, un año no se lee. */
 const MAXIMO_DIAS = 31;
@@ -479,6 +479,14 @@ async function verGente(_argumentos, { leer, hoy, lector }) {
       ].filter(Boolean).join(' · ')}`);
     }
   }
+  const porId = new Map(personasDe(instantanea).map((p) => [p.id, p]));
+  const familias = (instantanea.familias || []).map((f) => {
+    const suyos = (instantanea.familia_miembros || []).filter((m) => m.familia_id === f.id && porId.has(m.persona_id))
+      .sort((a, b) => RELACIONES_DE_FAMILIA.indexOf(a.relacion) - RELACIONES_DE_FAMILIA.indexOf(b.relacion))
+      .map((m) => nombreEntero(porId.get(m.persona_id)) + (m.relacion === 'otro' ? '' : ` (${m.relacion === 'hijo' ? 'hijo/a' : m.relacion})`));
+    return `  ${f.nombre}${f.circulo === 'amigos' ? ' (amigos)' : ''}: ${suyos.join(', ') || 'sin nadie todavía'}`;
+  });
+  if (familias.length) lineas.push('', 'Por familias:', ...familias);
   return lineas.join('\n') || 'No hay nadie en la agenda.';
 }
 
@@ -1614,7 +1622,7 @@ export function herramientasDe(contexto) {
       nombre: 'ver_gente',
       titulo: 'Ver la gente',
       descripcion: 'Las personas de la agenda por círculos (familia en casa, familia extendida, amigos): '
-        + 'nombre, cómo se le llama en casa, parentesco, edad, cumpleaños y santo. Sirve para saber a quién '
+        + 'nombre, cómo se le llama en casa, parentesco, edad, cumpleaños y santo; y, al final, por familias, con qué es cada uno en la suya. Sirve para saber a quién '
         + 'se refiere un nombre antes de apuntar algo para alguien.',
       entrada: { type: 'object', properties: {}, additionalProperties: false },
       anotaciones: LECTURA,

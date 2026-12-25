@@ -1066,5 +1066,63 @@
     "cocina": "Plancha, horno y olla exprés; nada de freír.",
     "dieta": "Cenas ligeras: proteína y verdura, poco hidrato. Los viernes vale todo.",
     "dieta_ninas": "Pueden tomar hidrato; nada picante."
-  }
+  },
+  "familias": [
+    {
+      "id": "f-serra",
+      "nombre": "Serra Ejemplo",
+      "circulo": "amigos",
+      "activo": true
+    },
+    {
+      "id": "f-ejemplo",
+      "nombre": "Ejemplo",
+      "circulo": "extendida",
+      "activo": true
+    }
+  ],
+  "familia_miembros": [
+    {
+      "id": "miembro:f-serra:p-nacho",
+      "familia_id": "f-serra",
+      "persona_id": "p-nacho",
+      "relacion": "padre",
+      "activo": true
+    },
+    {
+      "id": "miembro:f-serra:p-bea",
+      "familia_id": "f-serra",
+      "persona_id": "p-bea",
+      "relacion": "madre",
+      "activo": true
+    },
+    {
+      "id": "miembro:f-ejemplo:p-abuelo",
+      "familia_id": "f-ejemplo",
+      "persona_id": "p-abuelo",
+      "relacion": "padre",
+      "activo": true
+    },
+    {
+      "id": "miembro:f-ejemplo:p-abuela",
+      "familia_id": "f-ejemplo",
+      "persona_id": "p-abuela",
+      "relacion": "madre",
+      "activo": true
+    },
+    {
+      "id": "miembro:f-ejemplo:p-rosa",
+      "familia_id": "f-ejemplo",
+      "persona_id": "p-rosa",
+      "relacion": "hijo",
+      "activo": true
+    },
+    {
+      "id": "miembro:f-ejemplo:p-ana",
+      "familia_id": "f-ejemplo",
+      "persona_id": "p-ana",
+      "relacion": "hijo",
+      "activo": true
+    }
+  ]
 }

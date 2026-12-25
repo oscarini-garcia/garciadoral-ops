@@ -27,6 +27,16 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Gente, por familias (2.4.0).** Especificado en `specs/familias.md`, sobre el
+  modelo de Xmas OPS. Conmutador «Personas · Familias»; cada familia es una fila
+  y su pantalla (`vistas/familias.js`, reglas en `js/familias.js`). Tablas
+  `familia` y `familia_miembro` (migración `0036`): una persona puede estar en
+  varias, con una relación en cada una. **No tienen que ver con el círculo
+  «familia»** ni con `rama`, que se retiró. Las escribe solo quien administra.
+  **«Pegar una lista»** es cómo entran los amigos de Ballenita y la extendida de
+  Xmas OPS sin pasar por este repositorio, que es público: los nombres no van
+  aquí. La cola de cambios sube de 40 en 40 (`TOPE_DE_LOTE`). Queda: pegar esas
+  dos listas en producción, y los cumpleaños, que ninguna de las dos trae.
 - **El cuaderno de celebraciones (2.2.0, y 2.3.0 con las preguntas de la IA).** Decidido como A2 · B1 · C1 · D1,
   más el texto original, en `specs/propuesta-celebraciones.html` y especificado
   en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada

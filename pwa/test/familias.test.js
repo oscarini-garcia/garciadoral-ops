@@ -1,0 +1,107 @@
+/**
+ * Las familias de Gente (specs/familias.md §2 y §4).
+ *
+ * Lo que se sujeta: que una lista pegada se entienda, que nadie se duplique
+ * al traerla dos veces y que dos personas que se llaman igual no se junten.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+import {
+  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista,
+} from '../publico/js/familias.js';
+
+const persona = (id, nombre, apellidos = '', campos = {}) => ({ id, nombre, apellidos, circulo: 'amigos', activa: true, ...campos });
+let n = 0;
+const nuevoId = () => `n${(n += 1)}`;
+
+/** Guarda los cambios como lo haría la instantánea. */
+function aplicar(datos, cambios) {
+  const lista = { persona: 'personas', familia: 'familias', familia_miembro: 'familia_miembros' };
+  const nuevos = structuredClone({ personas: [], familias: [], familia_miembros: [], ...datos });
+  for (const { tipo, id, campos } of cambios) {
+    const suya = nuevos[lista[tipo]];
+    const i = suya.findIndex((f) => f.id === id);
+    if (i < 0) suya.push({ id, ...campos }); else suya[i] = { ...suya[i], ...campos };
+  }
+  return nuevos;
+}
+const traer = (datos, texto, circulo = 'amigos') => {
+  const plan = planDeLista(datos, interpretarLista(texto).familias, circulo);
+  return { plan, cambios: cambiosDelPlan(plan, circulo, nuevoId) };
+};
+
+test('las relaciones son las mismas en el teléfono y en el Worker', () => {
+  const worker = readFileSync(new URL('../../api/src/repositorio.js', import.meta.url), 'utf8');
+  const suyas = worker.match(/RELACIONES_DE_FAMILIA = \[([^\]]*)\]/)[1].match(/\w+/g);
+  assert.deepEqual(suyas, RELACIONES.map((r) => r.id));
+});
+
+test('una línea es una familia, y lo que no se entiende se dice', () => {
+  const { familias, dudas } = interpretarLista('Pérez-Soler: Luis Pérez (padre), Marta (madre), Nora (hija), Pau (hijo/a), Kim\n\nesto no\nVidal Roca: Max (primo)');
+  assert.deepEqual(familias.map((f) => f.nombre), ['Pérez-Soler']);
+  assert.deepEqual(familias[0].miembros.map((m) => [m.nombre, m.apellidos, m.relacion, m.genero]), [
+    ['Luis', 'Pérez', 'padre', 'm'], ['Marta', '', 'madre', 'f'],
+    // Los hijos sin apellidos toman los de la familia; los adultos, no.
+    ['Nora', 'Pérez Soler', 'hijo', 'f'], ['Pau', 'Pérez Soler', 'hijo', null], ['Kim', '', 'otro', null],
+  ]);
+  assert.deepEqual(dudas, ['esto no', 'Max (primo)', 'Vidal Roca: Max (primo)']);
+});
+
+test('un nombre compuesto se parte por el apellido de la familia', () => {
+  const [{ miembros }] = interpretarLista('Pérez Soler: Juan José Pérez (padre), Eva Ruiz Gil (madre)').familias;
+  assert.deepEqual(miembros.map((m) => [m.nombre, m.apellidos]), [['Juan José', 'Pérez'], ['Eva', 'Ruiz Gil']]);
+  assert.equal(apellidosDeFamilia('Pérez ? (Luis)'), 'Pérez');
+});
+
+test('dos que se llaman igual en dos familias son dos personas', () => {
+  const { cambios } = traer({}, 'Pérez Soler: Marc (pareja), Eva (pareja)\nVidal Roca: Marc (pareja)');
+  assert.equal(cambios.filter((c) => c.tipo === 'persona').length, 3);
+});
+
+test('con apellidos, la misma persona en dos familias es una', () => {
+  const { cambios } = traer({}, 'Pérez Soler: Luis Pérez Soler (hijo)\nPérez Ruiz: Luis Pérez Soler (padre)');
+  assert.equal(cambios.filter((c) => c.tipo === 'persona').length, 1);
+  assert.equal(cambios.filter((c) => c.tipo === 'familia_miembro').length, 2);
+  const datos = aplicar({}, cambios);
+  const id = datos.personas[0].id;
+  // La que encabeza va la primera.
+  assert.deepEqual(familiasDePersona(datos, id).map((x) => x.familia.nombre), ['Pérez Ruiz', 'Pérez Soler']);
+});
+
+test('traer la misma lista dos veces no crea a nadie', () => {
+  const texto = 'Pérez-Soler: Luis (pareja), Marta (pareja), Nora (hija)\nVidal Roca: Luis (pareja), Kim (otro)';
+  const primera = aplicar({}, traer({}, texto).cambios);
+  const segunda = traer(primera, texto).cambios;
+  assert.deepEqual(segunda.filter((c) => c.tipo !== 'familia_miembro'), []);
+  assert.deepEqual(aplicar(primera, segunda), primera);
+});
+
+test('quien ya está con el nombre más corto se propone, y se puede decir que no', () => {
+  const datos = { personas: [persona('a', 'Adela'), persona('b', 'Blai', 'Roca'), persona('c', 'Carla', 'Gil', { circulo: 'extendida' })] };
+  const { plan, cambios } = traer(datos, 'Vidal Roca: Adela Vidal (madre), Blai Roca (padre), Carla Gil Mas (otro)');
+  assert.deepEqual(plan[0].miembros.map(({ hueco }) => [hueco.persona?.id || null, Boolean(hueco.parecida)]), [['a', true], ['b', false], [null, false]]);
+  // La ficha que ya existe no se toca.
+  assert.deepEqual(cambios.filter((c) => c.tipo === 'persona').map((c) => c.campos.nombre), ['Carla']);
+  Object.assign(plan[0].miembros[0].hueco, { persona: null, parecida: false });
+  assert.equal(cambiosDelPlan(plan, 'amigos', nuevoId).filter((c) => c.tipo === 'persona').length, 2);
+});
+
+test('padre e hijo con el mismo nombre no se confunden', () => {
+  const datos = { personas: [persona('p', 'Pedro', 'Vidal')] };
+  const { plan } = traer(datos, 'Vidal Roca: Pedro Vidal (padre), Pedro Vidal Roca (hijo)');
+  assert.deepEqual(plan[0].miembros.map(({ hueco }) => hueco.persona?.id || null), ['p', null]);
+});
+
+test('quien ya no está no sale, y el género solo se dice si consta', () => {
+  const datos = {
+    personas: [persona('a', 'Ada', '', { genero: 'f' }), persona('b', 'Bru', '', { activa: false }), persona('c', 'Cris')],
+    familias: [{ id: 'f', nombre: 'Una', circulo: 'amigos', activo: true }, { id: 'g', nombre: 'Otra', activo: 0 }],
+    familia_miembros: ['a', 'b', 'c'].map((p) => ({ id: idDeMiembro('f', p), familia_id: 'f', persona_id: p, relacion: 'hijo', activo: true })),
+  };
+  const [una, ...resto] = familiasDe(datos);
+  assert.equal(resto.length, 0);
+  assert.deepEqual(una.miembros.map((m) => palabraDeRelacion(m.relacion, m.persona)), ['hija', 'hijo/a']);
+});

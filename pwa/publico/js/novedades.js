@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.4.0',
+    fecha: '2026-12-25',
+    titulo: 'Gente, por familias',
+    lineas: [
+      'En Gente puedes elegir entre «Personas» y «Familias». Cada familia tiene su pantalla, con qué es cada uno y cuándo cumple.',
+      'Una persona puede estar en varias familias, y su ficha dice en cuáles.',
+      'Quien administra las crea desde el «+», o pega una lista y la revisa antes de guardar.',
+    ],
+  },
+  {
     version: '2.3.0',
     fecha: '2026-12-25',
     titulo: 'La IA pregunta lo que no entiende',
