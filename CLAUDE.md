@@ -27,7 +27,7 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
-- **El cuaderno de celebraciones (2.2.0).** Decidido como A2 · B1 · C1 · D1,
+- **El cuaderno de celebraciones (2.2.0, y 2.3.0 con las preguntas de la IA).** Decidido como A2 · B1 · C1 · D1,
   más el texto original, en `specs/propuesta-celebraciones.html` y especificado
   en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada
   celebración, año a año, desde el icono de la cabecera junto a la cesta. **Solo
@@ -39,7 +39,9 @@ pendiente. El hook lo inyecta al final del mapa.
   nombre**, no por un identificador. **Las reglas son un módulo en dos copias
   idénticas**, `celebraciones-reglas.js`, como las de la compra. **Vuelve al
   preparar**: en la hoja y la línea de un plato, en «Otros años» de la comida y
-  encima de las listas de una ocasión (`vistas/celebraciones.js`). Queda:
+  encima de las listas de una ocasión (`vistas/celebraciones.js`). **Lo que la IA
+  no entiende lo pregunta** en la revisión (`duda` en la nota propuesta, que no se
+  guarda). Queda:
   **traer de Xmas OPS** las comidas con sus platos, las recetas, la compra y las
   familias con sus invitados, después del 1 de enero de 2027 y con su propia
   ronda de diseño —la Operación Legado y la web de los invitados se quedan

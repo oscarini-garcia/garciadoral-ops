@@ -168,7 +168,8 @@ export function herramientasDeCelebraciones(con) {
       descripcion: 'Guarda en el cuaderno cómo fue una celebración de un año, aunque sea de hace tiempo; si no estaba, la crea. '
         + 'Pasa en «texto» lo que te han dictado, tal cual, y repártelo en «notas»: una por cosa, sin añadir nada que no hayan '
         + 'dicho. Ejemplo: «los boquerones no triunfaron, mejor gildas» → {"verbo": "quitar", "tema": "comida", "titulo": '
-        + '"Boquerones", "detalle": "No triunfaron. Mejor gildas"}. Lo que ya está no se repite.',
+        + '"Boquerones", "detalle": "No triunfaron. Mejor gildas"}. Lo que ya está no se repite. '
+        + 'Si algo no se entiende o se puede leer de dos maneras, pregúntalo antes de guardarlo.',
       entrada: {
         type: 'object',
         properties: {

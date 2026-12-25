@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.3.0',
+    fecha: '2026-12-25',
+    titulo: 'La IA pregunta lo que no entiende',
+    soloCuaderno: true,
+    lineas: [
+      'Al repartir un texto del cuaderno, lo que no queda claro sale en «Por aclarar» con su pregunta.',
+      'Tocas la respuesta que vale, la escribes tú o dejas la nota como estaba.',
+    ],
+  },
+  {
     version: '2.2.0',
     fecha: '2026-12-25',
     titulo: 'Un cuaderno para las celebraciones',
