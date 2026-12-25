@@ -580,6 +580,13 @@ function comprobarPermiso(tipo, actor, anterior, campos) {
     throw new Rechazo('el vínculo con Apple solo lo establece la aprobación de una solicitud');
   }
 
+  // De Gente sale quien no tiene cuenta ni vive en casa: a los demás se les
+  // quita antes la cuenta, que es lo que barre su sesión y sus avisos.
+  if (tipo === 'persona' && 'activa' in campos && !campos.activa
+    && (!anterior || anterior.tiene_cuenta || esDeLaCasa(anterior))) {
+    throw new Rechazo('no se quita a quien tiene cuenta o vive en casa');
+  }
+
   // Los paseos son de la casa: quien no está en el círculo cerrado no los ve
   // (`filtrado.js`) y tampoco los escribe. Y una ausencia también: la lee Lío
   // para pasar los turnos a quien cubre, y se escribe desde la ficha de

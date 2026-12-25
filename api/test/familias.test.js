@@ -132,3 +132,18 @@ test('la 0037 pone el guion y reparte los apellidos que faltan, sin tocar los qu
     z1: 'Pérez', a2: 'Soler', hijo: 'Pérez Soler', otro: '', falta: 'Vidal', tiene: 'Roca Gil', sola: '', nadie: '',
   });
 });
+
+test('de Gente se quita a quien no tiene cuenta ni vive en casa, y lo hace quien administra', async () => {
+  const env = casa();
+  await cambiar(env, 'p-oscar',
+    ['persona', 'n1', { nombre: 'Luis', circulo: 'amigos', tiene_cuenta: 0, rol: null, activa: 1 }],
+    ['familia', 'f1', { nombre: 'Pérez', circulo: 'amigos', activo: 1 }], MIEMBRO('f1', 'n1', 'padre'));
+  const deMarta = await cambiar(env, 'p-marta', ['persona', 'n1', { activa: 0 }]);
+  assert.equal(deMarta.resultados[0].aplicado, false);
+  const { resultados } = await cambiar(env, 'p-oscar',
+    ['persona', 'p-ana', { activa: 0 }], ['persona', 'p-tia', { activa: 0 }], ['persona', 'n1', { activa: 0 }]);
+  assert.deepEqual(resultados.map((r) => r.aplicado), [false, false, true]);
+  const personas = (await instantaneaDe(env, 'p-marta')).personas.map((p) => p.id);
+  assert.ok(!personas.includes('n1') && personas.includes('p-ana') && personas.includes('p-tia'));
+  assert.doesNotMatch((await (await claude(env, 'p-oscar'))('ver_gente')).texto, /Luis/);
+});

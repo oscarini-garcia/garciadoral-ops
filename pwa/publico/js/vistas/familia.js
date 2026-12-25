@@ -30,7 +30,7 @@ import {
 import {
   abrirFormularioFamilia, abrirPegarLista, bloqueDeFamilias, familiasQueEncajan, listaDeFamilias,
 } from './familias.js';
-import { familiasDePersona } from '../familias.js';
+import { familiasDePersona, porQueNoSeQuita } from '../familias.js';
 
 /** Cuál de los dos círculos abiertos se está mirando. Se conserva entre
  *  repintados para que guardar una ficha no devuelva a nadie a la otra. */
@@ -417,7 +417,7 @@ function textoDeCumpleanos(persona) {
 
 export function abrirFicha(personaId, ctx) {
   const persona = ctx.vista.persona(personaId);
-  if (!persona) return;
+  if (!persona || !estaActivo(persona, 'activa')) return;
   const esMia = personaId === ctx.vista.yo.id;
 
   abrirPantalla(persona.nombre, (cuerpo) => {
@@ -1104,9 +1104,30 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
         },
       }, [persona ? 'Guardar' : 'Crear']);
 
+    if (persona && persona.circulo !== 'familia' && !persona.tiene_cuenta) {
+      cuerpo.append(el('button', { class: 'enlace-discreto', type: 'button', onclick: () => confirmarQuitarPersona(persona, ctx) }, ['Quitar de Gente']));
+    }
+
     cuerpo.append(avisoDeExpulsion, el('div', { class: 'acciones' }, [
       guardarBoton,
       el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
+  });
+}
+
+function confirmarQuitarPersona(persona, ctx) {
+  const porque = porQueNoSeQuita(ctx.vista.datos, persona);
+  if (porque) { avisar(`No se puede quitar: ${porque}`); return; }
+  abrirHoja(`Quitar a ${nombreCompleto(persona)}`, (cuerpo) => {
+    cuerpo.append(
+      el('p', { class: 'pista', texto: 'Deja de salir en Gente, en sus familias y en los cumpleaños, para todos los de casa.' }),
+      el('div', { class: 'acciones' }, [
+        el('button', {
+          class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
+          onclick: async () => { await guardar('persona', persona.id, { activa: 0 }); cerrarHoja(); avisar('Quitada de Gente'); ctx.refrescar(); },
+        }, ['Quitar']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+      ]),
+    );
   });
 }

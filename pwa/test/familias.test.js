@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia
+  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia, porQueNoSeQuita, repartoAlQuitar,
 } from '../publico/js/familias.js';
 
 const persona = (id, nombre, apellidos = '', campos = {}) => ({ id, nombre, apellidos, circulo: 'amigos', activa: true, ...campos });
@@ -111,4 +111,17 @@ test('dos apellidos se escriben con guion, y lo demás se deja', () => {
     [' Pérez  Soler ', 'Pérez-Soler'], ['Pérez-Soler', 'Pérez-Soler'], ['Pérez', 'Pérez'],
     ['De Miguel', 'De Miguel'], ['Mas (Pol)', 'Mas (Pol)'], ['Vidal ?', 'Vidal ?'], ['De la Roca Gil', 'De la Roca Gil'],
   ]) assert.equal(nombreDeFamilia(escrito), queda);
+});
+
+test('al quitar una familia con su gente se queda quien está en otra o tiene algo apuntado', () => {
+  const datos = aplicar({}, traer({}, 'Pérez-Soler: Luis (pareja), Marta (pareja), Nora Pérez Soler (hija), Kim (otro)\nVidal-Pérez: Nora Pérez Soler (madre)').cambios);
+  const id = (nombre) => datos.personas.find((p) => p.nombre === nombre).id;
+  datos.ideas = [{ id: 'i', orientaciones: [{ persona_id: id('Marta') }] }];
+  datos.eventos = [{ id: 'e', activo: 0, participantes: [{ persona_id: id('Luis') }] }];
+  const una = familiasDe(datos).find((f) => f.nombre === 'Pérez-Soler');
+  const { seVan, seQuedan } = repartoAlQuitar(datos, una);
+  assert.deepEqual(seVan.map((p) => p.nombre).sort(), ['Kim', 'Luis']);
+  assert.deepEqual(seQuedan.map((x) => [x.persona.nombre, x.porque]).sort(), [['Marta', 'tiene ideas apuntadas'], ['Nora', 'está en otra familia']]);
+  assert.equal(porQueNoSeQuita(datos, { id: 'x', circulo: 'familia' }), 'es de casa');
+  assert.equal(porQueNoSeQuita(datos, { id: 'x', tiene_cuenta: 1 }), 'tiene cuenta');
 });

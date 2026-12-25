@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.5.0',
+    fecha: '2026-12-25',
+    titulo: 'Quitar a alguien de Gente',
+    lineas: [
+      'Al quitar una familia puedes quitar también a su gente.',
+      'Y a una persona suelta, desde «Editar» en su ficha.',
+      'No se quita a quien está en otra familia o tiene algo apuntado.',
+    ],
+  },
+  {
     version: '2.4.3',
     fecha: '2026-12-25',
     titulo: 'Los apellidos, en su sitio',

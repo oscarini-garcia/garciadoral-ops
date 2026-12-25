@@ -45,6 +45,34 @@ export function familiasDePersona(datos, personaId) {
     .sort((a, b) => ENCABEZAN.includes(b.relacion) - ENCABEZAN.includes(a.relacion));
 }
 
+/** Por qué no se puede quitar a alguien de Gente, o `null` si se puede. Quien
+ *  tiene cuenta o es de casa no se quita, ni quien sale en algo que perdería su
+ *  nombre: un regalo, una idea o un evento (`specs/familias.md` §3). */
+export function porQueNoSeQuita(datos, persona) {
+  if (persona.circulo === 'familia') return 'es de casa';
+  if (persona.tiene_cuenta) return 'tiene cuenta';
+  const id = persona.id;
+  const sale = (lista) => (lista || []).some((x) => (x?.persona_id ?? x) === id);
+  const hay = (clave, mira, campo) => (datos[clave] || []).some((x) => estaActivo(x, campo) && mira(x));
+  if (hay('regalos', (r) => r.destinatario_principal_id === id || sale(r.codestinatarios))) return 'tiene regalos apuntados';
+  if (hay('ideas', (i) => sale(i.orientaciones), 'activa')) return 'tiene ideas apuntadas';
+  if (hay('ocasiones', (o) => sale(o.participantes), 'activa')) return 'está en una ocasión';
+  if (hay('eventos', (e) => sale(e.participantes))) return 'sale en la agenda';
+  return null;
+}
+
+/** Al quitar una familia con su gente: quién se va y quién se queda, y por qué. */
+export function repartoAlQuitar(datos, una) {
+  const seVan = [];
+  const seQuedan = [];
+  for (const { persona } of una.miembros) {
+    const porque = familiasDePersona(datos, persona.id).some((x) => x.familia.id !== una.id)
+      ? 'está en otra familia' : porQueNoSeQuita(datos, persona);
+    if (porque) seQuedan.push({ persona, porque }); else seVan.push(persona);
+  }
+  return { seVan, seQuedan };
+}
+
 /** Los apellidos que da el nombre de una familia: sin «?» ni lo que va entre
  *  paréntesis, y con el guion de «Pérez-Soler» como espacio. */
 export const apellidosDeFamilia = (nombre) =>

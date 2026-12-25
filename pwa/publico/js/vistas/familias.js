@@ -11,7 +11,7 @@ import { guardar, guardarVarios } from '../sincronizacion.js';
 import { CIRCULOS, nombreCompleto, normalizar, nuevoId } from '../modelo.js';
 import {
   RELACIONES, TOPE_DE_FAMILIA, apellidosDeFamilia, cambiosDelPlan, encabezan, familiasDe, familiasDePersona,
-  idDeMiembro, interpretarLista, nombreDeFamilia, palabraDeRelacion, planDeLista,
+  idDeMiembro, interpretarLista, nombreDeFamilia, palabraDeRelacion, planDeLista, repartoAlQuitar,
 } from '../familias.js';
 import { abrirFicha, celdaDeCumple, tablaDePersonas } from './familia.js';
 
@@ -210,17 +210,30 @@ export function abrirFormularioFamilia(ctx, { id = null, circulo = 'extendida' }
 }
 
 function confirmarQuitar(una, ctx) {
+  const { seVan, seQuedan } = repartoAlQuitar(ctx.vista.datos, una);
+  const quitar = async (conSuGente) => {
+    await guardarVarios([
+      { tipo: 'familia', id: una.id, campos: { activo: 0 } },
+      ...(conSuGente ? seVan : []).map((p) => ({ tipo: 'persona', id: p.id, campos: { activa: 0 } })),
+    ]);
+    cerrarHoja();
+    avisar('Familia quitada');
+    ctx.refrescar();
+  };
   abrirHoja(`Quitar «${una.nombre}»`, (cuerpo) => {
-    cuerpo.append(
-      el('p', { class: 'pista', texto: 'Se quita la familia y nada más: las personas siguen en Gente con su ficha.' }),
+    cuerpo.append(...[
+      seVan.length ? el('p', { texto: `Con su gente, ${seVan.length === 1 ? 'sale' : 'salen'} también de Gente: ${enFrase(seVan.map(nombreCompleto))}.` }) : null,
+      seVan.length && seQuedan.length
+        ? el('p', { class: 'pista', texto: `Se queda${seQuedan.length === 1 ? '' : 'n'}: ${seQuedan.map(({ persona, porque }) => `${nombreCompleto(persona)}, que ${porque}`).join('; ')}.` }) : null,
+      el('p', { class: 'pista', texto: 'Si quitas solo la familia, las personas siguen en Gente con su ficha.' }),
+      seVan.length ? el('button', { class: 'fila-nueva', type: 'button', onclick: () => quitar(false) }, ['Quitar solo la familia']) : null,
       el('div', { class: 'acciones' }, [
         el('button', {
-          class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
-          onclick: async () => { await guardar('familia', una.id, { activo: 0 }); cerrarHoja(); avisar('Familia quitada'); ctx.refrescar(); },
-        }, ['Quitar']),
+          class: 'boton crecer', 'data-tono': 'peligro', type: 'button', onclick: () => quitar(true),
+        }, [seVan.length ? 'Quitar con su gente' : 'Quitar']),
         el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
-    );
+    ].filter(Boolean));
   });
 }
 
