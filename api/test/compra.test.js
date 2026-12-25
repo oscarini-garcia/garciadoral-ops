@@ -318,3 +318,62 @@ test('con dos comidas posibles se pregunta, y los comensales son de una comida',
   assert.ok((await usar('apuntar_evento', { titulo: 'Dentista', fecha: hoy(), tipo: 'cita_medica', comensales: 3 })).error);
   assert.ok((await (await claude(env, 'p-tia'))('ver_compra')).error);
 });
+
+// ------------------------------------------- La cantidad y las recetas --
+
+test('un plato lleva cuánto hay y su nota, y se corrigen sin tocar lo demás', async () => {
+  const env = casa();
+  const usar = await claude(env, 'p-oscar');
+  await usar('apuntar_evento', { titulo: 'Cena con los Ruiz', fecha: dentroDe(4), tipo: 'comida', comensales: 8 });
+  await usar('apuntar_plato', { comida: 'ruiz', nombre: 'Cordero', cantidad: '3 kg', nota: 'Al horno a las siete.' });
+  const menu = await usar('ver_menu', { comida: 'ruiz' });
+  assert.match(menu.texto, /Cordero · 3 kg[\s\S]*Nota: Al horno a las siete\./);
+
+  const [ref] = refsDe(menu.texto, 'plato');
+  await usar('editar_plato', { ref, cantidad: '4 kg' });
+  assert.match((await usar('ver_menu', { comida: 'ruiz' })).texto, /Cordero · 4 kg[\s\S]*Nota: Al horno/);
+  await usar('editar_plato', { ref, cantidad: '', nota: '' });
+  assert.doesNotMatch((await usar('ver_menu', { comida: 'ruiz' })).texto, /4 kg|Nota:/);
+
+  assert.ok((await usar('editar_plato', { ref, cantidad: 'x'.repeat(61) })).error);
+  const { resultados } = await cambiar(env, 'p-oscar', ['plato', ref.slice(6), { nota: 'x'.repeat(501) }]);
+  assert.equal(resultados[0].aplicado, false);
+});
+
+test('Claude escribe una receta entera, el plato la usa y no se pisa sin permiso', async () => {
+  const env = casa();
+  const usar = await claude(env, 'p-oscar');
+  const receta = {
+    nombre: 'Cordero al horno', raciones: 4, minutos: 90, como: 'Horno', para_invitados: true, nota: 'Sale mejor de víspera.',
+    ingredientes: [
+      { nombre: 'Pierna de cordero', cantidad: 2, unidad: 'kg', seccion: 'carne' },
+      { nombre: 'Patatas', cantidad: 1.5, unidad: 'kg', nota: 'en rodajas' }, { nombre: 'Sal' },
+    ],
+    pasos: ['Salar.', 'Hornear 90 minutos.'],
+  };
+  const dada = await usar('apuntar_receta', receta);
+  assert.equal(dada.error, false, dada.texto);
+  assert.match(dada.texto, /Ingredientes para 4:[\s\S]*Pierna de cordero, 2 kg[\s\S]*Patatas, 1,5 kg \(en rodajas\)[\s\S]*2\. Hornear/);
+
+  const { instantanea } = await cambiar(env, 'p-ana');
+  const [fila] = instantanea.recetas;
+  assert.equal(fila.raciones, 4);
+  assert.equal(fila.ingredientes_datos.length, 3);
+  assert.equal(fila.pasos, 'Salar.\nHornear 90 minutos.');
+  assert.ok(fila.para_invitados);
+
+  await usar('apuntar_evento', { titulo: 'Cena con los Ruiz', fecha: dentroDe(4), tipo: 'comida', comensales: 8 });
+  await usar('apuntar_plato', { comida: 'ruiz', nombre: 'Pierna del domingo', receta: 'cordero al horno' });
+  assert.match((await usar('ver_menu', { comida: 'ruiz' })).texto, /del recetario[\s\S]*Ingredientes para 4: Pierna de cordero, 2 kg/);
+
+  const otra = await usar('apuntar_receta', { ...receta, raciones: 6 });
+  assert.ok(otra.error);
+  assert.match(otra.texto, /reemplazar: true/);
+  await usar('apuntar_receta', { ...receta, raciones: 6, reemplazar: true });
+  assert.match((await usar('ver_recetas', { receta: 'cordero' })).texto, /Ingredientes para 6/);
+  assert.match((await usar('ver_recetas')).texto, /Cordero al horno · para invitados/);
+  assert.equal((await cambiar(env, 'p-ana')).instantanea.recetas.length, 1);
+
+  assert.ok((await usar('apuntar_receta', { nombre: 'Nada', ingredientes: [] })).error);
+  assert.ok((await (await claude(env, 'p-tia'))('ver_recetas')).error);
+});

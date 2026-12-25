@@ -27,6 +27,13 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Cuánto hay de cada plato, y las recetas desde Claude (2.7.0).** `plato.cantidad`
+  y `plato.nota` son texto libre (migración `0039`) y no entran en la cuenta de
+  la compra. `apuntar_receta` escribe el texto y `ingredientes_datos` de la misma
+  lista. **«Quién viene»** (`vistas/comensales.js`) elige por familias los
+  participantes del evento y de ahí salen los comensales. **Xmas OPS se deja antes de lo previsto**: sus comidas ya están en
+  producción, pasadas por MCP y no por este repositorio. Queda: pasar sus once
+  recetas con `apuntar_receta` y enlazarlas a los platos.
 - **Gente, por familias (2.4.0).** Especificado en `specs/familias.md`, sobre el
   modelo de Xmas OPS. Conmutador «Personas · Familias»; cada familia es una fila
   y su pantalla (`vistas/familias.js`, reglas en `js/familias.js`). Tablas
@@ -62,10 +69,9 @@ pendiente. El hook lo inyecta al final del mapa.
   encima de las listas de una ocasión (`vistas/celebraciones.js`). **Lo que la IA
   no entiende lo pregunta** en la revisión (`duda` en la nota propuesta, que no se
   guarda). Queda:
-  **traer de Xmas OPS** las comidas con sus platos, las recetas, la compra y las
-  familias con sus invitados, después del 1 de enero de 2027 y con su propia
-  ronda de diseño —la Operación Legado y la web de los invitados se quedan
-  allí—; y cargar las notas de Nochebuena de 2026 y de los años anteriores.
+  cargar las notas de Nochebuena de los años anteriores. Lo de Xmas OPS se
+  adelantó y está en la entrada de la 2.7.0; la Operación Legado y la web de los
+  invitados se quedan allí.
 - **Una aplicación más nativa (2.1.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
   F1 en `specs/propuesta-aplicacion-mas-nativa.html` y especificado en
   `specs/aplicacion-nativa.md`, que manda sobre `specs/ux.md` en navegación,

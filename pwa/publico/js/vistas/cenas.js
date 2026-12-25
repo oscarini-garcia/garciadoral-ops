@@ -546,7 +546,7 @@ function abrirRecetario(ctx) {
 }
 
 /** Una receta para mirarla; se cambia en su formulario. */
-function abrirReceta(ctx, id) {
+export function abrirReceta(ctx, id) {
   const receta = recetaPorId(ctx.vista.datos, id);
   if (!receta) return;
   abrirPantalla(receta.nombre, (cuerpo) => {

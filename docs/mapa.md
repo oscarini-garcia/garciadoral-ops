@@ -72,7 +72,7 @@ tener que recorrer la aplicación entera cada vez.
   COMENTABLES · esComentable · comentariosVisibles
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 25 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 27 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -158,15 +158,15 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeComentarios
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · estaComprado · claveDeNombre · claseDe · …y 25 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 27 más
 - **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
   hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosSinIngredientes
-  componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato
+  componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato · …y 4 más
 - **demo.js** — Modo demostración.
   cargarRegistroDemo · componerDemo
 - **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
   RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
-  familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 4 más
+  familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 5 más
 - **festivos.js** — Los festivos en la aplicación: los oficiales que trae la instantánea, los apuntados a mano,…
   esFestivoManual · festivosOficiales · festivosApuntados · festivosDelDia · festivoQueAnula
   eventosDeFestivos · esDeFestivos · previsionesDe
@@ -216,7 +216,9 @@ tener que recorrer la aplicación entera cada vez.
   hayCuaderno · abrirCelebraciones · abrirCelebracion · avisoDeOtrosAnios
   resumenDeOtrosAnios · filaDeOtrosAnios · regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
-  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche
+  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirReceta
+- **comensales.js** — Quién viene a una comida con invitados: se elige la familia entera o persona a persona.
+  abrirQuienViene
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
   abrirCesta · abrirCompraDeComida · llevaBloqueDeComida · bloqueDeComida
 - **familia.js** — Gente: el registro de personas y la ficha de cada una.
@@ -331,7 +333,8 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `pwa/publico/js/app.js` §3 · `pwa/publico/js/cenas.js` §6
   `pwa/publico/js/compra-reglas.js` §3, §5, §9 · `pwa/publico/js/compra.js` §3
   `pwa/publico/js/sincronizacion.js` §5 · `pwa/publico/js/vistas/cenas.js` §6
-  `pwa/publico/js/vistas/compra.js` · `pwa/publico/js/vistas/semana.js` §4
+  `pwa/publico/js/vistas/comensales.js` §4 · `pwa/publico/js/vistas/compra.js`
+  `pwa/publico/js/vistas/semana.js` §4
 - **`specs/despachador.md`**
   `scripts/agenda/__init__.py` §8 · `scripts/agenda/modelo.py` §5
   `scripts/agenda/semana.py` §8 · `scripts/callmebot.py` §6 · `scripts/despachar.py`
@@ -395,7 +398,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**489** en total.
+**491** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -415,7 +418,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/avisos.test.js` — 30
 - `api/test/celebraciones.test.js` — 8
 - `api/test/cenas.test.js` — 10
-- `api/test/compra.test.js` — 13
+- `api/test/compra.test.js` — 15
 - `api/test/cuenta.test.js` — 6
 - `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6

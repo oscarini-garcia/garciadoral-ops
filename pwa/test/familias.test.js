@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia, porQueNoSeQuita, repartoAlQuitar,
+  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia, porQueNoSeQuita, repartoAlQuitar, gruposDeGente,
 } from '../publico/js/familias.js';
 
 const persona = (id, nombre, apellidos = '', campos = {}) => ({ id, nombre, apellidos, circulo: 'amigos', activa: true, ...campos });
@@ -124,4 +124,14 @@ test('al quitar una familia con su gente se queda quien está en otra o tiene al
   assert.deepEqual(seQuedan.map((x) => [x.persona.nombre, x.porque]).sort(), [['Marta', 'tiene ideas apuntadas'], ['Nora', 'está en otra familia']]);
   assert.equal(porQueNoSeQuita(datos, { id: 'x', circulo: 'familia' }), 'es de casa');
   assert.equal(porQueNoSeQuita(datos, { id: 'x', tiene_cuenta: 1 }), 'tiene cuenta');
+});
+
+test('para elegir gente salen todos una vez: casa, familias y quien no está en ninguna', () => {
+  const datos = {
+    personas: [persona('a', 'Ada', '', { circulo: 'amigos' }), persona('b', 'Bru', '', { circulo: 'amigos' }), persona('c', 'Cris', '', { circulo: 'familia' }), persona('d', 'Dan', '', { activa: false })],
+    familias: [{ id: 'f', nombre: 'Una', circulo: 'amigos', activo: true }, { id: 'v', nombre: 'Vacía', circulo: 'amigos', activo: true }],
+    familia_miembros: [{ id: idDeMiembro('f', 'a'), familia_id: 'f', persona_id: 'a', relacion: 'madre', activo: true }],
+  };
+  assert.deepEqual(gruposDeGente(datos).map((g) => [g.nombre, g.personas.map((p) => p.nombre)]),
+    [['En casa', ['Cris']], ['Una', ['Ada']], ['Amigos, sin agrupar', ['Bru']]]);
 });

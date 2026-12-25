@@ -17,6 +17,7 @@ import {
 } from '../publico/js/compra-reglas.js';
 import {
   alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, platosSinIngredientes,
+  cuentaDeComensales, participantesCon, sinNombreAhora,
 } from '../publico/js/compra.js';
 
 const HOY = '2026-12-23';
@@ -153,4 +154,16 @@ test('«Con invitados» enseña la comida que viene aunque no tenga compra', asy
     compra: [],
   };
   assert.deepEqual(comidasDeLaCesta(datos, '2026-12-23').map((e) => e.id), ['a', 'c']);
+});
+
+test('poner nombre a los comensales gasta los que venían sin él, y quien ya estaba conserva su papel', () => {
+  assert.equal(sinNombreAhora(8, 0, 3), 5);
+  assert.equal(sinNombreAhora(8, 0, 10), 0);
+  assert.equal(sinNombreAhora(2, 36, 35), 2);
+  assert.equal(cuentaDeComensales(36, 2), '38 comensales · 36 con nombre y 2 sin él');
+  assert.equal(cuentaDeComensales(1, 0), '1 comensal');
+  assert.deepEqual(
+    participantesCon([{ persona_id: 'a', rol: 'protagonista' }, { persona_id: 'b', rol: 'asistente' }], new Set(['a', 'c'])),
+    [{ persona_id: 'a', rol: 'protagonista' }, { persona_id: 'c', rol: 'asistente' }],
+  );
 });

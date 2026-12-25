@@ -222,3 +222,22 @@ export function cambiosDelPlan(plan, circulo, nuevoId) {
   }
   return [...personas.values(), ...familias, ...miembros.values()];
 }
+
+/** Toda la gente en grupos para elegirla: cada familia y, al final, quien no
+ *  está en ninguna. Primero casa, luego la extendida y los amigos. */
+export function gruposDeGente(datos) {
+  const circulos = ['familia', 'extendida', 'amigos'];
+  const deCirculo = (c) => { const i = circulos.indexOf(c); return i < 0 ? 1 : i; };
+  const familias = familiasDe(datos).filter((f) => f.miembros.length)
+    .map((f) => ({ id: f.id, nombre: f.nombre, circulo: f.circulo, personas: f.miembros.map((m) => m.persona) }))
+    .sort((a, b) => deCirculo(a.circulo) - deCirculo(b.circulo));
+  const dentro = new Set(familias.flatMap((f) => f.personas.map((p) => p.id)));
+  const sueltas = (datos.personas || []).filter((p) => estaActivo(p, 'activa') && !dentro.has(p.id))
+    .sort((a, b) => nombreCompleto(a).localeCompare(nombreCompleto(b), 'es'));
+  const rotulos = { familia: 'En casa', extendida: 'Familia, sin agrupar', amigos: 'Amigos, sin agrupar' };
+  const grupo = (c) => {
+    const personas = sueltas.filter((p) => circulos[deCirculo(p.circulo)] === c);
+    return personas.length ? [{ id: `sueltas:${c}`, nombre: rotulos[c], circulo: c, personas }] : [];
+  };
+  return [...grupo('familia'), ...familias, ...grupo('extendida'), ...grupo('amigos')];
+}

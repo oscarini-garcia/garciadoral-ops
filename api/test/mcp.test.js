@@ -254,7 +254,7 @@ test('la lista de herramientas, cada una con su esquema y sus avisos de lectura'
     'ver_detalle', 'editar_evento', 'editar_idea', 'editar_regalo', 'editar_apunte', 'editar_mejora',
     'borrar', 'marcar_hecho', 'marcar_paseo_de_lio', 'comentar',
     'ver_compra', 'apuntar_compra', 'editar_compra', 'marcar_compra', 'quitar_comprado',
-    'ver_menu', 'apuntar_plato', 'editar_plato',
+    'ver_menu', 'apuntar_plato', 'editar_plato', 'ver_recetas', 'apuntar_receta',
     'ver_celebraciones', 'apuntar_celebracion', 'editar_nota_celebracion',
   ]);
   for (const herramienta of herramientas) {
@@ -270,7 +270,7 @@ test('la lista de herramientas, cada una con su esquema y sus avisos de lectura'
   assert.deepEqual(pisan, [
     'apuntar_cena', 'editar_evento', 'editar_idea', 'editar_regalo', 'editar_apunte', 'editar_mejora',
     'borrar', 'marcar_hecho', 'marcar_paseo_de_lio',
-    'editar_compra', 'marcar_compra', 'quitar_comprado', 'editar_plato', 'editar_nota_celebracion',
+    'editar_compra', 'marcar_compra', 'quitar_comprado', 'editar_plato', 'apuntar_receta', 'editar_nota_celebracion',
   ]);
   for (const nombre of ['ver_detalle', 'editar_evento', 'borrar', 'marcar_hecho', 'comentar']) {
     assert.ok(herramientas.find((h) => h.name === nombre).inputSchema.required.includes('ref'), nombre);

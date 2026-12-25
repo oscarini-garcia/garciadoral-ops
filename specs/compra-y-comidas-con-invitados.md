@@ -46,8 +46,10 @@ Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, P
 
 **Un tipo de evento nuevo, «Comida o cena»** (🍽️). Se crea desde el «+», con su propia entrada «Comida o cena con invitados», o desde «Con invitados» en la cesta; al crearla se abre su hoja (2.0.0). Su hoja añade un bloque:
 
-- **Comensales:** un número. No hay lista de invitados ni medias raciones.
+- **Comensales:** un número, sin medias raciones.
+- **Quién viene** (2.7.0): se elige por familias o persona a persona, y lo elegido son los participantes del evento. Los comensales pasan a ser los que tienen nombre más los que no: poner nombre a alguien gasta uno de los que venían sin él. Son los de Gente; no se invita a nadie desde aquí.
 - **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.
+- **Cantidad y nota** en cada plato (2.7.0): un texto libre, «2 kg» o «9 a 10 litros», que se lee en el menú y no entra en la cuenta de la compra. La receta del plato, si la tiene, se abre desde su hoja.
 - **«Lo trae…»:** un texto libre en cada plato. El plato sigue en el menú y no suma nada a la compra.
 - **«Repasar los ingredientes»** y **«Compra · 12 por comprar»**, que abre la lista de esa comida.
 
@@ -94,7 +96,8 @@ Claude tiene que poder llevar la lista entera, no solo apuntar en ella: consulta
 | `marcar_compra` (nueva) | Marca o desmarca **varios de una vez**. |
 | `quitar_comprado` (nueva) | Vacía lo comprado de General. Pide confirmación. |
 | `ver_menu` (nueva) | Los comensales y los platos de una comida, con quién trae cada uno, sus ingredientes y lo que falta por comprar. |
-| `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta y «lo trae…». |
+| `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta, «lo trae…», cantidad y nota. |
+| `ver_recetas`, `apuntar_receta` (2.7.0) | Consulta el recetario y escribe una receta entera, con cantidades, pasos y nota. Si el nombre ya existe, solo la sustituye con `reemplazar`. |
 | `apuntar_evento`, `editar_evento` | Aceptan el tipo «Comida o cena» y los comensales. |
 | `borrar`, `ver_detalle` | Aceptan `[compra:…]` y `[plato:…]`. |
 
@@ -118,7 +121,7 @@ Migración `0034`, `.unavez`.
 |---|---|
 | `tipo_evento` | Fila nueva `comida`, también en `datos/catalogos.json` y en la semilla. |
 | `evento` | Sin columnas nuevas: los comensales van en `extra`. |
-| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_trae`, `raciones`, `ingredientes_datos`, `autor_id`, `activo` y fechas. |
+| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_trae`, `cantidad` y `nota` (migración `0039`), `raciones`, `ingredientes_datos`, `autor_id`, `activo` y fechas. |
 | `compra` (nueva) | `evento_id` (vacío es General), `nombre`, `cantidad`, `unidad`, `seccion`, `nota`, `platos`, `origen` (`propuesta` o `mano`), `comprado_en`, `comprado_por_id`, `autor_id`, `activo` y fechas. |
 | `receta` | `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
 

@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.7.0',
+    fecha: '2026-12-25',
+    titulo: 'Quién viene y cuánto hay de cada plato',
+    lineas: [
+      'En una comida con invitados, «Quién viene» se elige por familias o de uno en uno, y cuenta los comensales.',
+      'En una comida con invitados, cada plato lleva su cantidad y su nota.',
+      'La receta de un plato se abre desde el propio plato, y el menú, desde la compra de la comida.',
+      'Claude puede escribir recetas enteras en el recetario, con sus cantidades.',
+    ],
+  },
+  {
     version: '2.6.0',
     fecha: '2026-12-25',
     titulo: 'Archivar un sitio',

@@ -193,3 +193,24 @@ export const ordenDelUltimo = (datos, eventoId, parte) => menuDe(datos, eventoId
 /** Lo que falta por comprar de un plato. */
 export const faltaDelPlato = (datos, plato) => articulosDe(datos, plato.evento_id)
   .filter((a) => !estaComprado(a) && platosDe(a).includes(plato.id));
+
+// --------------------------------------------------------------- Quién viene --
+
+export const TOPE_DE_COMENSALES = 200;
+
+/** Los comensales sin nombre que quedan al elegir gente: poner nombre a alguien
+ *  gasta uno de los que no lo tenían, y quitárselo a uno recién puesto lo devuelve. */
+export const sinNombreAhora = (sinNombre, antes, ahora) => Math.max(0, sinNombre - Math.max(0, ahora - antes));
+
+export function cuentaDeComensales(conNombre, sinNombre) {
+  const total = conNombre + sinNombre;
+  if (!total) return 'Nadie todavía. Marca una familia entera o ábrela para elegir.';
+  return `${total} ${total === 1 ? 'comensal' : 'comensales'}${sinNombre && conNombre ? ` · ${conNombre} con nombre y ${sinNombre} sin él` : ''}`;
+}
+
+/** Los participantes del evento con los elegidos: quien ya estaba conserva su papel. */
+export function participantesCon(participantes, elegidos) {
+  const estaban = (participantes || []).filter((p) => elegidos.has(p.persona_id));
+  const ya = new Set(estaban.map((p) => p.persona_id));
+  return [...estaban, ...[...elegidos].filter((id) => !ya.has(id)).map((persona_id) => ({ persona_id, rol: 'asistente' }))];
+}

@@ -14,7 +14,9 @@ import { guardarPlugin, leerPlugins } from './plugins.js';
 import { festivosDelRegistro } from './festivos.js';
 import { VEREDICTOS, guardarCocina, leerCocina } from './cenas.js';
 import { venDe, visible } from './visibilidad.js';
-import { PARTES, SECCIONES, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES } from './compra-reglas.js';
+import {
+  PARTES, SECCIONES, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
+} from './compra-reglas.js';
 import {
   TEMAS, TOPE_DE_CELEBRACION, TOPE_DE_CUADERNO, TOPE_DE_DETALLE, TOPE_DE_TITULO_DE_NOTA, VERBOS, esAnio,
 } from './celebraciones-reglas.js';
@@ -85,7 +87,8 @@ const CAMPOS = {
   // El menú de una comida con invitados y la compra, General o de esa comida
   // (`specs/compra-y-comidas-con-invitados.md` §10).
   plato: [
-    'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'raciones', 'ingredientes_datos', 'autor_id', 'activo',
+    'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
+    'autor_id', 'activo',
   ],
   compra: [
     'evento_id', 'nombre', 'cantidad', 'unidad', 'seccion', 'nota', 'platos', 'origen',
@@ -471,6 +474,9 @@ function comprobarCompra(tipo, anterior, campos) {
   if (tipo === 'plato') {
     if (!anterior && !campos.evento_id) throw new Rechazo('un plato va en una comida');
     deLaLista('parte', PARTES);
+    for (const [campo, tope] of [['cantidad', TOPE_DE_CUANTO], ['nota', TOPE_DE_NOTA_DE_PLATO]]) {
+      if (String(campos[campo] ?? '').length > tope) throw new Rechazo(`«${campo}» son ${tope} caracteres como mucho`);
+    }
     return;
   }
   deLaLista('seccion', SECCIONES);
