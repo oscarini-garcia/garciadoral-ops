@@ -1354,7 +1354,8 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
       ]),
     ]));
 
-    const gente = plugin === 'extraescolares' ? [] : ctx.vista.participantes(evento);
+    // En una comida con invitados, quién viene va en su propia fila.
+    const gente = plugin === 'extraescolares' || llevaBloqueDeComida(ctx.vista.datos, evento) ? [] : ctx.vista.participantes(evento);
     if (gente.length) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         el('p', { class: 'grupo-titulo', texto: 'Quién va' }),

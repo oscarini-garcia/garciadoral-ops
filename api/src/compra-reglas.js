@@ -59,6 +59,9 @@ export const TIPO_COMIDA = 'comida';
 export const DIAS_DE_LA_CESTA = 7;
 export const TOPE_DE_NOMBRE = 120;
 export const TOPE_DE_NOTA = 200;
+/** Lo que puede ocupar cuánto hay de un plato («9 a 10 litros») y su nota. */
+export const TOPE_DE_CUANTO = 60;
+export const TOPE_DE_NOTA_DE_PLATO = 500;
 const TOPE_DE_CANTIDAD = 100000;
 
 const activa = (fila) => Boolean(fila) && fila.activo !== false && fila.activo !== 0;

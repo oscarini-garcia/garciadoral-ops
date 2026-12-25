@@ -16,9 +16,9 @@
 
 import { Rechazo } from './portero/errores.js';
 import {
-  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES,
+  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
   articulosDe, claveDeNombre, comensalesDe, comidasConCompra, esComida, estaComprado, ingredientesDelPlato,
-  lineaIgual, menuDe, numeroDe, partirArticulo, pendientes, platosDe, porPlato, porSeccion, seccionDe,
+  limpiarIngrediente, lineaIgual, menuDe, numeroDe, partirArticulo, pendientes, platosDe, porPlato, porSeccion, seccionDe,
   textoDeArticulo, textoDeCantidad, unidadDe,
 } from './compra-reglas.js';
 import {
@@ -177,6 +177,7 @@ function lineaDePlato(instantanea, plato) {
   const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
   return conRef([
     plato.nombre,
+    plato.cantidad || null,
     plato.lo_trae ? `lo trae ${plato.lo_trae}` : null,
     receta ? 'del recetario' : null,
   ].filter(Boolean).join(' · '), 'plato', plato.id);
@@ -201,6 +202,7 @@ export function detalleDePlato(plato, instantanea) {
   return [
     `Plato ${lineaDePlato(instantanea, plato)}`,
     `En: ${nombreDeLista(evento)}, ${nombreDeParte(plato.parte).toLowerCase()}.`,
+    plato.nota ? `Nota: ${plato.nota}` : null,
     sabidos
       ? `Ingredientes${sabidos.raciones ? ` para ${sabidos.raciones}` : ''}: ${sabidos.ingredientes.map(textoDeArticulo).join('; ')}.`
       : null,
@@ -467,6 +469,7 @@ async function verMenu(argumentos, { leer, lector, hoy }) {
   if (!menu.length) lineas.push('Sin platos todavía.');
   for (const plato of menu) {
     lineas.push(`${nombreDeParte(plato.parte)}: ${lineaDePlato(instantanea, plato)}`);
+    if (plato.nota) lineas.push(`  Nota: ${plato.nota}`);
     if (plato.lo_trae) continue;
     const sabidos = ingredientesDelPlato(plato, instantanea.recetas);
     const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
@@ -519,7 +522,10 @@ async function apuntarPlato(argumentos, contexto) {
     id,
     campos: {
       evento_id: evento.id, nombre, parte, orden, receta_id: receta?.id || null,
-      lo_trae: textoDe(argumentos.lo_trae, 'lo_trae', TOPE_DE_NOMBRE) || null, autor_id: lector.id, activo: 1,
+      lo_trae: textoDe(argumentos.lo_trae, 'lo_trae', TOPE_DE_NOMBRE) || null,
+      cantidad: textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null,
+      nota: textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null,
+      autor_id: lector.id, activo: 1,
     },
   }, ...otros]);
   const despues = await leer();
@@ -531,7 +537,7 @@ async function editarPlato(argumentos, contexto) {
   soloDeCasa(lector, 'La compra');
   const instantanea = await leer();
   const { fila: plato, id } = deTipo(porRef(instantanea, argumentos.ref), 'plato');
-  sinNadaQueCambiar(argumentos, ['nombre', 'parte', 'orden', 'receta', 'lo_trae']);
+  sinNadaQueCambiar(argumentos, ['nombre', 'parte', 'orden', 'receta', 'lo_trae', 'cantidad', 'nota']);
 
   const campos = {};
   if (llega(argumentos, 'nombre')) {
@@ -547,6 +553,8 @@ async function editarPlato(argumentos, contexto) {
     campos.receta_id = receta?.id || null;
   }
   if (llega(argumentos, 'lo_trae')) campos.lo_trae = textoDe(argumentos.lo_trae, 'lo_trae', TOPE_DE_NOMBRE) || null;
+  if (llega(argumentos, 'cantidad')) campos.cantidad = textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null;
+  if (llega(argumentos, 'nota')) campos.nota = textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null;
   let otros = [];
   if (llega(argumentos, 'parte') || llega(argumentos, 'orden')) {
     campos.parte = llega(argumentos, 'parte') ? parteDicha(argumentos.parte) : plato.parte;
@@ -565,6 +573,101 @@ async function editarPlato(argumentos, contexto) {
         + 'Pregunta si se quitan.'
       : null,
   ].filter(Boolean).join('\n');
+}
+
+// ------------------------------------------------------------- El recetario --
+
+const TOPE_DE_RECETA = 4000;
+
+function detalleDeReceta(receta) {
+  const lineas = (texto) => String(texto || '').split('\n').filter(Boolean);
+  const ingredientes = lineas(receta.ingredientes);
+  const pasos = lineas(receta.pasos);
+  return [
+    `Receta «${receta.nombre}»${receta.para_invitados ? ', para invitados' : ''}.`,
+    [receta.como, receta.tiempo ? `${receta.tiempo} min` : null, receta.etiquetas].filter(Boolean).join(' · ') || null,
+    ingredientes.length ? `Ingredientes${receta.raciones ? ` para ${receta.raciones}` : ''}:` : 'Ingredientes: sin escribir.',
+    ...ingredientes.map((i) => `  - ${i}`),
+    pasos.length ? 'Pasos:' : null,
+    ...pasos.map((p, i) => `  ${i + 1}. ${p}`),
+    receta.nota ? `Nota: ${receta.nota}` : null,
+  ].filter(Boolean).join('\n');
+}
+
+async function verRecetas(argumentos, { leer, lector }) {
+  soloDeCasa(lector, 'El recetario');
+  const instantanea = await leer();
+  const recetas = (instantanea.recetas || []).filter(activo);
+  const dicha = normalizar(argumentos.receta);
+  if (!dicha) {
+    if (!recetas.length) return 'El recetario está vacío.';
+    return ['Recetario:', ...recetas.map((r) => `  ${[r.nombre, r.para_invitados ? 'para invitados' : null,
+      r.ingredientes ? null : 'sin ingredientes escritos'].filter(Boolean).join(' · ')}`)].join('\n');
+  }
+  const exacta = recetaPorNombre(instantanea, argumentos.receta);
+  const halladas = exacta ? [exacta] : recetas.filter((r) => normalizar(r.nombre).includes(dicha));
+  if (!halladas.length) throw new Rechazo(`No hay ninguna receta «${argumentos.receta}» en el recetario.`);
+  if (halladas.length > 1) throw new Rechazo(`«${argumentos.receta}» puede ser ${enumerar(halladas.map((r) => `«${r.nombre}»`))}: pregunta cuál.`);
+  return detalleDeReceta(halladas[0]);
+}
+
+/**
+ * Una receta entera, con sus cantidades. El texto que se lee y las cantidades
+ * con que se cuenta la compra salen de la misma lista, para que no se separen;
+ * la nota de un ingrediente va solo en el texto.
+ */
+async function apuntarReceta(argumentos, contexto) {
+  const { leer, lector } = contexto;
+  soloDeCasa(lector, 'El recetario');
+  const instantanea = await leer();
+  const nombre = tituloDe(argumentos.nombre, 'nombre', TOPE_DE_NOMBRE);
+  const hay = recetaPorNombre(instantanea, nombre);
+  if (hay && argumentos.reemplazar !== true) {
+    throw new Rechazo(`Ya hay una receta «${hay.nombre}». Pregunta si se cambia y, si es que sí, vuelve a llamar con reemplazar: true.`);
+  }
+
+  const ingredientes = deUnaVez(argumentos.ingredientes, 'ingredientes').map((dado) => {
+    const uno = typeof dado === 'string' ? { nombre: dado } : dado || {};
+    try {
+      const limpio = limpiarIngrediente({ ...uno, nombre: tituloDe(uno.nombre, 'nombre', TOPE_DE_NOMBRE), ...medidaDe(uno), seccion: seccionDicha(uno.seccion, uno.nombre) });
+      return { limpio, texto: textoDeArticulo({ ...limpio, nota: textoDe(uno.nota, 'nota', TOPE_DE_NOTA) || null }) };
+    } catch (error) {
+      if (!(error instanceof Rechazo)) throw error;
+      throw new Rechazo(`«${uno.nombre || ''}»: ${error.message}`);
+    }
+  });
+  const entero = (campo, tope) => {
+    if (!llega(argumentos, campo) || argumentos[campo] === null) return null;
+    const n = Number(argumentos[campo]);
+    if (!Number.isInteger(n) || n < 1 || n > tope) throw new Rechazo(`«${campo}» es un número entero`);
+    return n;
+  };
+  const enTexto = (lista, campo) => textoDe(
+    (Array.isArray(lista) ? lista : []).map((l) => String(l ?? '').replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'),
+    campo, TOPE_DE_RECETA,
+  ) || null;
+
+  const id = hay?.id || crypto.randomUUID();
+  await escribir(contexto, [{
+    tipo: 'receta',
+    id,
+    campos: {
+      nombre: hay?.nombre || nombre,
+      raciones: entero('raciones', 200),
+      ingredientes: enTexto(ingredientes.map((i) => i.texto), 'ingredientes'),
+      ingredientes_datos: ingredientes.map((i) => i.limpio),
+      pasos: enTexto(argumentos.pasos, 'pasos'),
+      tiempo: entero('minutos', 10000),
+      como: textoDe(argumentos.como, 'como', TOPE_DE_NOMBRE) || null,
+      nota: textoDe(argumentos.nota, 'nota') || null,
+      para_invitados: argumentos.para_invitados === true ? 1 : 0,
+      autor_id: hay?.autor_id || lector.id,
+      activo: 1,
+    },
+  }]);
+  const despues = await leer();
+  const escrita = (despues.recetas || []).find((r) => r.id === id);
+  return [hay ? 'Receta cambiada:' : 'Añadida al recetario:', detalleDeReceta(escrita)].join('\n');
 }
 
 // ---------------------------------------------------------- Las herramientas --
@@ -722,6 +825,8 @@ export function herramientasDeCompra(con) {
           orden: { type: 'integer', minimum: 1, description: 'En qué puesto va dentro de su parte. Por defecto, el último.' },
           receta: cadena('La receta del recetario, si no se llama igual que el plato.'),
           lo_trae: cadena('Quién lo trae, si no se hace en casa: «Laura».'),
+          cantidad: cadena('Cuánto hay, como se diría: «2 kg», «3 bandejas». No añade nada a la compra.'),
+          nota: cadena('Lo que haya que recordar de este plato.'),
         },
         required: ['comida', 'nombre'],
         additionalProperties: false,
@@ -732,8 +837,8 @@ export function herramientasDeCompra(con) {
     {
       nombre: 'editar_plato',
       titulo: 'Cambiar un plato del menú',
-      descripcion: 'Cambia un plato del menú de una comida: el nombre, la parte, el puesto, la receta enlazada o quién lo '
-        + 'trae. Solo se toca lo que se pasa. Para quitarlo del menú, borrar. Solo para quien vive en casa.',
+      descripcion: 'Cambia un plato del menú de una comida: el nombre, la parte, el puesto, la receta enlazada, quién lo '
+        + 'trae, cuánto hay o su nota. Solo se toca lo que se pasa. Para quitarlo del menú, borrar. Solo para quien vive en casa.',
       entrada: {
         type: 'object',
         properties: {
@@ -743,12 +848,70 @@ export function herramientasDeCompra(con) {
           orden: { type: 'integer', minimum: 1, description: 'El puesto dentro de su parte.' },
           receta: cadena('La receta del recetario con la que se enlaza; vacío para soltarla.'),
           lo_trae: cadena('Quién lo trae; vacío si se hace en casa.'),
+          cantidad: cadena('Cuánto hay; vacío para quitarlo.'),
+          nota: cadena('La nota entera; vacía para quitarla.'),
         },
         required: ['ref'],
         additionalProperties: false,
       },
       anotaciones: SUSTITUYE,
       hacer: con(editarPlato),
+    },
+    {
+      nombre: 'ver_recetas',
+      titulo: 'Ver el recetario',
+      descripcion: 'El recetario de casa, el de Cenas y el de las comidas con invitados. Sin «receta», la lista; con ella, '
+        + 'sus ingredientes, sus pasos y su nota. Solo para quien vive en casa.',
+      entrada: {
+        type: 'object',
+        properties: { receta: cadena('El nombre de la receta.') },
+        additionalProperties: false,
+      },
+      anotaciones: LECTURA,
+      hacer: con(verRecetas),
+    },
+    {
+      nombre: 'apuntar_receta',
+      titulo: 'Escribir una receta',
+      descripcion: 'Escribe una receta entera en el recetario: ingredientes con cantidades, pasos y nota. Con las raciones, '
+        + 'la compra de una comida se ajusta a sus comensales. Si ya hay una con ese nombre no la cambia: pregunta y '
+        + 'vuelve a llamar con reemplazar: true, que la sustituye entera. Para que un plato la use, receta en apuntar_plato '
+        + 'o editar_plato. Solo para quien vive en casa.',
+      entrada: {
+        type: 'object',
+        properties: {
+          nombre: cadena('Cómo se llama.'),
+          raciones: { type: 'integer', minimum: 1, description: 'Para cuántos son esas cantidades.' },
+          ingredientes: {
+            type: 'array',
+            minItems: 1,
+            maxItems: MAXIMO_DE_UNA_VEZ,
+            description: 'Los ingredientes.',
+            items: {
+              type: 'object',
+              properties: {
+                nombre: cadena('Qué es, sin la cantidad: «Patatas».'),
+                cantidad: cantidadEn('Cuánto, si se sabe.'),
+                unidad: { ...enumerado(UNIDADES), description: 'La unidad. Por defecto, ud (unidades).' },
+                seccion: { ...enumerado(SECCIONES), description: 'La sección de la tienda. Sin ella se deduce.' },
+                nota: cadena('Cómo va: «picado fino». Se lee en la receta y no llega a la compra.'),
+              },
+              required: ['nombre'],
+              additionalProperties: false,
+            },
+          },
+          pasos: { type: 'array', items: { type: 'string' }, description: 'Los pasos, uno por elemento.' },
+          minutos: { type: 'integer', minimum: 1, description: 'Lo que se tarda.' },
+          como: cadena('Cómo se cocina, en una palabra: «Horno».'),
+          nota: cadena('Una nota.'),
+          para_invitados: { type: 'boolean', description: 'true si es de comidas con invitados: no se propone para las cenas de diario.' },
+          reemplazar: { type: 'boolean', description: 'true para sustituir la que haya con ese nombre. Pregunta antes.' },
+        },
+        required: ['nombre', 'ingredientes'],
+        additionalProperties: false,
+      },
+      anotaciones: SUSTITUYE,
+      hacer: con(apuntarReceta),
     },
   ];
 }

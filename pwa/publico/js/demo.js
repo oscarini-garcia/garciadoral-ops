@@ -165,7 +165,7 @@ function comidaDeDemostracion() {
       plato('pl-jamon', 'Jamón y queso', 'aperitivo'),
       plato('pl-ensalada', 'Ensalada de tomate', 'entrante'),
       plato('pl-cordero', 'Cordero al horno', 'principal', {
-        raciones: 8,
+        raciones: 8, cantidad: '3 kg', nota: 'Al horno a las siete.',
         ingredientes_datos: [
           { nombre: 'Pierna de cordero', cantidad: 3, unidad: 'kg', seccion: 'carne' },
           { nombre: 'Patatas', cantidad: 2, unidad: 'kg', seccion: 'frutas' },

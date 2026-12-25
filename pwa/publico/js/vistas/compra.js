@@ -23,7 +23,7 @@ import { formatearFechaLarga, hoy, iso, parsearMomento } from '../semana.js';
 import { leerVistaDeCompra, recordarVistaDeCompra } from '../almacen.js';
 import { nuevoId } from '../modelo.js';
 import {
-  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES,
+  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
   articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, menuDe, numeroDe, partirArticulo,
   pendientes, platosDe, porPlato, porSeccion, textoDeCantidad, textoParaCompartir,
 } from '../compra-reglas.js';
@@ -33,6 +33,8 @@ import {
 } from '../compra.js';
 
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
+import { abrirReceta } from './cenas.js';
+import { abrirQuienViene } from './comensales.js';
 import { avisoDeOtrosAnios, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -187,7 +189,11 @@ export function abrirCompraDeComida(ctx, eventoId) {
         ]));
       }
     };
-    cuerpo.append(pie, segmentadoDeVista(pintar), filaDeEscribir(ctx, eventoId, lista), lista);
+    // Desde la cesta se entra aquí, y el menú está en la pantalla de la comida.
+    const alMenu = el('div', { class: 'grupo' }, [
+      filaConFlecha('Menú y comensales', () => { toque(); abrirDetalleEvento(eventoId, ctx); }),
+    ]);
+    cuerpo.append(pie, alMenu, segmentadoDeVista(pintar), filaDeEscribir(ctx, eventoId, lista), lista);
     alCambiarLosDatos(lista, pintar);
   }, [], { clave: `compra:${eventoId}`, otraVez: () => abrirCompraDeComida(ctx, eventoId) });
 }
@@ -363,6 +369,9 @@ export function bloqueDeComida(evento, ctx) {
       el('div', { class: 'fila-ajuste fila-quieta' }, [
         el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(fresco),
       ]),
+      filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, evento.id); }, {
+        nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
+      }),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
       filaDeOtrosAnios(ctx, fresco.titulo),
     ]));
@@ -408,7 +417,7 @@ function pasoDeComensales(evento) {
 
 function filaDePlato(plato, ctx) {
   const faltan = faltaDelPlato(ctx.vista.datos, plato).length;
-  const pie = [plato.lo_trae ? `Lo trae ${plato.lo_trae}` : null, faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
+  const pie = [plato.cantidad, plato.lo_trae ? `Lo trae ${plato.lo_trae}` : null, faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
   const antes = resumenDeOtrosAnios(ctx.vista.datos, plato.nombre);
   return el('button', {
     class: 'comida-plato', type: 'button', onclick: () => { toque(); abrirPlato(ctx, plato.evento_id, plato.id); },
@@ -433,6 +442,9 @@ function abrirPlato(ctx, eventoId, id) {
     const nombre = entrada({ value: plato?.nombre || '', maxlength: TOPE_DE_NOMBRE, list: 'platosDelRecetario', autocomplete: 'off' });
     if (!plato) enfocarAlAbrir(nombre);
     const loTrae = entrada({ value: plato?.lo_trae || '', maxlength: TOPE_DE_NOMBRE });
+    const cantidad = entrada({ value: plato?.cantidad || '', maxlength: TOPE_DE_CUANTO, placeholder: '2 kg, 3 bandejas' });
+    const nota = el('textarea', { rows: '2', maxlength: TOPE_DE_NOTA_DE_PLATO });
+    nota.value = plato?.nota || '';
 
     let parte = plato?.parte || ultimaParte;
     const partes = el('div', { class: 'opciones', role: 'group', 'aria-label': 'Parte del menú' });
@@ -447,8 +459,15 @@ function abrirPlato(ctx, eventoId, id) {
     };
     pintarPartes();
 
-    cuerpo.append(lista, campo('Qué', nombre), campo('Parte', partes),
-      campo('Lo trae', loTrae, 'Si lo trae alguien, no suma nada a la compra.'), avisoDeOtrosAnios(ctx, nombre));
+    cuerpo.append(lista, campo('Qué', nombre), campo('Cantidad', cantidad), campo('Parte', partes),
+      campo('Lo trae', loTrae, 'Si lo trae alguien, no suma nada a la compra.'), campo('Nota', nota), avisoDeOtrosAnios(ctx, nombre));
+
+    // La receta del plato se abre en su pantalla, y la hoja se quita de delante.
+    if (plato?.receta_id && recetas.some((r) => r.id === plato.receta_id)) {
+      cuerpo.append(el('div', { class: 'grupo' }, [
+        filaConFlecha('Receta', () => { cerrarHoja(); abrirReceta(ctx, plato.receta_id); }),
+      ]));
+    }
 
     if (plato) {
       const hermanos = menuDe(datos, eventoId).filter((p) => p.parte === plato.parte);
@@ -465,7 +484,10 @@ function abrirPlato(ctx, eventoId, id) {
     const guardarPlato = async () => {
       const texto = nombre.value.trim();
       if (!texto) { avisar('Ponle un nombre'); nombre.focus(); return false; }
-      const campos = { nombre: texto, parte, lo_trae: loTrae.value.trim() || null };
+      const campos = {
+        nombre: texto, parte, lo_trae: loTrae.value.trim() || null,
+        cantidad: cantidad.value.trim() || null, nota: nota.value.trim() || null,
+      };
       if (!plato || texto !== plato.nombre) {
         // Otro nombre es otro plato: su receta es la que se llame igual, si la hay.
         campos.receta_id = recetas.find((r) => r.nombre.trim().toLocaleLowerCase('es') === texto.toLocaleLowerCase('es'))?.id || null;
@@ -489,7 +511,7 @@ function abrirPlato(ctx, eventoId, id) {
           avisar(`Añadido: ${nombre.value.trim()}`);
           nombre.value = '';
           nombre.dispatchEvent(new Event('input'));
-          loTrae.value = '';
+          for (const otro of [loTrae, cantidad, nota]) otro.value = '';
           nombre.focus();
         },
       }, ['Y otro']),
