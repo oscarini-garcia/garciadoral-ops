@@ -102,7 +102,7 @@ tener que recorrer la aplicación entera cada vez.
   …y 41 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
-  restosDeCuenta · administradoresRestantes · aplicarCambio
+  restosDeCuenta · administradoresRestantes · RELACIONES_DE_FAMILIA · aplicarCambio
 - **viajes.js** — El calendario de viajes: descarga del feed, reconciliación y sello.
   CALENDARIO_VIAJES · idDeViaje · reconciliarViajes · sincronizarViajes
 - **visibilidad.js** — Función de visibilidad, aplicada en el servidor antes de transmitir.
@@ -164,6 +164,9 @@ tener que recorrer la aplicación entera cada vez.
   componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato
 - **demo.js** — Modo demostración.
   cargarRegistroDemo · componerDemo
+- **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
+  RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
+  familiasDePersona · apellidosDeFamilia · interpretarLista · planDeLista · …y 1 más
 - **festivos.js** — Los festivos en la aplicación: los oficiales que trae la instantánea, los apuntados a mano,…
   esFestivoManual · festivosOficiales · festivosApuntados · festivosDelDia · festivoQueAnula
   eventosDeFestivos · esDeFestivos · previsionesDe
@@ -217,7 +220,11 @@ tener que recorrer la aplicación entera cada vez.
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
   abrirCesta · abrirCompraDeComida · llevaBloqueDeComida · bloqueDeComida
 - **familia.js** — Gente: el registro de personas y la ficha de cada una.
-  reiniciarFamilia · nuevoEnFamilia · pintarFamilia · abrirFicha · abrirFormularioPersona
+  reiniciarFamilia · nuevoEnFamilia · pintarFamilia · tablaDePersonas · celdaDeCumple
+  abrirFicha · abrirFormularioPersona
+- **familias.js** — Gente por familias: la lista, la pantalla de cada una, y cómo se crean, se corrigen y se…
+  listaDeFamilias · familiasQueEncajan · bloqueDeFamilias · abrirFamilia
+  abrirFormularioFamilia · abrirPegarLista
 - **hoy.js** — Hoy: la pantalla con la que abre la aplicación.
   reiniciarHoy · tituloDeHoy · pintarHoy · cuerpoDelDia · tituloDelDia · nuevoPieDeVersion
 - **plugins.js** — «Qué hay en la agenda»: la hoja de los plugins, la de cada uno, y los dos formularios que…
@@ -332,6 +339,10 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
 - **`specs/especificacion.md`**
   `api/src/comentables.js` §5.3 · `pwa/publico/js/native.js` §3.5
   `scripts/agenda/modelo.py` §7
+- **`specs/familias.md`**
+  `api/src/filtrado.js` §2 · `api/src/repositorio.js` §2 · `api/test/familias.test.js` §2
+  `pwa/publico/js/familias.js` §2, §4 · `pwa/publico/js/vistas/familia.js` §3
+  `pwa/publico/js/vistas/familias.js` §3, §4
 - **`specs/modelo-datos.md`**
   `api/src/avisos.js` §2.9 · `api/src/comentables.js` §2.3 · `api/src/filtrado.js` §7.3
   `api/src/lio.js` §2.6 · `api/src/mcp/enlace.js` §2.11 · `api/src/repositorio.js` §4
@@ -383,7 +394,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**483** en total.
+**486** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -405,6 +416,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 13
 - `api/test/cuenta.test.js` — 6
+- `api/test/familias.test.js` — 3
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19
 - `api/test/lio.test.js` — 23

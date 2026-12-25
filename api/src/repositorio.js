@@ -101,6 +101,9 @@ const CAMPOS = {
   // `specs/celebraciones.md` §3).
   celebracion: ['nombre', 'anio', 'texto', 'autor_id', 'activo'],
   nota_celebracion: ['celebracion_id', 'verbo', 'tema', 'titulo', 'detalle', 'autor_id', 'activo'],
+  // Las familias de Gente (`api/migraciones/0036_familias.sql`, `specs/familias.md` §2).
+  familia: ['nombre', 'circulo', 'activo'],
+  familia_miembro: ['familia_id', 'persona_id', 'relacion', 'activo'],
 };
 
 /** Campos cuyo conflicto se conserva para revisión en lugar de descartarse en
@@ -167,7 +170,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     lugares, apuntes, votos, vistos, calendarios, mejoras,
     diasDeEvento, ausencias, plugins,
     recetas, cenas, cocina, adjuntos, platos, compras,
-    celebraciones, notasDeCelebracion,
+    celebraciones, notasDeCelebracion, familias, miembros,
   ] = await Promise.all([
     filas(db, `SELECT * FROM persona ${activo('activa')} ORDER BY nombre`),
     filas(db, `SELECT * FROM atributo_persona ${activo('activo')}`),
@@ -227,6 +230,9 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     // El cuaderno de celebraciones llega con la 0035.
     filasSiLaTablaEsta(db, `SELECT * FROM celebracion ${activo('activo')} ORDER BY creado_en`),
     filasSiLaTablaEsta(db, `SELECT * FROM nota_celebracion ${activo('activo')} ORDER BY creado_en`),
+    // Las familias de Gente llegan con la 0036.
+    filasSiLaTablaEsta(db, `SELECT * FROM familia ${activo('activo')} ORDER BY nombre`),
+    filasSiLaTablaEsta(db, `SELECT * FROM familia_miembro ${activo('activo')}`),
   ]);
 
   const agrupar = (lista, clave) => {
@@ -340,6 +346,8 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     compras: compras.map((c) => ({ ...c, activo: bool(c.activo), platos: extraDe(c.platos) || [] })),
     celebraciones: celebraciones.map((c) => ({ ...c, activo: bool(c.activo) })),
     notas_celebracion: notasDeCelebracion.map((n) => ({ ...n, activo: bool(n.activo) })),
+    familias: familias.map((f) => ({ ...f, activo: bool(f.activo) })),
+    familia_miembros: miembros.map((m) => ({ ...m, activo: bool(m.activo) })),
     cenas: cenas.map((c) => ({ ...c, activo: bool(c.activo) })),
     cenas_casa: cocina,
     // Lo visto no se recorta por visibilidad sino por dueño, y eso lo hace
@@ -501,6 +509,30 @@ function comprobarCelebracion(tipo, anterior, campos) {
   }
 }
 
+/** Lo que un miembro puede ser en su familia. La misma lista que
+ *  `pwa/publico/js/familias.js`, y `pwa/test/familias.test.js` lo sujeta. */
+export const RELACIONES_DE_FAMILIA = ['padre', 'madre', 'pareja', 'hijo', 'otro'];
+
+/** Una familia lleva nombre y sale en uno de los dos círculos abiertos; y quien
+ *  está en ella, y ella misma, existen (`specs/familias.md` §2). */
+async function comprobarFamilia(db, tipo, anterior, campos) {
+  if (tipo === 'familia') {
+    const nombre = String(campos.nombre ?? '').trim();
+    if (('nombre' in campos || !anterior) && (!nombre || nombre.length > 80)) throw new Rechazo('una familia lleva un nombre de 80 caracteres como mucho');
+    if ('circulo' in campos && !['extendida', 'amigos'].includes(campos.circulo)) throw new Rechazo('una familia es de la extendida o de amigos');
+    return;
+  }
+  if ('relacion' in campos && !RELACIONES_DE_FAMILIA.includes(campos.relacion)) {
+    throw new Rechazo(`«relacion» es: ${RELACIONES_DE_FAMILIA.join(', ')}`);
+  }
+  if (!anterior && !(campos.familia_id && campos.persona_id)) throw new Rechazo('falta la familia o la persona');
+  for (const [campo, tabla, columna] of [['familia_id', 'familia', 'activo'], ['persona_id', 'persona', 'activa']]) {
+    if (!campos[campo]) continue;
+    const esta = await db.prepare(`SELECT id FROM ${tabla} WHERE id = ? AND ${columna} = 1`).bind(campos[campo]).first();
+    if (!esta) throw new Rechazo(`esa ${tabla} ya no está`);
+  }
+}
+
 /** Una nota va en una celebración que existe: sin esto, la clave ajena tumbaría
  *  el lote entero en vez de rechazar una fila. */
 async function comprobarSuCelebracion(db, campos) {
@@ -534,6 +566,7 @@ async function comprobarSuComida(db, actor, anterior, campos) {
 function comprobarPermiso(tipo, actor, anterior, campos) {
   const soloAdministradores = [
     'persona', 'categoria', 'etiqueta', 'presupuesto', 'lio_cuadro', 'plugin', 'cenas_casa',
+    'familia', 'familia_miembro',
   ];
   if (soloAdministradores.includes(tipo) && actor.rol !== 'administrador') {
     throw new Rechazo(`solo un administrador puede modificar ${tipo}`);
@@ -830,6 +863,7 @@ export async function aplicarCambio(db, actor, cambio) {
     comprobarPermiso(tipo, actor, anterior, campos);
     if (tipo === 'plato' || tipo === 'compra') await comprobarSuComida(db, actor, anterior, campos);
     if (tipo === 'nota_celebracion') await comprobarSuCelebracion(db, campos);
+    if (tipo === 'familia' || tipo === 'familia_miembro') await comprobarFamilia(db, tipo, anterior, campos);
   } catch (error) {
     if (error instanceof Rechazo) return { aplicado: false, motivo: error.message };
     throw error;

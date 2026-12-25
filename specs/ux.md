@@ -436,6 +436,8 @@ flowchart TD
 
 ### 7.1 La pantalla de personas, como se construyó
 
+> Desde la 2.4.0 esta pantalla es «Personas», una de las dos maneras de mirar Gente. La otra, «Familias», está en `familias.md`.
+
 Lo que sigue no es una opción sino la decisión tomada: de las cuatro maneras que se pusieron sobre la mesa en `propuesta-familia-circulos.html` se eligió la de las pestañas.
 
 La pantalla se llama **Gente** en la barra, y *Familia* es uno de los tres círculos que hay dentro. Conviene que no coincidan: la pestaña reúne a todo el mundo, y sólo cuatro son de casa.

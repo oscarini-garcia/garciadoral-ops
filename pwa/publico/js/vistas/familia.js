@@ -27,11 +27,17 @@ import { genteDeCasa } from '../lio.js';
 import {
   abrirDetalleIdea, abrirDetalleRegalo, abrirFormularioIdea, marcaDeSeleccionada,
 } from './regalos.js';
+import {
+  abrirFormularioFamilia, abrirPegarLista, bloqueDeFamilias, familiasQueEncajan, listaDeFamilias,
+} from './familias.js';
+import { familiasDePersona } from '../familias.js';
 
 /** Cuál de los dos círculos abiertos se está mirando. Se conserva entre
  *  repintados para que guardar una ficha no devuelva a nadie a la otra. */
 let pestana = 'extendida';
 let consulta = '';
+/** Si se mira la gente una a una o por familias (specs/familias.md §3). */
+let modo = 'personas';
 /** Por qué columna se ordena la lista de personas: 'cumple' o 'nombre'. */
 let orden = 'cumple';
 
@@ -47,6 +53,7 @@ let repintar = () => {};
 export function reiniciarFamilia() {
   pestana = 'extendida';
   consulta = '';
+  modo = 'personas';
 }
 
 const normalizar = (texto) =>
@@ -73,7 +80,11 @@ function encaja(persona, texto) {
  */
 /** Lo que ofrece el «+» en Gente: solo a quien administra, que es quien puede. */
 export const nuevoEnFamilia = (ctx) => (ctx.vista.esAdministrador()
-  ? [{ texto: 'Una persona', accion: () => abrirFormularioPersona(ctx, { circulo: pestana }) }] : []);
+  ? [
+      { texto: 'Una persona', accion: () => abrirFormularioPersona(ctx, { circulo: pestana }) },
+      { texto: 'Una familia', accion: () => abrirFormularioFamilia(ctx, { circulo: pestana }) },
+      { texto: 'Pegar una lista de familias', accion: () => abrirPegarLista(ctx, { circulo: pestana }) },
+    ] : []);
 
 export function pintarFamilia(pantalla, subcabecera, ctx) {
   vaciar(subcabecera);
@@ -122,8 +133,16 @@ function componer(cuerpo, ctx) {
   // conmutador de círculos ya lo hacía así.
   repintar = () => componer(vaciar(cuerpo), ctx);
 
-  if (consulta.trim()) cuerpo.append(resultadosDeBusqueda(ctx));
-  else cuerpo.append(...circulosPorSeparado(cuerpo, ctx));
+  if (consulta.trim()) {
+    const familias = familiasQueEncajan(consulta, ctx);
+    if (familias) cuerpo.append(familias);
+    if (!familias || ctx.vista.personas().some((p) => encaja(p, consulta))) cuerpo.append(resultadosDeBusqueda(ctx));
+  } else {
+    cuerpo.append(
+      el('div', { class: 'grupo' }, [segmentado('Cómo se mira', { personas: 'Personas', familias: 'Familias' }, modo, (clave) => { modo = clave; })]),
+      ...(modo === 'familias' ? porFamilias(ctx) : circulosPorSeparado(ctx)),
+    );
+  }
 
   if (ctx.vista.esAdministrador()) {
     const esperando = bloqueDeSolicitudes(ctx);
@@ -131,7 +150,25 @@ function componer(cuerpo, ctx) {
   }
 }
 
-function circulosPorSeparado(cuerpo, ctx) {
+/** Un conmutador que repinta el cuerpo y no la pantalla: así el texto que
+ *  hubiera en el buscador y su foco siguen donde estaban. */
+const segmentado = (etiqueta, opciones, elegida, elegir) =>
+  el('div', { class: 'seg', role: 'group', 'aria-label': etiqueta }, Object.entries(opciones).map(([clave, texto]) =>
+    el('button', {
+      type: 'button', 'aria-pressed': elegida === clave ? 'true' : 'false',
+      onclick: () => { elegir(clave); repintar(); },
+    }, [texto])));
+
+function porFamilias(ctx) {
+  return [
+    el('div', { class: 'grupo' }, [
+      segmentado('Qué círculo se mira', { extendida: CIRCULOS.extendida, amigos: CIRCULOS.amigos }, pestana, (clave) => { pestana = clave; }),
+    ]),
+    ...listaDeFamilias(pestana, ctx),
+  ];
+}
+
+function circulosPorSeparado(ctx) {
   const familia = el('div', { class: 'grupo' }, [
     el('p', { class: 'grupo-titulo', texto: CIRCULOS.familia }),
     rejilla(ctx.vista.personasDe('familia'), ctx, { columnas: TAMANO_FAMILIA }),
@@ -141,16 +178,8 @@ function circulosPorSeparado(cuerpo, ctx) {
   // aplicación: manda sobre la mitad de abajo, no sobre la pantalla, y puesto
   // arriba parecería gobernar también la fila de la familia.
   const abiertos = el('div', { class: 'grupo' }, [
-    el('div', { class: 'seg', role: 'group', 'aria-label': 'Qué círculo se mira' },
-      ['extendida', 'amigos'].map((clave) =>
-        el('button', {
-          type: 'button',
-          'aria-pressed': pestana === clave ? 'true' : 'false',
-          // Cambiar de pestaña repinta el cuerpo y no la pantalla: así el texto
-          // que hubiera en el buscador y su foco siguen donde estaban.
-          onclick: () => { pestana = clave; componer(vaciar(cuerpo), ctx); },
-        }, [`${CIRCULOS[clave]} · ${ctx.vista.personasDe(clave).length}`]),
-      )),
+    segmentado('Qué círculo se mira', Object.fromEntries(['extendida', 'amigos'].map((clave) =>
+      [clave, `${CIRCULOS[clave]} · ${ctx.vista.personasDe(clave).length}`])), pestana, (clave) => { pestana = clave; }),
     // Los dos círculos abiertos van en lista y no en rejilla. La rejilla es
     // para la familia, que son cuatro y se reconocen por el hueco que ocupan;
     // aquí la gente crece y con ella los nombres largos, los parentescos que no
@@ -166,7 +195,7 @@ function circulosPorSeparado(cuerpo, ctx) {
  * cumple. Es la misma lista agrupada del resto de la aplicación
  * (specs/aplicacion-nativa.md §7), y el orden se cambia tocando su rótulo.
  */
-function tablaDePersonas(personas, ctx) {
+export function tablaDePersonas(personas, ctx) {
   if (!personas.length) return el('p', { class: 'vacio', texto: 'Aquí no hay nadie todavía.' });
 
   return el('div', { class: 'grupo' }, [
@@ -205,7 +234,7 @@ function resultadosDeBusqueda(ctx) {
   ]);
 }
 
-function celdaDeCumple(persona) {
+export function celdaDeCumple(persona) {
   if (!persona.fecha_nacimiento) {
     return el('span', { class: 'persona-nota', 'data-falta': 'si', texto: 'sin fecha' });
   }
@@ -309,11 +338,11 @@ const enGenero = (persona, femenino, masculino) =>
  * El círculo no entra: a la rejilla y a la ficha se llega desde él, y en la
  * tabla de resultados ocupaba media columna para repetir lo que el parentesco ya
  * dice mejor —«tía» sitúa a alguien más deprisa que «Familia Extendida»—. Lo que
- * hay es el parentesco; y cuando no hay ninguno escrito, «amiga» o «amigo»,
+ * hay es el parentesco; si no hay ninguno escrito, su familia; y si tampoco, «amiga» o «amigo»,
  * que es lo que queda por decir de alguien de quien no se ha dicho nada.
  */
 const deQuienEs = (persona, ctx) =>
-  comoSeLlama(persona, ctx) || enGenero(persona, 'amiga', 'amigo');
+  comoSeLlama(persona, ctx) || familiasDePersona(ctx.vista.datos, persona.id)[0]?.familia.nombre || enGenero(persona, 'amiga', 'amigo');
 
 /**
  * Qué es esta persona **para quien está mirando**.
@@ -416,6 +445,9 @@ export function abrirFicha(personaId, ctx) {
           : null,
       ]),
     ]));
+
+    const familias = bloqueDeFamilias(persona, ctx);
+    if (familias) cuerpo.append(familias);
 
     // Quien no está unos días, y a quién le pasan sus turnos de Lío mientras.
     // Solo para los de casa: es la versión del cuadro con fecha de fin que Lío

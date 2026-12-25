@@ -1,0 +1,189 @@
+/**
+ * Las reglas de las familias de Gente: quién está en cada una, con qué
+ * relación, y cómo se lee una lista pegada (specs/familias.md §2 y §4).
+ */
+import { estaActivo, nombreCompleto, normalizar } from './modelo.js';
+
+/** En el orden en que se enseñan dentro de una familia. */
+export const RELACIONES = [
+  { id: 'padre', nombre: 'Padre' },
+  { id: 'madre', nombre: 'Madre' },
+  { id: 'pareja', nombre: 'Pareja' },
+  { id: 'hijo', nombre: 'Hijo/a' },
+  { id: 'otro', nombre: 'Otro' },
+];
+export const TOPE_DE_FAMILIA = 80;
+const ENCABEZAN = ['padre', 'madre', 'pareja'];
+const orden = (relacion) => RELACIONES.findIndex((r) => r.id === relacion);
+
+/** La relación en una palabra. El género solo se dice si consta en la ficha. */
+export function palabraDeRelacion(relacion, persona) {
+  if (relacion === 'hijo') return { f: 'hija', m: 'hijo' }[persona?.genero] || 'hijo/a';
+  return relacion === 'otro' ? '' : relacion;
+}
+
+export const idDeMiembro = (familiaId, personaId) => `miembro:${familiaId}:${personaId}`;
+export const encabezan = (familia) => familia.miembros.filter((m) => ENCABEZAN.includes(m.relacion));
+
+/** Las familias con su gente dentro, por nombre. Quien ya no está no cuenta. */
+export function familiasDe(datos) {
+  const personas = new Map((datos.personas || []).filter((p) => estaActivo(p, 'activa')).map((p) => [p.id, p]));
+  return (datos.familias || []).filter((f) => estaActivo(f)).map((familia) => ({
+    ...familia,
+    miembros: (datos.familia_miembros || [])
+      .filter((m) => estaActivo(m) && m.familia_id === familia.id && personas.has(m.persona_id))
+      .map((m) => ({ ...m, persona: personas.get(m.persona_id) }))
+      .sort((a, b) => orden(a.relacion) - orden(b.relacion) || a.persona.nombre.localeCompare(b.persona.nombre, 'es')),
+  })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/** En qué familias está alguien: la que encabeza, primero. */
+export function familiasDePersona(datos, personaId) {
+  return familiasDe(datos)
+    .map((familia) => ({ familia, relacion: familia.miembros.find((m) => m.persona_id === personaId)?.relacion }))
+    .filter((x) => x.relacion)
+    .sort((a, b) => ENCABEZAN.includes(b.relacion) - ENCABEZAN.includes(a.relacion));
+}
+
+/** Los apellidos que da el nombre de una familia: sin «?» ni lo que va entre
+ *  paréntesis, y con el guion de «Pérez-Soler» como espacio. */
+export const apellidosDeFamilia = (nombre) =>
+  String(nombre || '').replace(/\([^)]*\)/g, ' ').replace(/[?\-–]/g, ' ').replace(/\s+/g, ' ').trim();
+
+// ------------------------------------------------------- Pegar una lista --
+
+const PALABRAS = {
+  padre: ['padre', 'm'], madre: ['madre', 'f'], pareja: ['pareja', null],
+  hijo: ['hijo', 'm'], hija: ['hijo', 'f'], 'hijo/a': ['hijo', null], otro: ['otro', null], otra: ['otro', null],
+};
+const palabras = (texto) => normalizar(texto).split(/\s+/).filter(Boolean);
+
+/** Dónde acaba el nombre y empiezan los apellidos: en el primero que es de la
+ *  familia —«José María Rifá»—, y si no hay ninguno, tras la primera palabra. */
+function partirNombre(completo, familia) {
+  const trozos = completo.split(/\s+/);
+  const suyos = new Set(palabras(apellidosDeFamilia(familia)));
+  let corte = trozos.findIndex((t, i) => i > 0 && suyos.has(normalizar(t)));
+  if (corte < 0) corte = 1;
+  return { nombre: trozos.slice(0, corte).join(' '), apellidos: trozos.slice(corte).join(' ') };
+}
+
+/**
+ * Una familia por línea: «Pérez Soler: Luis (padre), Marta Soler (madre), Nora
+ * (hija)». Un hijo sin apellidos toma los de la familia. Lo que no se entiende
+ * vuelve en `dudas`, y no se da por bueno.
+ */
+export function interpretarLista(texto) {
+  const familias = [];
+  const dudas = [];
+  for (const linea of String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    const corte = linea.indexOf(':');
+    const nombre = linea.slice(0, corte).trim();
+    if (corte < 1 || !nombre || nombre.length > TOPE_DE_FAMILIA) { dudas.push(linea); continue; }
+    const miembros = [];
+    for (const trozo of linea.slice(corte + 1).split(',').map((t) => t.trim()).filter(Boolean)) {
+      const [, quien, dicha] = trozo.match(/^([^()]+?)\s*(?:\(([^()]*)\))?$/) || [];
+      const conocida = dicha === undefined ? PALABRAS.otro : PALABRAS[normalizar(dicha).trim()];
+      if (!quien || !conocida) { dudas.push(trozo); continue; }
+      const [relacion, genero] = conocida;
+      const suyo = partirNombre(quien, nombre);
+      if (!suyo.apellidos && relacion === 'hijo') suyo.apellidos = apellidosDeFamilia(nombre);
+      miembros.push({ ...suyo, relacion, genero });
+    }
+    if (miembros.length) familias.push({ nombre, miembros });
+    else dudas.push(linea);
+  }
+  return { familias, dudas };
+}
+
+const empieza = (corta, larga) => corta.length > 0 && corta.every((p, i) => larga[i] === p);
+
+/**
+ * Qué haría falta para guardar una lista: qué familias y personas ya están y
+ * cuáles son nuevas. No escribe nada.
+ *
+ * Con apellidos, dos nombres iguales son la misma persona. Sin ellos no se
+ * puede saber —hay dos Marcs en dos familias—, así que solo se reconoce a quien
+ * ya esté en esa familia o a quien no esté en ninguna. Un nombre más corto o
+ * más largo que el de la ficha («Ana Doral» y «Ana Doral Brun») se propone como
+ * el mismo con `parecida`, para que se confirme.
+ */
+export function planDeLista(datos, familias, circulo) {
+  const actuales = familiasDe(datos);
+  const gente = (datos.personas || []).filter((p) => estaActivo(p, 'activa'));
+  const enAlguna = new Set(actuales.flatMap((f) => f.miembros.map((m) => m.persona_id)));
+  const clave = (p) => palabras(nombreCompleto(p)).join(' ');
+  const nombradas = new Set(familias.flatMap((f) => f.miembros.map(clave)));
+  const deAqui = (p) => ['familia', circulo].includes(p.circulo || 'extendida');
+  const vistas = new Map();
+  const unica = (lista) => (lista.length === 1 ? lista[0] : null);
+
+  const buscar = (miembro, familia) => {
+    const suya = clave(miembro);
+    const dentro = (familia?.miembros || []).map((m) => m.persona);
+    if (!miembro.apellidos) {
+      const igual = unica(dentro.filter((p) => normalizar(p.nombre) === normalizar(miembro.nombre)))
+        || unica(gente.filter((p) => deAqui(p) && !enAlguna.has(p.id) && clave(p) === suya));
+      if (igual) return { persona: igual };
+    } else {
+      const igual = unica(gente.filter((p) => clave(p) === suya));
+      if (igual) return { persona: igual };
+    }
+    const mias = suya.split(' ');
+    const parecida = unica(gente.filter((p) => {
+      if (!deAqui(p) || nombradas.has(clave(p))) return false;
+      if (!(p.apellidos && miembro.apellidos) && enAlguna.has(p.id) && !dentro.includes(p)) return false;
+      const otras = palabras(nombreCompleto(p));
+      return empieza(mias, otras) || empieza(otras, mias);
+    }));
+    return parecida ? { persona: parecida, parecida: true } : { persona: null };
+  };
+
+  return familias.map((familia, i) => {
+    const existente = actuales.find((f) => palabras(apellidosDeFamilia(f.nombre)).join(' ') === palabras(apellidosDeFamilia(familia.nombre)).join(' ')
+      && normalizar(f.nombre.match(/\(([^)]*)\)/)?.[1]) === normalizar(familia.nombre.match(/\(([^)]*)\)/)?.[1]));
+    return {
+      nombre: existente?.nombre || familia.nombre,
+      familia: existente || null,
+      miembros: familia.miembros.map((miembro) => {
+        // La misma persona en dos líneas es un solo hueco compartido: lo que se
+        // decida de ella en una vale en la otra.
+        const quien = miembro.apellidos ? clave(miembro) : `${i}:${clave(miembro)}`;
+        if (!vistas.has(quien)) vistas.set(quien, { ...miembro, ...buscar(miembro, existente) });
+        const hueco = vistas.get(quien);
+        if (!hueco.genero) hueco.genero = miembro.genero;
+        return { hueco, relacion: miembro.relacion };
+      }),
+    };
+  });
+}
+
+/** El plan revisado, como cambios para guardar juntos: primero la gente y las
+ *  familias, y al final quién está en cada una, que es lo que las necesita. */
+export function cambiosDelPlan(plan, circulo, nuevoId) {
+  const personas = new Map();
+  const familias = [];
+  const miembros = new Map();
+  const idDe = (hueco) => {
+    if (hueco.persona) return hueco.persona.id;
+    if (!personas.has(hueco)) {
+      personas.set(hueco, {
+        tipo: 'persona', id: nuevoId(), campos: {
+          nombre: hueco.nombre, apellidos: hueco.apellidos, genero: hueco.genero || null, circulo,
+          parentesco: '', tiene_cuenta: 0, rol: null, activa: 1,
+        },
+      });
+    }
+    return personas.get(hueco).id;
+  };
+  for (const { nombre, familia, miembros: suyos } of plan) {
+    const familiaId = familia?.id || nuevoId();
+    if (!familia) familias.push({ tipo: 'familia', id: familiaId, campos: { nombre, circulo, activo: 1 } });
+    for (const { hueco, relacion } of suyos) {
+      const personaId = idDe(hueco);
+      const id = idDeMiembro(familiaId, personaId);
+      miembros.set(id, { tipo: 'familia_miembro', id, campos: { familia_id: familiaId, persona_id: personaId, relacion, activo: 1 } });
+    }
+  }
+  return [...personas.values(), ...familias, ...miembros.values()];
+}

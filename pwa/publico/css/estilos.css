@@ -1951,6 +1951,7 @@ button.tarjeta:active, button.cena-fila:active, .receta-fila:active, .fila-ajust
 
 .buscador { position: relative; flex: 1; }
 .campo.buscador { display: block; }
+.campo.buscador .buscador-aspa { position: absolute; }
 .campo.buscador input {
   width: 100%; min-height: 40px; padding: 7px 40px 7px 12px; font-size: 17px;
   background: var(--paper-3); border: 0; border-radius: 8px;
@@ -2145,3 +2146,12 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 .otros-anios-aviso p { display: flex; gap: 10px; margin: 0; }
 .otros-anios-aviso .nota-signo { background: var(--grupo); }
 .cena-ninas.otros-anios { color: var(--festivo); }
+
+/* Gente por familias (specs/familias.md). */
+.fila-de-alguien { display: flex; align-items: center; gap: 12px; width: 100%; color: var(--ink); }
+.fila-de-alguien > :first-child { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.grupo > .fila-nueva + .fila-nueva { margin-top: -10px; border-top-left-radius: 0; border-top-right-radius: 0; }
+.grupo > .fila-nueva:has(+ .fila-nueva) { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.fila-relacion { display: block; font-size: 13px; color: var(--ink-soft); }
+.fila-ajuste.fila-quieta:has(.fila-relacion) .fila-ajuste-nota { padding-right: 6px; white-space: normal; text-align: right; }
+.fila-ajuste.fila-quieta:has(.fila-relacion) .fila-ajuste-nombre { flex: 0 1 auto; max-width: 62%; overflow-wrap: anywhere; }
