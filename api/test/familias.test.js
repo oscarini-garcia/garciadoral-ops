@@ -7,6 +7,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import worker from '../src/index.js';
 import { emitirSesion } from '../src/portero/sesion.js';
@@ -103,4 +104,31 @@ test('lo que no vale se rechaza sin tumbar el lote', async () => {
     ['familia', 'f1', { nombre: 'Pérez Soler', circulo: 'extendida', activo: 1 }],
     MIEMBRO('f1', 'no-existe'), MIEMBRO('no-existe', 'p-tia'), MIEMBRO('f1', 'p-tia', 'vecina'), MIEMBRO('f1', 'p-tia', 'madre'));
   assert.deepEqual(resultados.map((r) => r.aplicado), [false, false, true, false, false, false, true]);
+});
+
+test('la 0037 pone el guion y reparte los apellidos que faltan, sin tocar los que hay', () => {
+  const { sqlite } = casa().DB;
+  const persona = (id, apellidos = '') => sqlite.prepare("INSERT INTO persona (id, nombre, apellidos, circulo) VALUES (?, ?, ?, 'amigos')").run(id, id, apellidos);
+  const familia = (id, nombre, ...miembros) => {
+    sqlite.prepare("INSERT INTO familia (id, nombre, circulo) VALUES (?, ?, 'amigos')").run(id, nombre);
+    for (const [quien, relacion] of miembros) {
+      sqlite.prepare('INSERT INTO familia_miembro (id, familia_id, persona_id, relacion) VALUES (?, ?, ?, ?)').run(`miembro:${id}:${quien}`, id, quien, relacion);
+    }
+  };
+  for (const id of ['z1', 'a2', 'hijo', 'otro', 'falta', 'sola', 'nadie']) persona(id);
+  persona('tiene', 'Roca Gil');
+  familia('f1', 'Pérez-Soler', ['z1', 'pareja'], ['a2', 'pareja'], ['hijo', 'hijo'], ['otro', 'otro']);
+  familia('f2', 'Vidal Roca', ['falta', 'madre'], ['tiene', 'padre']);
+  familia('f3', 'Mas (Pol)', ['sola', 'madre']);
+  familia('f4', 'De Miguel');
+  familia('f5', 'Gil Mas', ['nadie', 'padre']);
+
+  sqlite.exec(readFileSync(new URL('../migraciones/0037_apellidos_por_familia.unavez.sql', import.meta.url), 'utf-8'));
+
+  const nombres = Object.fromEntries(sqlite.prepare('SELECT id, nombre FROM familia').all().map((f) => [f.id, f.nombre]));
+  assert.deepEqual(nombres, { f1: 'Pérez-Soler', f2: 'Vidal-Roca', f3: 'Mas (Pol)', f4: 'De Miguel', f5: 'Gil-Mas' });
+  const apellidos = Object.fromEntries(sqlite.prepare("SELECT id, apellidos FROM persona WHERE circulo = 'amigos'").all().map((p) => [p.id, p.apellidos]));
+  assert.deepEqual(apellidos, {
+    z1: 'Pérez', a2: 'Soler', hijo: 'Pérez Soler', otro: '', falta: 'Vidal', tiene: 'Roca Gil', sola: '', nadie: '',
+  });
 });

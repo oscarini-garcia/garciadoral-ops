@@ -1,6 +1,6 @@
 {
   "name": "agenda-familiar",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "private": true,
   "type": "module",
   "description": "Agenda Familiar — aplicación web y cáscara iOS con actualizaciones OTA",
