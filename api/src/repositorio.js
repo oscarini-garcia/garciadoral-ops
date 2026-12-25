@@ -87,7 +87,7 @@ const CAMPOS = {
   // El menú de una comida con invitados y la compra, General o de esa comida
   // (`specs/compra-y-comidas-con-invitados.md` §10).
   plato: [
-    'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
+    'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'lo_traen', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
     'autor_id', 'activo',
   ],
   compra: [
@@ -345,7 +345,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     recetas: recetas.map((r) => ({
       ...r, activo: bool(r.activo), para_invitados: bool(r.para_invitados), ingredientes_datos: extraDe(r.ingredientes_datos),
     })),
-    platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos) })),
+    platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos), lo_traen: extraDe(p.lo_traen) })),
     compras: compras.map((c) => ({ ...c, activo: bool(c.activo), platos: extraDe(c.platos) || [] })),
     celebraciones: celebraciones.map((c) => ({ ...c, activo: bool(c.activo) })),
     notas_celebracion: notasDeCelebracion.map((n) => ({ ...n, activo: bool(n.activo) })),
@@ -891,10 +891,16 @@ export async function aplicarCambio(db, actor, cambio) {
     propuestos.extra = JSON.stringify(propuestos.extra);
   }
   // Y lo mismo las listas de la compra: para qué platos es, y los ingredientes.
-  for (const campo of ['platos', 'ingredientes_datos']) {
+  for (const campo of ['platos', 'ingredientes_datos', 'lo_traen']) {
     if (campo in propuestos) {
       propuestos[campo] = Array.isArray(propuestos[campo]) && propuestos[campo].length ? JSON.stringify(propuestos[campo]) : null;
     }
+  }
+  // Un teléfono sin actualizar escribe quién lo trae solo por su nombre: si lo
+  // cambia, los elegidos de antes dejan de valer.
+  if (tipo === 'plato' && anterior && 'lo_trae' in propuestos && !('lo_traen' in propuestos)
+    && String(propuestos.lo_trae ?? '') !== String(anterior.lo_trae ?? '')) {
+    propuestos.lo_traen = null;
   }
   // Los ingredientes con cantidades salen del texto: si el texto cambia y no
   // llegan con él, dejan de valer y se vuelven a pedir en el siguiente repaso

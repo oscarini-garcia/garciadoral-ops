@@ -16,14 +16,15 @@
 
 import { Rechazo } from './portero/errores.js';
 import {
-  PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, claveDeNombre, comensalesDe, comidasConCompra, esComida, estaComprado, ingredientesDelPlato,
-  limpiarIngrediente, lineaIgual, menuDe, numeroDe, partirArticulo, pendientes, platosDe, porPlato, porSeccion, seccionDe,
+  LA_CASA, PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
+  articulosDe, claveDeNombre, comensalesDe, comidasConCompra, deFamilia, esComida, estaComprado, ingredientesDelPlato,
+  limpiarIngrediente, lineaIgual, menuDe, nombresDeQuienTrae, numeroDe, partirArticulo, pendientes, platosDe, porPlato, porSeccion,
+  quienLoTrae, seccionDe,
   textoDeArticulo, textoDeCantidad, unidadDe,
 } from './compra-reglas.js';
 import {
   ESCRITURA, LECTURA, SUSTITUYE,
-  activo, asiQueda, cadena, conAnio, conRef, deTipo, enumerar, escribir, firmaDe, llega, normalizar, porRef,
+  activo, asiQueda, buscarPersona, cadena, conAnio, conRef, deTipo, enumerar, escribir, firmaDe, listaDe, llega, nombres, normalizar, porRef,
   recetaPorNombre, refDe, referencia, sinNadaQueCambiar, soloDeCasa, textoDe, tituloDe,
 } from './asistente.js';
 
@@ -178,7 +179,7 @@ function lineaDePlato(instantanea, plato) {
   return conRef([
     plato.nombre,
     plato.cantidad || null,
-    plato.lo_trae ? `lo trae ${plato.lo_trae}` : null,
+    quienLoTrae(instantanea, plato)?.replace(/^L/, 'l'),
     receta ? 'del recetario' : null,
   ].filter(Boolean).join(' · '), 'plato', plato.id);
 }
@@ -503,6 +504,22 @@ function ordenar(instantanea, eventoId, id, parte, puesto) {
   };
 }
 
+/** «lo_trae» como se guarda: a quién, por su identificador, y sus nombres. Un
+ *  nombre que no esté en Gente se rechaza, en vez de quedarse en texto suelto. */
+function quienesTraen(instantanea, argumento, lector) {
+  const ids = [...new Set(listaDe(argumento).map((dicho) => {
+    const buscado = normalizar(dicho);
+    if (/^(la )?casa( donde se come)?$/.test(buscado)) return LA_CASA;
+    const apellido = (texto) => normalizar(texto).replace(/^(la familia|familia|los|las) /, '');
+    const familia = (instantanea.familias || []).filter((f) => activo(f) && apellido(f.nombre) === apellido(dicho));
+    if (familia.length > 1) throw new Rechazo(`Hay ${familia.length} familias «${dicho}»: nombra a las personas.`);
+    return familia.length ? deFamilia(familia[0].id) : buscarPersona(instantanea, dicho, lector.id).id;
+  }))];
+  return ids.length
+    ? { lo_traen: ids, lo_trae: nombresDeQuienTrae(instantanea, ids).join(', ') }
+    : { lo_traen: null, lo_trae: null };
+}
+
 async function apuntarPlato(argumentos, contexto) {
   const { leer, lector, hoy } = contexto;
   soloDeCasa(lector, 'La compra');
@@ -522,7 +539,7 @@ async function apuntarPlato(argumentos, contexto) {
     id,
     campos: {
       evento_id: evento.id, nombre, parte, orden, receta_id: receta?.id || null,
-      lo_trae: textoDe(argumentos.lo_trae, 'lo_trae', TOPE_DE_NOMBRE) || null,
+      ...quienesTraen(instantanea, argumentos.lo_trae, lector),
       cantidad: textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null,
       nota: textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null,
       autor_id: lector.id, activo: 1,
@@ -552,7 +569,7 @@ async function editarPlato(argumentos, contexto) {
     if (argumentos.receta && !receta) throw new Rechazo(`No hay ninguna receta «${argumentos.receta}» en el recetario.`);
     campos.receta_id = receta?.id || null;
   }
-  if (llega(argumentos, 'lo_trae')) campos.lo_trae = textoDe(argumentos.lo_trae, 'lo_trae', TOPE_DE_NOMBRE) || null;
+  if (llega(argumentos, 'lo_trae')) Object.assign(campos, quienesTraen(instantanea, argumentos.lo_trae, lector));
   if (llega(argumentos, 'cantidad')) campos.cantidad = textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null;
   if (llega(argumentos, 'nota')) campos.nota = textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null;
   let otros = [];
@@ -824,7 +841,7 @@ export function herramientasDeCompra(con) {
           parte: { ...enumerado(PARTES), description: 'La parte del menú. Por defecto, principal.' },
           orden: { type: 'integer', minimum: 1, description: 'En qué puesto va dentro de su parte. Por defecto, el último.' },
           receta: cadena('La receta del recetario, si no se llama igual que el plato.'),
-          lo_trae: cadena('Quién lo trae, si no se hace en casa: «Laura».'),
+          lo_trae: nombres('Quién lo trae, si no se hace en casa: nombres de Gente, una familia entera («los Ruiz») o «la casa», que es la casa donde se come.'),
           cantidad: cadena('Cuánto hay, como se diría: «2 kg», «3 bandejas». No añade nada a la compra.'),
           nota: cadena('Lo que haya que recordar de este plato.'),
         },
@@ -847,7 +864,7 @@ export function herramientasDeCompra(con) {
           parte: { ...enumerado(PARTES), description: 'La parte del menú.' },
           orden: { type: 'integer', minimum: 1, description: 'El puesto dentro de su parte.' },
           receta: cadena('La receta del recetario con la que se enlaza; vacío para soltarla.'),
-          lo_trae: cadena('Quién lo trae; vacío si se hace en casa.'),
+          lo_trae: nombres('Quién lo trae, como en apuntar_plato y sustituyendo a los que hubiera; lista vacía si se hace en casa.'),
           cantidad: cadena('Cuánto hay; vacío para quitarlo.'),
           nota: cadena('La nota entera; vacía para quitarla.'),
         },

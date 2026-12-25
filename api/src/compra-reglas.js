@@ -346,6 +346,43 @@ export const menuDe = (datos, eventoId) => {
       || String(a.creado_en || '').localeCompare(String(b.creado_en || '')));
 };
 
+// ------------------------------------------------------- Quién trae un plato --
+
+/** Quien trae un plato es una persona (su identificador), una familia entera
+ *  (`familia:<id>`) o la casa donde se come. */
+export const LA_CASA = 'casa';
+export const deFamilia = (id) => `familia:${id}`;
+export const losQueTraen = (plato) => (Array.isArray(plato?.lo_traen) ? plato.lo_traen : []);
+
+/** Cómo se llama cada uno en el menú, o `null` si alguno ya no está en Gente.
+ *  Solo el nombre, y con apellidos si hay otra persona que se llame igual. */
+export function nombresDeQuienTrae(datos, ids) {
+  const personas = (datos.personas || []).filter((p) => p.activa !== false && p.activa !== 0);
+  const nombres = ids.map((id) => {
+    if (id === LA_CASA) return 'La casa';
+    const familia = (datos.familias || []).find((f) => activa(f) && deFamilia(f.id) === id);
+    if (familia) return `Los ${String(familia.nombre).replace(/^(la familia|familia|los) /i, '')}`;
+    const persona = personas.find((p) => p.id === id);
+    if (!persona) return null;
+    if (persona.apodo) return persona.apodo;
+    const repetido = personas.some((p) => p !== persona && llano(p.nombre) === llano(persona.nombre));
+    return repetido ? [persona.nombre, persona.apellidos].filter(Boolean).join(' ') : persona.nombre;
+  });
+  return nombres.includes(null) ? null : nombres;
+}
+
+/** «Lo trae Marta», «Lo traen Marta y los Gil», «Lo pone la casa»; `null` si se
+ *  hace en casa. Si alguien ya no está en Gente se lee el nombre que se guardó. */
+export function quienLoTrae(datos, plato) {
+  const ids = losQueTraen(plato);
+  const nombres = ids.length ? nombresDeQuienTrae(datos, ids) : null;
+  if (!nombres) return plato.lo_trae ? `${ids.length > 1 ? 'Lo traen' : 'Lo trae'} ${plato.lo_trae}` : null;
+  if (ids.length === 1 && ids[0] === LA_CASA) return 'Lo pone la casa';
+  const seguido = nombres.map((n, i) => (ids[i] === LA_CASA || ids[i].startsWith('familia:') ? n.replace(/^L/, 'l') : n));
+  const varios = ids.length > 1 || ids[0].startsWith('familia:');
+  return `${varios ? 'Lo traen' : 'Lo trae'} ${[seguido.slice(0, -1).join(', '), seguido[seguido.length - 1]].filter(Boolean).join(' y ')}`;
+}
+
 export const comensalesDe = (evento) => {
   const n = Number(evento?.extra?.comensales);
   return Number.isInteger(n) && n > 0 ? n : null;

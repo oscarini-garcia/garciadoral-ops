@@ -5,7 +5,7 @@
 import {
   abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, filaConFlecha, seleccion, vaciar,
 } from '../ui.js';
-import { abrirPantalla } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario, cerrarFormularios } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar, guardarVarios } from '../sincronizacion.js';
 import { CIRCULOS, nombreCompleto, normalizar, nuevoId } from '../modelo.js';
@@ -101,12 +101,12 @@ export function abrirFamilia(id, ctx) {
   ], { clave: `familia:${id}`, otraVez: () => abrirFamilia(id, ctx) });
 }
 
-/** Se busca y, si no está, se crea aquí mismo. La hoja sigue abierta: lo normal
+/** Se busca y, si no está, se crea aquí mismo. No se cierra al añadir: lo normal
  *  es añadir a varios seguidos. */
 function abrirAnadir(id, ctx) {
   const inicial = familia(ctx, id);
   if (!inicial) return;
-  abrirHoja(`Añadir a ${inicial.nombre}`, (cuerpo) => {
+  abrirFormulario(`Añadir a ${inicial.nombre}`, (cuerpo) => {
     const quien = entrada({ type: 'search', placeholder: 'Nombre y apellidos', autocomplete: 'off' });
     const relacion = seleccion(deRelacion(), encabezan(inicial).length < 2 ? 'pareja' : 'hijo');
     const lista = el('div', { class: 'grupo' });
@@ -165,13 +165,13 @@ function abrirAnadir(id, ctx) {
     enfocarAlAbrir(quien);
     pintar();
     cuerpo.append(campo('Quién', quien), campo('Es', relacion), lista);
-  });
+  }, [], { guardaSolo: true });
 }
 
 /** Crear y corregir: el nombre, dónde sale y, al corregir, qué es cada uno. */
 export function abrirFormularioFamilia(ctx, { id = null, circulo = 'extendida' } = {}) {
   const una = id ? familia(ctx, id) : null;
-  abrirHoja(una ? 'Editar la familia' : 'Nueva familia', (cuerpo) => {
+  abrirFormulario(una ? 'Editar la familia' : 'Nueva familia', (cuerpo) => {
     const nombre = entrada({ value: una?.nombre || '', placeholder: 'Pérez-Soler', maxlength: TOPE_DE_FAMILIA, autocomplete: 'off' });
     const donde = seleccion(ABIERTOS.map((c) => ({ valor: c, texto: CIRCULOS[c] })), una?.circulo || circulo);
     const relaciones = (una?.miembros || []).map((m) => ({
@@ -199,12 +199,11 @@ export function abrirFormularioFamilia(ctx, { id = null, circulo = 'extendida' }
             })),
           ]);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           ctx.refrescar();
           if (!una) abrirFamilia(suId, ctx);
         },
       }, [una ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -217,6 +216,7 @@ function confirmarQuitar(una, ctx) {
       ...(conSuGente ? seVan : []).map((p) => ({ tipo: 'persona', id: p.id, campos: { activa: 0 } })),
     ]);
     cerrarHoja();
+    cerrarFormulario();
     avisar('Familia quitada');
     ctx.refrescar();
   };
@@ -239,11 +239,10 @@ function confirmarQuitar(una, ctx) {
 
 // ---------------------------------------------------- Pegar una lista --
 
-export function abrirPegarLista(ctx, { circulo = 'amigos', texto = '' } = {}) {
-  abrirHoja('Pegar una lista', (cuerpo) => {
+export function abrirPegarLista(ctx, { circulo = 'amigos' } = {}) {
+  abrirFormulario('Pegar una lista', (cuerpo) => {
     const donde = seleccion(ABIERTOS.map((c) => ({ valor: c, texto: CIRCULOS[c] })), circulo);
     const area = el('textarea', { rows: 9, class: 'cuaderno-area', placeholder: 'Pérez-Soler: Luis (padre), Marta (madre), Nora (hija)' });
-    area.value = texto;
     enfocarAlAbrir(area);
     cuerpo.append(
       campo('Círculo', donde),
@@ -255,10 +254,9 @@ export function abrirPegarLista(ctx, { circulo = 'amigos', texto = '' } = {}) {
             const { familias, dudas } = interpretarLista(area.value);
             if (!familias.length) { avisar('No encuentro ninguna familia en ese texto'); return; }
             toque();
-            abrirRevision(ctx, { circulo: donde.value, texto: area.value, dudas, plan: planDeLista(ctx.vista.datos, familias, donde.value) });
+            abrirRevision(ctx, { circulo: donde.value, dudas, plan: planDeLista(ctx.vista.datos, familias, donde.value) });
           },
         }, ['Revisar']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -266,8 +264,8 @@ export function abrirPegarLista(ctx, { circulo = 'amigos', texto = '' } = {}) {
 
 /** Lo que se guardaría, familia a familia. Lo parecido se toca para decir si es
  *  o no la misma persona. */
-function abrirRevision(ctx, { circulo, texto, dudas, plan }) {
-  abrirHoja('Revisar', (cuerpo) => {
+function abrirRevision(ctx, { circulo, dudas, plan }) {
+  abrirFormulario('Revisar', (cuerpo) => {
     const resumen = el('p', { class: 'pista', role: 'status' });
     const lista = el('div', { class: 'lista' });
     const pintar = () => {
@@ -318,12 +316,11 @@ function abrirRevision(ctx, { circulo, texto, dudas, plan }) {
           evento.currentTarget.disabled = true;
           await guardarVarios(cambiosDelPlan(plan, circulo, nuevoId));
           toque('media');
-          cerrarHoja();
+          cerrarFormularios();
           avisar(plan.length === 1 ? 'Familia guardada' : `${plan.length} familias guardadas`);
           ctx.refrescar();
         },
       }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: () => abrirPegarLista(ctx, { circulo, texto }) }, ['Volver']),
     ]));
   });
 }

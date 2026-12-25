@@ -192,7 +192,7 @@ Lo decidido está en `compra-y-comidas-con-invitados.md`. Migración `0034`. Son
 
 **Una comida con invitados es un evento** de tipo `comida`, y sus comensales son un número en `evento.extra.comensales`.
 
-**Plato.** Cuelga de un evento: nombre, `parte` del menú (`aperitivo`, `entrante`, `principal`, `guarnicion`, `postre`, `bebida`), orden dentro de ella, la receta enlazada si la hay y `lo_trae`, el nombre de quien lo trae cuando no se hace en casa. Guarda sus propias `raciones` e `ingredientes_datos` solo si no llega a ser receta.
+**Plato.** Cuelga de un evento: nombre, `parte` del menú (`aperitivo`, `entrante`, `principal`, `guarnicion`, `postre`, `bebida`), orden dentro de ella, la receta enlazada si la hay y quién lo trae cuando no se hace en casa: `lo_traen`, una lista de personas, `familia:<id>` o `casa` (migración `0040`), y `lo_trae`, sus nombres por escrito. Guarda sus propias `raciones` e `ingredientes_datos` solo si no llega a ser receta.
 
 **Compra.** Un artículo. Sin `evento_id` está en General; con él, en la compra de esa comida. Lleva cantidad y unidad opcionales, `seccion` de una lista fija, nota, los `platos` para los que es y `origen`: `propuesta` si salió del repaso de los ingredientes, `mano` si alguien lo escribió o lo corrigió, y entonces ningún repaso lo toca. Comprado es tener `comprado_en`; quién lo compró lo pone el Worker con la sesión.
 

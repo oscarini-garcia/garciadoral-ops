@@ -55,7 +55,7 @@ import {
 import { detalleDeCelebracion, detalleDeNota, herramientasDeCelebraciones } from './asistente-celebraciones.js';
 
 /** Cómo se presenta este servidor en la lista de conectores de Claude. */
-export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.6.0' };
+export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.7.0' };
 
 /** Lo más que se consulta de una vez: un mes cabe, un año no se lee. */
 const MAXIMO_DIAS = 31;
@@ -150,7 +150,7 @@ export function textoDe(valor, campo, tope = TOPE_DE_TEXTO) {
 }
 
 /** Una lista de nombres, venga como lista o como un nombre suelto. */
-const listaDe = (valor) => (Array.isArray(valor) ? valor : valor ? [valor] : [])
+export const listaDe = (valor) => (Array.isArray(valor) ? valor : valor ? [valor] : [])
   .map((nombre) => String(nombre ?? '').trim())
   .filter(Boolean);
 
@@ -240,7 +240,7 @@ function nombreEntero(persona) {
  * da a dos, se pregunta en vez de elegir. Apuntar una idea para la Ana que no era
  * se la enseñaría justo a quien no debía verla.
  */
-function buscarPersona(instantanea, dicho, yoId) {
+export function buscarPersona(instantanea, dicho, yoId) {
   const buscado = normalizar(dicho);
   if (!buscado) throw new Rechazo('falta a quién');
   const personas = personasDe(instantanea);
@@ -1590,7 +1590,7 @@ async function comentar(argumentos, contexto) {
 
 export const cadena = (descripcion) => ({ type: 'string', description: descripcion });
 const fechaEn = (descripcion) => ({ type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$', description: descripcion });
-const nombres = (descripcion) => ({ type: 'array', items: { type: 'string' }, description: descripcion });
+export const nombres = (descripcion) => ({ type: 'array', items: { type: 'string' }, description: descripcion });
 export const referencia = (cuales) => cadena(`La referencia, tal como sale entre corchetes en las consultas: ${cuales}.`);
 const euros = (descripcion) => ({ type: ['number', 'null'], minimum: 0, description: descripcion });
 

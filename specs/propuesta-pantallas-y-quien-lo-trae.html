@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pantallas y quién lo trae</title>
+<meta name="claude:search" content="Ronda de opciones con cuatro preguntas sobre una aplicación de agenda: qué se abre al tocar una fila, qué deja de salir desde abajo y cómo se elige quién trae un plato. Cada opción lleva un dibujo de la pantalla; se toca para elegir y se copia la decisión.">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  html { color-scheme: light dark; }
+  .par { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .solo { display: block; max-width: 250px; margin: 0 auto; }
+  .tel { display: flex; flex-direction: column; position: relative; height: 236px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-hard); border-radius: 14px; padding: 8px; font-size: 12px; line-height: 1.35; }
+  .nav { display: flex; justify-content: space-between; gap: 6px; color: var(--ac); padding: 2px 2px 8px; }
+  .nav b { color: var(--ink); }
+  .gr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 7px; }
+  .fi { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  .fi:first-child { border-top: 0; }
+  .fi i { font-style: normal; color: var(--sub); text-align: right; }
+  .fi.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+  .gt { display: block; font-size: 16px; font-weight: 650; padding: 0 2px 7px; }
+  .sub { display: block; color: var(--sub); padding: 2px 2px 5px; }
+  .velo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lift); border-top: 1px solid var(--line-hard); border-radius: 14px 14px 0 0; padding: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 8px; }
+  .chip { border: 1px solid var(--line-hard); border-radius: 99px; padding: 3px 8px; }
+  .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink); }
+  .pie { display: block; margin-top: 7px; color: var(--sub); font-size: 13px; }
+  .obody, .mock { display: block; }
+  .nav > * { white-space: nowrap; }
+  .nav { font-size: 11px; }
+  .hoja .nav { font-size: 10px; gap: 3px; }
+  #bloque { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  @media (max-width: 420px) { .optrow { flex-wrap: wrap; } .mock { padding: 8px; } }
+</style></head><body>
+<div class="wrap"><h1>Pantallas y quién lo trae</h1>
+<p class="stand"><em>«Prefiero que sea con una flecha a la derecha, que no te pierdes. Lo mismo con todas las cosas que salgan de abajo.»</em> Y que «Lo trae» sea un selector de gente con los tres últimos a mano.</p>
+<p class="stand">Los nombres de los dibujos son inventados.</p>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · Qué se abre</p><p class="qtitle">Al tocar «Sopa», ¿qué entra por la derecha?</p><p class="qwhy">En los cuatro casos la fila lleva flecha y se vuelve con «‹» o arrastrando desde el borde. Cambia si primero se lee o si ya se puede escribir.</p>
+<div class="opts"><button class="opt" data-t="A1" aria-pressed="false">
+<span class="optrow"><span class="tok">A1</span><span class="oname">El formulario, como pantalla</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b>Sopa</b><span>Guardar</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Sopa</i></span><span class="fi"><span>Cantidad</span><i>9 l</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>Marta ›</i></span><span class="fi"><span>Nota</span><i>Para todos</i></span></span></span></span><span class="pie">Un toque y ya se puede corregir.</span></span><span class="obody">Los mismos campos de ahora, entrando por la derecha. <b>Es el camino más corto y vale igual para todo.</b> A cambio, si vuelves con algo sin guardar, tiene que preguntarte si lo descartas.</span></button><button class="opt" data-t="A2" aria-pressed="false">
+<span class="optrow"><span class="tok">A2</span><span class="oname">Pantalla que se guarda sola</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b>Sopa</b><span></span></span><span class="gr"><span class="fi"><span>Qué</span><i>Sopa</i></span><span class="fi"><span>Cantidad</span><i>9 l</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>Marta ›</i></span><span class="fi"><span>Nota</span><i>Para todos</i></span></span><span class="sub">Guardado</span></span></span><span class="pie">Como los Ajustes del iPhone: no hay botón «Guardar».</span></span><span class="obody">Cada cambio queda guardado al salir del campo. No se pierde nada al volver, pero <b>tampoco hay «Cancelar»</b>: un toque equivocado ya está guardado. Lo nuevo seguiría necesitando un «Añadir».</span></button><button class="opt" data-t="A3" aria-pressed="false">
+<span class="optrow"><span class="tok">A3</span><span class="oname">Primero la ficha, y el lápiz edita</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b></b><span>✎</span></span><span class="gt">Sopa</span><span class="gr"><span class="fi"><span>9 l</span><i>Entrante</i></span><span class="fi"><span>Lo trae</span><i>Marta</i></span></span><span class="sub">Para niños y mayores.</span><span class="gr"><span class="fi"><span>Receta</span><i>›</i></span></span></span></span><span class="pie">El lápiz abre el formulario, también por la derecha.</span></span><span class="obody">Lo mejor para leer: nota, receta y quién lo trae, sin campos. <b>Corregir cuesta un toque más</b>, y en lo que tiene poco que leer la ficha se queda casi vacía.</span></button><button class="opt" data-t="A4" aria-pressed="false">
+<span class="optrow"><span class="tok">A4</span><span class="oname">Se despliega en la propia lista</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>⌄</i></span><span class="fi"><span>Cantidad</span><i>9 l</i></span><span class="fi"><span>Lo trae</span><i>Marta ›</i></span><span class="fi"><span>Nota</span><i>Para todos</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span></span></span></span><span class="pie">No se sale del menú.</span></span><span class="obody">No cambias de sitio en ningún momento. <b>No sirve para los formularios largos</b> —un evento, una persona—, que necesitarían otra forma; está dibujada para compararla.</span></button><button class="opt none" data-t="A0" aria-pressed="false">
+<span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span>
+<span class="obody">Se queda como está hasta otra ronda. En la nota puedes decir qué buscabas.</span></button></div>
+<details class="note"><summary>Añadir una nota a A</summary><textarea id="nota-A" data-n="A" placeholder="Viaja con su letra en el bloque copiado."></textarea></details></section><section class="q" data-q="B"><p class="qhead">Pregunta B · Hasta dónde</p><p class="qtitle">¿Qué deja de salir de abajo?</p><p class="qwhy">Hoy suben desde abajo 52 cosas distintas: 38 son formularios, selectores o consultas y 14 son preguntas del tipo «¿Quitar esta foto?».</p>
+<div class="opts"><button class="opt" data-t="B1" aria-pressed="false">
+<span class="optrow"><span class="tok">B1</span><span class="oname">Todo menos las preguntas</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Evento</b><span>Crear</span></span><span class="gr"><span class="fi"><span>Qué</span><i></i></span><span class="fi"><span>Cuándo</span><i>jue 31 ›</i></span><span class="fi"><span>Quién</span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span><span class="velo"></span><span class="hoja"><b>¿Quitar «Sopa» del menú?</b><span class="gr"><span class="fi"><span>Quitar</span><i></i></span></span><span class="gr"><span class="fi"><span>Cancelar</span><i></i></span></span></span></span></span><span class="pie">Izquierda, crear y editar. Derecha, lo único que quedaría abajo.</span></span><span class="obody">Los 38 pasan a la derecha, incluido crear con «+». <b>Lo que sale de abajo siempre significa «contesta sí o no»</b>, y no te saca de donde estabas.</span></button><button class="opt" data-t="B2" aria-pressed="false">
+<span class="optrow"><span class="tok">B2</span><span class="oname">Todo, sin excepción</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Evento</b><span>Crear</span></span><span class="gr"><span class="fi"><span>Qué</span><i></i></span><span class="fi"><span>Cuándo</span><i>jue 31 ›</i></span><span class="fi"><span>Quién</span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Sopa</span><b></b><span></span></span><span class="gt">¿Quitar «Sopa» del menú?</span><span class="gr"><span class="fi"><span>Quitar</span><i></i></span></span></span></span><span class="pie">También las preguntas son pantallas.</span></span><span class="obody">Una sola regla. A cambio, <b>una pregunta de una línea ocupa la pantalla entera</b> y borrar algo se siente como ir a otro sitio.</span></button><button class="opt" data-t="B3" aria-pressed="false">
+<span class="optrow"><span class="tok">B3</span><span class="oname">Solo lo que ya existe</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Menú</span><b>Sopa</b><span>Guardar</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Sopa</i></span><span class="fi"><span>Cantidad</span><i>9 l</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>Marta ›</i></span><span class="fi"><span>Nota</span><i>Para todos</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span><span class="velo"></span><span class="hoja"><span class="nav"><span>Cancelar</span><b>Un plato</b><span>Añadir</span></span><span class="gr"><span class="fi"><span>Qué</span><i></i></span><span class="fi"><span>Cantidad</span><i></i></span><span class="fi"><span>Lo trae</span><i>›</i></span></span></span></span></span><span class="pie">Izquierda, abrir la sopa. Derecha, añadir un plato nuevo.</span></span><span class="obody">Es la costumbre del iPhone: lo de una lista entra por la derecha y lo nuevo sube. <b>El mismo formulario aparecería de dos maneras</b>, que es parte de lo que ahora despista.</span></button><button class="opt" data-t="B4" aria-pressed="false">
+<span class="optrow"><span class="tok">B4</span><span class="oname">Solo las comidas y la compra</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Menú</span><b>Sopa</b><span>Guardar</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Sopa</i></span><span class="fi"><span>Cantidad</span><i>9 l</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>Marta ›</i></span><span class="fi"><span>Nota</span><i>Para todos</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi on"><span>Sopa</span><i>9 l ›</i></span><span class="fi"><span>Jamón</span><i>1 kg ›</i></span><span class="fi"><span>Salpicón</span><i>2,5 kg ›</i></span><span class="fi"><span>Tortillas</span><i>6 ›</i></span></span><span class="velo"></span><span class="hoja"><span class="nav"><span>Cancelar</span><b>Evento</b><span>Guardar</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Cine</i></span><span class="fi"><span>Cuándo</span><i>vie 8 ›</i></span></span></span></span></span><span class="pie">Izquierda, un plato. Derecha, el resto de la aplicación.</span></span><span class="obody">Plato, artículo, repaso y «Quién viene». Es lo más rápido de probar, pero <b>deja dos aplicaciones distintas</b> mientras dure.</span></button><button class="opt none" data-t="B0" aria-pressed="false">
+<span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span>
+<span class="obody">Lo decidido en A se aplicaría solo al plato.</span></button></div>
+<details class="note"><summary>Añadir una nota a B</summary><textarea id="nota-B" data-n="B" placeholder="Viaja con su letra en el bloque copiado."></textarea></details></section><section class="q" data-q="C"><p class="qhead">Pregunta C · Quién lo trae</p><p class="qtitle">Cuando un plato lo traen varios, ¿cómo se apunta?</p><p class="qwhy">En todas: los tres últimos elegidos arriba, a un toque, y debajo toda la gente con buscador. Se guarda la persona y no su nombre escrito. Hay un plato que hoy traen tres, cada uno una cantidad.</p>
+<div class="opts"><button class="opt" data-t="C1" aria-pressed="false">
+<span class="optrow"><span class="tok">C1</span><span class="oname">Varias personas, y el reparto en la nota</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">Marta</span><span class="chip on">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>Marta Gil</span><i>✓</i></span><span class="fi on"><span>Luis Vega</span><i>✓</i></span><span class="fi"><span>Laura Sanz</span><i></i></span></span></span></span><span class="pie">En la fila del menú: «6 · Lo traen Marta y Luis».</span></span><span class="obody">Marcas a cuantos hagan falta. <b>Es lo más simple y no se pierde nada:</b> el reparto de ese plato ya está escrito en su nota.</span></button><button class="opt" data-t="C2" aria-pressed="false">
+<span class="optrow"><span class="tok">C2</span><span class="oname">Varias personas, con cuánto trae cada una</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">Marta</span><span class="chip on">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>Marta Gil</span><i>− 3 +</i></span><span class="fi on"><span>Luis Vega</span><i>− 2 +</i></span><span class="fi"><span>Laura Sanz</span><i></i></span></span></span></span><span class="pie">En la fila del menú: «6 · Marta (3) y Luis (2)».</span></span><span class="obody">El reparto se ve en el menú sin abrir el plato. <b>Es un dato más que rellenar</b>, y hoy solo lo usaría un plato.</span></button><button class="opt" data-t="C3" aria-pressed="false">
+<span class="optrow"><span class="tok">C3</span><span class="oname">Una sola persona por plato</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">Marta</span><span class="chip">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>Marta Gil</span><i>✓</i></span><span class="fi"><span>Luis Vega</span><i></i></span><span class="fi"><span>Laura Sanz</span><i></i></span></span></span></span><span class="pie">Tocar un nombre elige y vuelve.</span></span><span class="obody">El selector más rápido. A cambio, <b>lo que traen tres se parte en tres platos</b>, y lo que traen «las tías» también.</span></button><button class="opt" data-t="C4" aria-pressed="false">
+<span class="optrow"><span class="tok">C4</span><span class="oname">Personas o una familia entera</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">Los Gil</span><span class="chip">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>Los Gil</span><i>✓</i></span><span class="fi"><span>Los Vega</span><i>4 ›</i></span><span class="fi"><span>Laura Sanz</span><i></i></span></span></span></span><span class="pie">En la fila del menú: «Lo traen los Gil».</span></span><span class="obody">Como C1, y además se puede elegir una familia. Útil si no importa quién de ellos lo lleva; <b>«las tías» no son una familia apuntada</b>, así que irían por su nombre.</span></button><button class="opt none" data-t="C0" aria-pressed="false">
+<span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span>
+<span class="obody">«Lo trae» sigue siendo texto libre.</span></button></div>
+<details class="note"><summary>Añadir una nota a C</summary><textarea id="nota-C" data-n="C" placeholder="Viaja con su letra en el bloque copiado."></textarea></details></section><section class="q" data-q="D"><p class="qhead">Pregunta D · La casa</p><p class="qtitle">¿Qué hacemos con «La casa», que trae el agua?</p><p class="qwhy">Es lo único de lo apuntado que no se puede convertir en una persona. De la respuesta depende si el agua entra en vuestra compra.</p>
+<div class="opts"><button class="opt" data-t="D1" aria-pressed="false">
+<span class="optrow"><span class="tok">D1</span><span class="oname">«La casa» como una opción más</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">La casa</span><span class="chip">Marta</span><span class="chip">Luis</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>La casa donde se come</span><i>✓</i></span><span class="fi"><span>Marta Gil</span><i></i></span><span class="fi"><span>Luis Vega</span><i></i></span></span></span></span><span class="pie">Siempre la primera de la lista.</span></span><span class="obody">Se elige igual que una persona y <b>no suma nada a vuestra compra</b>, como ahora. Sirve para cualquier comida fuera de casa.</span></button><button class="opt" data-t="D2" aria-pressed="false">
+<span class="optrow"><span class="tok">D2</span><span class="oname">Es una persona concreta</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip on">Marta</span><span class="chip">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi on"><span>Marta Gil</span><i>✓</i></span><span class="fi"><span>Luis Vega</span><i></i></span><span class="fi"><span>Laura Sanz</span><i></i></span></span></span></span><span class="pie">La persona que pone la casa.</span></span><span class="obody">Queda claro a quién preguntar cuánta hay. <b>Necesito que me digas en la nota quién es.</b></span></button><button class="opt" data-t="D3" aria-pressed="false">
+<span class="optrow"><span class="tok">D3</span><span class="oname">Lo compráis vosotros</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Agua</span><b>La compra</b><span></span></span><span class="sub">Bebidas</span><span class="gr"><span class="fi"><span>Agua</span><i>24 botellas</i></span></span></span></span><span class="pie">«Lo trae» queda vacío.</span></span><span class="obody">El agua se añade a la compra de Nochevieja. <b>Cambia lo acordado</b>: solo si de verdad la vais a llevar vosotros.</span></button><button class="opt" data-t="D4" aria-pressed="false">
+<span class="optrow"><span class="tok">D4</span><span class="oname">Escribir otro nombre</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Sopa</span><b>Lo trae</b><span>Listo</span></span><span class="sub">Últimos</span><span class="chips"><span class="chip">Marta</span><span class="chip">Luis</span><span class="chip">Laura</span></span><span class="gr"><span class="fi"><span>Buscar a alguien…</span><i></i></span></span><span class="gr"><span class="fi"><span>Marta Gil</span><i></i></span><span class="fi"><span>Luis Vega</span><i></i></span><span class="fi on"><span>Otro: La casa</span><i>✓</i></span></span></span></span><span class="pie">Una fila de escribir al final de la lista.</span></span><span class="obody">Vale para la casa y para quien no esté en Gente. <b>Vuelve a abrir la puerta al texto suelto</b>, que es lo que se quiere quitar.</span></button><button class="opt none" data-t="D0" aria-pressed="false">
+<span class="optrow"><span class="tok">D0</span><span class="oname">Ninguna de estas</span></span>
+<span class="obody">El agua se queda con el texto actual, sin convertir.</span></button></div>
+<details class="note"><summary>Añadir una nota a D</summary><textarea id="nota-D" data-n="D" placeholder="Viaja con su letra en el bloque copiado."></textarea></details></section>
+<div class="foot"><p><strong>Decidido: A1 · B1 · C4 · D1.</strong> Construido en la 2.8.0.</p><p>A y B valen para toda la aplicación; C y D, para los platos de una comida.</p><pre id="bloque" hidden></pre></div></div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy">Copiar</button></div></div>
+<script>  const KEY = "options.pantallas-y-quien-lo-trae";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — falta: " + missing.join(", ") : "")
+      : "Toca una opción de cada pregunta.";
+    copy.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    copy.textContent = ok ? "Copiado" : "Cópialo abajo";
+    if (!ok) { const b = document.getElementById("bloque"); b.textContent = text; b.hidden = false; b.scrollIntoView(); }
+    setTimeout(() => { copy.textContent = "Copiar"; }, 2000);
+  });
+
+  paint();
+</script></body></html>

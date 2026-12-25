@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.8.0',
+    fecha: '2026-12-25',
+    titulo: 'Todo se abre hacia la derecha',
+    lineas: [
+      'Lo que se rellena ya no sale de abajo: entra por la derecha, y se vuelve con «‹ Volver» o arrastrando desde el borde.',
+      'Si vuelves con algo cambiado y sin guardar, lo pregunta antes.',
+      '«Lo trae» se elige entre la gente: una persona, varias, una familia o la casa donde se come, con los tres últimos arriba.',
+      'Un plato, una nota o un artículo se abren sobre su lista, que sigue donde estaba al volver.',
+    ],
+  },
+  {
     version: '2.7.0',
     fecha: '2026-12-25',
     titulo: 'Quién viene y cuánto hay de cada plato',

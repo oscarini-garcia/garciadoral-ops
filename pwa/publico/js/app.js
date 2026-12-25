@@ -18,7 +18,8 @@ import {
   filaConFlecha, icono, seleccion,
 } from './ui.js';
 import {
-  abrirMenu, abrirPantalla, encogerTitulo, hayPantallaAbierta, repintarLaCima, vaciarPila,
+  abrirFormulario, abrirMenu, abrirPantalla, alSalirDeTodo, cerrarFormulario, encogerTitulo, hayPantallaAbierta,
+  repintarLaCima, vaciarPila,
 } from './pantallas.js';
 import { borrarSesion, guardarSesion, leerSesion, olvidarTodo } from './almacen.js';
 import { crearVista, nuevoId } from './modelo.js';
@@ -236,7 +237,8 @@ function prepararInterfaz() {
     if (boton.dataset.pestana === pestana) boton.setAttribute('aria-current', 'page');
     else boton.removeAttribute('aria-current');
 
-    boton.onclick = () => {
+    // Con un formulario a medias encima, cambiar de sección pregunta antes.
+    boton.onclick = () => alSalirDeTodo(() => {
       const habia = hayPantallaAbierta();
       const otra = boton.dataset.pestana !== pestana;
       vaciarPila();
@@ -258,7 +260,7 @@ function prepararInterfaz() {
       boton.setAttribute('aria-current', 'page');
       desplazador.scrollTo(0, 0);
       refrescar();
-    };
+    });
   }
 
   // El «+», siempre en la misma esquina. Cada pestaña dice qué ofrece, y con
@@ -1044,7 +1046,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
     const texto = el('textarea', { rows: '4', spellcheck: 'true', maxlength: String(TOPE_DE_MEJORA) });
     texto.value = mejora?.texto || '';
 
-    abrirHoja(mejora ? 'Mejora' : 'Apuntar una idea', (cuerpo) => {
+    abrirFormulario(mejora ? 'Mejora' : 'Apuntar una idea', (cuerpo) => {
       cuerpo.append(campo('Qué se te ha ocurrido', texto));
 
       const verbos = [
@@ -1060,7 +1062,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
               texto: dicho,
               autor_id: sesionActual?.persona?.id || null,
             });
-            cerrarHoja();
+            cerrarFormulario();
             pintar();
           },
         }, [mejora ? 'Guardar' : 'Crear']),
@@ -1070,7 +1072,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
       // la conversación que va sobre esa idea, y eso no es sincronizar.
       //
       // Y lo dice en su propio botón durante dos segundos, no en un aviso
-      // flotante: la respuesta se quiere donde el dedo ya está. La hoja
+      // flotante: la respuesta se quiere donde el dedo ya está. El formulario
       // sobrevive al repintado de la pantalla de detrás, así que el nodo sigue
       // ahí cuando vence el plazo.
       if (mejora) {
@@ -1117,13 +1119,14 @@ function bloqueDeMejoras(seccion, cuenta = null) {
           onclick: async () => {
             await retirar('mejora', mejora.id);
             cerrarHoja();
+            cerrarFormulario();
             pintar();
             avisar('Mejora quitada');
           },
         }, ['Quitar']),
         el('button', {
           class: 'boton crecer', 'data-tono': 'discreto', type: 'button',
-          onclick: () => abrirFormulario(mejora),
+          onclick: cerrarHoja,
         }, ['Cancelar']),
       ]));
     });
@@ -1496,14 +1499,14 @@ function formularioDeRedaccion(ajustes) {
 function abrirEncargo(ajustes, id, nombre, pista) {
   const texto = el('textarea', { rows: '12', spellcheck: 'false', 'aria-label': nombre });
   texto.value = ajustes[id] || '';
-  abrirHoja(nombre, (cuerpo) => {
+  abrirFormulario(nombre, (cuerpo) => {
     const guardar = el('button', {
       class: 'boton crecer', type: 'button',
       onclick: async () => {
         guardar.disabled = true;
         try {
           Object.assign(ajustes, await guardarAjustesDeIa({ [id]: texto.value.trim() }));
-          cerrarHoja();
+          cerrarFormulario();
           avisar('Guardado');
         } catch (error) {
           avisar(`No he podido guardar: ${error.message}`);
@@ -1513,7 +1516,6 @@ function abrirEncargo(ajustes, id, nombre, pista) {
     }, ['Guardar']);
     cuerpo.append(campo('Instrucción', texto, pista), el('div', { class: 'acciones' }, [
       guardar,
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }

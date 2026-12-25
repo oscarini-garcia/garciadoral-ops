@@ -17,8 +17,7 @@
  * - Se busca por nombre y por parentesco, sin acentos ni mayúsculas: «abu»
  *   encuentra a los dos abuelos, «tía» encuentra a Rosa.
  *
- * Va dentro de la hoja que esté abierta y no en otra encima porque la aplicación
- * tiene una sola: abrir la segunda cerraría el formulario a medio escribir.
+ * Va dentro del formulario que esté abierto: elegir a alguien no es salir de él.
  *
  * La memoria es por uso y no una sola: a quien se le apuntan regalos y quien va
  * a los eventos no son la misma gente, y mezclarlas daría sugerencias peores en

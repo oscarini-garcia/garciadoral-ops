@@ -16,7 +16,7 @@
 import {
   abrirHoja, acordeon, avisar, botonIcono, campo, masOpciones, carruselDePropuestas, cerrarDeslizada, cerrarHoja, conVerbosAlDeslizar, dobleToque, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion, selectorDeFecha, vaciar,
 } from '../ui.js';
-import { abrirPantalla, volver } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { felicitarCumple, guardar, retirar, sugerirRegalos } from '../sincronizacion.js';
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import {
@@ -642,7 +642,7 @@ function tarjetaDeCumple(persona, ctx) {
  */
 export function abrirOcasion(ocasionId, ctx) {
   const ocasion = ctx.vista.ocasion(ocasionId);
-  if (!ocasion) return;
+  if (!ocasion || !estaActivo(ocasion, 'activa')) return;
 
   abrirPantalla(ocasion.nombre, (cuerpo) => {
     const deOtrosAnios = regalosDeOtrosAnios(ctx, ocasion.nombre);
@@ -1089,7 +1089,7 @@ const esDeseoPropio = (idea, ctx) => idea.tipo === 'deseo' && idea.autor_id === 
 
 export function abrirDetalleIdea(ideaId, ctx) {
   const idea = ctx.vista.idea(ideaId);
-  if (!idea) return;
+  if (!idea || !estaActivo(idea, 'activa')) return;
 
   const destinos = (idea.orientaciones || []).map((o) =>
     o.persona_id ? ctx.vista.nombre(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
@@ -1334,7 +1334,7 @@ function abrirPromocion(idea, ctx) {
   );
   const destinos = (idea.orientaciones || []).map((o) => o.persona_id).filter(Boolean);
 
-  abrirHoja('Llevar a una fecha señalada', (cuerpo) => {
+  abrirFormulario('Llevar a una fecha señalada', (cuerpo) => {
     if (!abiertas.length) {
       cuerpo.append(el('p', {
         class: 'pista',
@@ -1357,7 +1357,7 @@ function abrirPromocion(idea, ctx) {
           if (!para) { avisar('Elige para quién'); return; }
           await crearRegalo(ctx, { ocasionId: ocasion.value, destinatario: para, idea });
           await asegurarParticipante(ctx, ocasion.value, para);
-          cerrarHoja(); avisar('Añadido a la ocasión'); ctx.refrescar();
+          cerrarFormulario(); avisar('Añadido a la ocasión'); ctx.refrescar();
         },
       }, ['Añadir']),
     ]));
@@ -1419,7 +1419,7 @@ export function abrirSelectorDeRegalo(
 
   const titulo = para ? `Regalos para ${ctx.vista.nombre(para)}` : 'Asociar un regalo';
 
-  abrirHoja(titulo, (cuerpo) => {
+  abrirFormulario(titulo, (cuerpo) => {
     // Preguntar para quién solo tiene sentido si de verdad hay a quién elegir.
     // Viniendo de un cumpleaños la respuesta ya está dada, y el título la dice.
     if (relevantes.length > 1 || !para) {
@@ -1540,7 +1540,7 @@ export function abrirSelectorDeRegalo(
       // ocasión que todavía no refleja la primera y lo apuntaría dos veces.
       await asegurarParticipante(ctx, destino.id, para);
 
-      cerrarHoja();
+      cerrarFormulario();
       avisar(ideas.length === 1 ? 'Regalo asociado' : `${ideas.length} regalos asociados`);
       ctx.refrescar();
     };
@@ -1703,7 +1703,7 @@ function abrirFormularioOcasion(ctx, { id = null } = {}) {
     onclick: () => confirmarBorradoDeOcasion(existente, ctx),
   }) : null;
 
-  abrirHoja(titulo, (cuerpo) => {
+  abrirFormulario(titulo, (cuerpo) => {
     const nombre = entrada({ value: existente ? existente.nombre : '' });
     // El calendario propio, como en todas partes (D1).
     const fecha = selectorDeFecha({ valor: existente ? existente.fecha : iso(hoy()) });
@@ -1724,12 +1724,11 @@ function abrirFormularioOcasion(ctx, { id = null } = {}) {
           await guardar('ocasion', existente ? existente.id : nuevoId(), campos);
           recordarElegidos('regalo', participantes);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           avisar(existente ? 'Ocasión actualizada' : 'Ocasión creada');
           ctx.refrescar();
         },
       }, [existente ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [borrarOcasion]);
 }
@@ -1804,7 +1803,7 @@ function confirmarCierreDeOcasion(ocasion, ctx) {
  * hay ninguno» sería mentir con cara de dato, y decir cuántos hay sería contar
  * justo lo que no se puede contar.
  */
-function confirmarBorradoDeIdea(idea, ctx, { alCancelar = null } = {}) {
+function confirmarBorradoDeIdea(idea, ctx) {
   const esDeseo = esDeseoPropio(idea, ctx);
   const colgando = esDeseo ? [] : (ctx.vista.datos.regalos || [])
     .filter((r) => r.idea_id === idea.id && estaActivo(r));
@@ -1843,6 +1842,7 @@ function confirmarBorradoDeIdea(idea, ctx, { alCancelar = null } = {}) {
           await retirar('idea', idea.id);
           toque('media');
           cerrarHoja();
+          cerrarFormulario();
           // La confirmación repite el verbo del botón: «Borrar» no puede
           // confirmar con «retirada», que aquí es otra cosa.
           avisar(esDeseo ? 'Borrado de «Para mí»' : 'Idea borrada');
@@ -1850,10 +1850,7 @@ function confirmarBorradoDeIdea(idea, ctx, { alCancelar = null } = {}) {
         },
       }, ['Borrar']),
       el('button', {
-        class: 'boton crecer', 'data-tono': 'discreto', type: 'button',
-        // Reabrir ya cierra esta: la hoja es una sola. Cerrarla antes a mano
-        // dejaría un parpadeo entre las dos.
-        onclick: () => (alCancelar ? alCancelar() : cerrarHoja()),
+        class: 'boton crecer', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja,
       }, ['Cancelar']),
     ]));
   });
@@ -1886,6 +1883,7 @@ function confirmarBorradoDeOcasion(ocasion, ctx) {
           await retirar('ocasion', ocasion.id);
           toque('media');
           cerrarHoja();
+          cerrarFormulario();
           avisar('Ocasión borrada');
           ctx.refrescar();
         },
@@ -1932,17 +1930,13 @@ export function abrirFormularioIdea(ctx, { id = null, paraPersona = null } = {})
   const borrarIdea = existente ? botonIcono('borrar', {
     etiqueta: esDeseoPropio(existente, ctx) ? 'Borrar lo pedido' : 'Borrar la idea',
     tono: 'peligro',
-    // Se pregunta antes, y cancelar devuelve al formulario: la hoja es una sola,
-    // así que la pregunta se come lo que hubiera abierto y hay que reponerlo.
-    onclick: () => confirmarBorradoDeIdea(existente, ctx, {
-      alCancelar: () => abrirFormularioIdea(ctx, { id: existente.id }),
-    }),
+    onclick: () => confirmarBorradoDeIdea(existente, ctx),
   }) : null;
 
   // El título dice qué se está apuntando: desde Deseos se viene a pedir algo,
   // no a apuntarle una idea a otro.
   const esUnDeseo = existente ? esDeseoPropio(existente, ctx) : paraPersona === ctx.vista.yo.id;
-  abrirHoja(existente ? (esUnDeseo ? 'Editar lo que pides' : 'Editar idea')
+  abrirFormulario(existente ? (esUnDeseo ? 'Editar lo que pides' : 'Editar idea')
     : esUnDeseo ? 'Pedir algo' : 'Apuntar una idea', (cuerpo) => {
     const titulo = entrada({ value: existente?.titulo || '' });
     enfocarAlAbrir(titulo);
@@ -2158,7 +2152,7 @@ export function abrirFormularioIdea(ctx, { id = null, paraPersona = null } = {})
       // ningún lado no se lee como un filtro: se lee como que no se ha guardado.
       if (filtroPersona && !destinatarios.includes(filtroPersona)) filtroPersona = null;
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
       avisar(existente ? 'Idea actualizada'
         : soloParaMi() ? 'Apuntado en «Para mí»' : 'Idea apuntada');
       ctx.refrescar();
@@ -2168,7 +2162,6 @@ export function abrirFormularioIdea(ctx, { id = null, paraPersona = null } = {})
 
     cuerpo.append(el('div', { class: 'acciones' }, [
       el('button', { class: 'boton crecer', type: 'button', onclick: guardarIdea }, [existente ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [borrarIdea]);
 }

@@ -16,7 +16,7 @@
 import {
   abrirHoja, avisar, botonIcono, campo, cerrarHoja, deslizarHorizontal, deslizarVertical, masOpciones, dobleToque, el, enfocarAlAbrir, enlazar, entrada, icono, seleccion, selectorDeFecha, selectorDeHora, vaciar,
 } from '../ui.js';
-import { abrirMenu, abrirPantalla, cerrar } from '../pantallas.js';
+import { abrirFormulario, abrirMenu, abrirPantalla, cerrar, cerrarFormulario } from '../pantallas.js';
 import { guardar, redactarDia, redactarPeriodo, retirar } from '../sincronizacion.js';
 import { REPETICIONES, estaActivo, nuevoId, presentarVuelo, redaccionDisponible, textoDeEstado } from '../modelo.js';
 import {
@@ -306,17 +306,13 @@ function botonDeCompartir(ctx, opciones) {
 }
 
 /**
- * La hoja con las dos maneras.
- *
- * Abrirla cierra la que hubiera debajo —la del día, la del evento—, porque la
- * aplicación enseña una hoja cada vez. No se recupera después: quien comparte
- * un día ya ha terminado con él, y volver a abrirlo detrás del panel del
- * sistema sería un sobresalto sin motivo.
+ * Las dos maneras de compartir. Al elegir una se vuelve a lo que se estaba
+ * mirando, el día o el evento.
  */
 function abrirEleccionDeCompartir({ etiqueta, titulo, pista, texto, redactar }) {
-  abrirHoja(etiqueta, (cuerpo) => {
+  abrirFormulario(etiqueta, (cuerpo) => {
     const talCual = eleccionDeCompartir('Tal cual', pista, null, async () => {
-      cerrarHoja();
+      cerrarFormulario();
       await compartirTexto(titulo, texto());
     });
 
@@ -335,7 +331,7 @@ function abrirEleccionDeCompartir({ etiqueta, titulo, pista, texto, redactar }) 
         fallo = error;
       }
 
-      cerrarHoja();
+      cerrarFormulario();
       if (redactado) { await compartirTexto(titulo, redactado); return; }
 
       // La traza de los intentos solo llega si quien mira puede arreglarlo; en
@@ -367,10 +363,10 @@ async function compartirTexto(titulo, texto) {
   if (!enviado) avisar('No he podido compartirlo');
 }
 
-/** La hoja de «Ir a un día»: el calendario propio, ya abierto, sobre el día
+/** «Ir a un día»: el calendario propio, ya abierto, sobre el día
  *  que se está mirando. Elegir lleva la vista que sea a ese día. */
 function abrirIrADia(ctx) {
-  abrirHoja('Ir a un día', (cuerpo) => {
+  abrirFormulario('Ir a un día', (cuerpo) => {
     const fecha = selectorDeFecha({
       valor: iso(ancla),
       alCambiar: (elegido) => {
@@ -378,7 +374,7 @@ function abrirIrADia(ctx) {
         const destino = parsearMomento(elegido);
         ultimoPaso = destino > ancla ? 1 : destino < ancla ? -1 : 0;
         ancla = destino;
-        cerrarHoja();
+        cerrarFormulario();
         ctx.refrescar();
       },
     });
@@ -1514,7 +1510,7 @@ function bloqueDelDiaDeActividad(evento, aparicion, ctx) {
                   ctx.refrescar();
                 },
               }, ['No hay']),
-              el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: volver }, ['Cancelar']),
+              el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
             ]),
           );
         });
@@ -1541,7 +1537,7 @@ function frasesDelReparto(reparto, nombre) {
 }
 
 /**
- * La hoja de «Cambiar»: quién lleva y quién recoge ese día, como chips, y
+ * La pantalla de «Cambiar»: quién lleva y quién recoge ese día, como chips, y
  * «otro» en una fila de escribir sin caja debajo de cada uno, como la de
  * Sitios (`specs/propuesta-dia-de-recurrente.html`, A4 y B2).
  */
@@ -1617,11 +1613,8 @@ function abrirLlevaYRecoge(evento, aparicion, ctx) {
   };
 
   const dia = `${NOMBRES_DIA[indiceDia(aparicion.dia)]} ${aparicion.dia.getDate()}`;
-  abrirHoja(`${ctx.vista.caraDe(evento).titulo}, ${dia}`, (cuerpo) => {
+  abrirFormulario(`${ctx.vista.caraDe(evento).titulo}, ${dia}`, (cuerpo) => {
     cuerpo.append(el('div', { class: 'grupo' }, [...filaDe('lleva'), ...filaDe('recoge')]));
-    cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', { class: 'boton', type: 'button', 'data-tono': 'discreto', onclick: volver }, ['Volver']),
-    ]));
   });
 }
 
@@ -2047,14 +2040,14 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
     onclick: async () => {
       await retirar('evento', existente.id);
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
       avisar('Evento borrado');
       ctx.refrescar();
     },
   }) : null;
 
   const deComida = borrador.tipo_id === TIPO_COMIDA;
-  abrirHoja(existente ? 'Editar evento' : (deComida ? 'Nueva comida o cena' : 'Nuevo evento'), (cuerpo) => {
+  abrirFormulario(existente ? 'Editar evento' : (deComida ? 'Nueva comida o cena' : 'Nuevo evento'), (cuerpo) => {
     const titulo = entrada({ value: borrador.titulo });
     enfocarAlAbrir(titulo);
 
@@ -2199,14 +2192,13 @@ export function abrirFormularioEvento(ctx, { id = null, fecha = null, hora: hora
           await guardar('evento', id, campos);
           recordarElegidos('evento', [...borrador.protagonistas, ...borrador.asistentes]);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           avisar(existente ? 'Evento actualizado' : 'Evento creado');
           ctx.refrescar();
           // Lo siguiente que se hace con una comida nueva es su menú.
           if (!existente && tipoElegido === TIPO_COMIDA) abrirDetalleEvento(id, ctx);
         },
       }, [existente ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [borrarEvento]);
 }

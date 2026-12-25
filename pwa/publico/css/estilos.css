@@ -1781,7 +1781,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
   font-family: var(--serif); font-size: 17px; font-weight: 600; padding-top: 3px;
 }
 .capa > .barra > .barra-titulo { opacity: 0; transform: translateY(5px); transition: opacity .18s ease, transform .18s ease; }
-.capa > .barra[data-encogida="si"] > .barra-titulo { opacity: 1; transform: none; }
+.capa > .barra[data-encogida="si"] > .barra-titulo, .capa-formulario > .barra > .barra-titulo { opacity: 1; transform: none; }
 .barra-derecha { grid-column: 3; }
 .barra-verbo { min-height: var(--toque); padding: 0; font-size: 17px; color: var(--tinta); white-space: nowrap; }
 .barra-verbo-principal { font-weight: 600; }
@@ -1829,6 +1829,8 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .subcabecera > .campo { flex: 1; }
 .pantalla { flex: 1 0 auto; outline: none; min-width: 0; }
 .capa-cuerpo { padding-top: 2px; }
+.capa-formulario .capa-cuerpo { padding-top: 10px; }
+.capa .filas-verbo { background: var(--grupo); margin-top: 20px; }
 
 /* La semana cabe entera: se reparte el alto en vez de desplazarse. */
 .desplazador-justo { overflow: hidden; padding-bottom: 10px; }
@@ -1917,8 +1919,9 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .plugins { display: flex; flex-direction: column; gap: 10px; }
 
 /* La punta de lo que abre otra pantalla. */
-button.tarjeta:not(.eleccion-idea), button.cena-fila, .receta-fila, .fila-ajuste { padding-right: 32px; }
-button.tarjeta:not(.eleccion-idea)::after, button.cena-fila::after, .receta-fila::after, .fila-ajuste::after, .plugin-flecha::after {
+button.tarjeta:not(.eleccion-idea), button.cena-fila, .receta-fila, .fila-ajuste, .comida-plato, .nota-fila { padding-right: 32px; }
+.comida-plato, .nota-fila { position: relative; }
+button.tarjeta:not(.eleccion-idea)::after, button.cena-fila::after, .receta-fila::after, .fila-ajuste::after, .comida-plato::after, .nota-fila::after, .plugin-flecha::after {
   content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px;
   border-right: 1.8px solid var(--ink-faint); border-top: 1.8px solid var(--ink-faint);
   transform: translateY(-50%) rotate(45deg); opacity: .7;
@@ -1951,6 +1954,7 @@ button.tarjeta:active, button.cena-fila:active, .receta-fila:active, .fila-ajust
 .acordeon-lista .deslizable { border-width: 0; border-radius: 0; }
 .acordeon-lista .deslizable + .deslizable, .acordeon-lista > * + .deslizable { border-top-width: 1px; }
 .acordeon-lista :is(.llevar, .apunte, .fila-escribir, .comida-plato), .compra-escribir { padding-inline: 14px; }
+.acordeon-lista .comida-plato { padding-right: 32px; }
 .fila-escribir.compra-escribir input { padding-left: 0; }
 .compra-escribir { background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); }
 .ayuda-apartado { font-size: 13px; line-height: 1.4; color: var(--ink-soft); padding: 0 2px 10px; }
@@ -1984,8 +1988,8 @@ button.tarjeta:active, button.cena-fila:active, .receta-fila:active, .fila-ajust
 
 /* ------------------------------------------------------------------ Hojas --
 
-   Solo para crear, editar y confirmar. «Cancelar» a la izquierda, el verbo a la
-   derecha, y el título entre los dos. */
+   Solo para preguntar sí o no: «Cancelar» a la izquierda, el título en medio y
+   la respuesta debajo. Lo que se rellena es una pantalla. */
 .hoja {
   --paper: var(--paper-alto); --paper-2: var(--paper-alto-2); --paper-3: var(--paper-alto-3);
   --hueco: var(--hueco-alto); --hueco-linea: var(--hueco-alto-linea);

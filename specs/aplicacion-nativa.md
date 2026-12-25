@@ -2,6 +2,7 @@
 
 **Versión de la aplicación:** 2.1.0
 **Decidido:** 23 de diciembre de 2026, sobre `specs/propuesta-aplicacion-mas-nativa.html`: A1 · B1 · C1 · D1 · E1 · F1, con Ajustes a la izquierda de la cabecera.
+**Corregido:** 25 de diciembre de 2026 (2.8.0), sobre `specs/propuesta-pantallas-y-quien-lo-trae.html`: A1 · B1. Lo que se rellena también es una pantalla.
 
 ---
 
@@ -15,10 +16,10 @@ No cambian las pestañas, los datos ni quién ve qué. Cambia cómo se llega, c�
 
 ## 2. Navegar
 
-**Lo que se mira es una pantalla y lo que se rellena es una hoja.** Un evento, una idea, una persona, un sitio, la compra o un apartado de Ajustes entran por la derecha, encima de la pestaña, y se apilan. Crear, editar, elegir y confirmar suben desde abajo.
+**Lo que se mira y lo que se rellena entra por la derecha; de abajo solo sale una pregunta de sí o no.** Un evento, una idea, una persona, la compra o un apartado de Ajustes, y también crearlos, editarlos o elegir algo en ellos, van encima de la pestaña y se apilan. Lo que se abre al tocarlo lleva «›».
 
 - Se vuelve con «‹ Volver» o arrastrando desde el borde izquierdo; la pantalla sigue al dedo y se queda si se suelta antes de un tercio.
-- La barra de pestañas se ve siempre. Tocarla vacía la pila.
+- La barra de pestañas se ve siempre. Tocarla vacía la pila; si hay un formulario con cambios, pregunta antes.
 - La cabecera mide lo mismo en todas partes: a la izquierda la inicial de quien mira o «Volver»; a la derecha, los verbos. El título grande está en el contenido y pasa a la barra, pequeño, al desplazar.
 - La inicial abre Ajustes, y su número dice cuánto espera respuesta o está sin leer. Sustituye al sobre y al botón de Ajustes; la lista está en Ajustes › Pendiente.
 - Al guardar se repinta la pestaña y la pantalla de arriba. Si lo que enseñaba ya no existe, esa pantalla se cierra.
@@ -27,11 +28,17 @@ Vive en `pwa/publico/js/pantallas.js`.
 
 ---
 
-## 3. Las hojas
+## 3. Los formularios y las preguntas
 
-Toda hoja de edición tiene la misma barra: «Cancelar» a la izquierda, el título en medio y «Crear» o «Guardar» a la derecha. Confirmar un borrado también es una hoja, con el verbo en rojo dentro.
+Todo formulario tiene la misma barra: «‹ Volver» a la izquierda, el título en medio y «Crear» o «Guardar» a la derecha, de modo que nunca hay que bajar para guardar. Borrar va al pie.
 
-El verbo no está debajo del formulario, de modo que nunca hay que bajar para guardar.
+- **Volver con algo cambiado pregunta** si se descarta, sea con «‹», arrastrando, con Escape o tocando otra pestaña. Sin cambios, sale sin más.
+- No se repinta con lo que llega de los demás: lo escrito a medias se queda.
+- Los que guardan en cada toque, o conservan aparte lo escrito, no preguntan.
+
+Una pregunta de sí o no —borrar, quitar, descartar— es una hoja que sube desde abajo, con «Cancelar» a la izquierda y la respuesta dentro. Al cancelarla, lo que hubiera debajo sigue como estaba.
+
+En el código son `abrirFormulario` (`pantallas.js`) y `abrirHoja` (`ui.js`). Queda una hoja que no es una pregunta: con quién se entra en la demostración, porque todavía no hay pantalla encima de la que abrirla.
 
 ---
 
@@ -39,7 +46,7 @@ El verbo no está debajo del formulario, de modo que nunca hay que bajar para gu
 
 Un campo es una fila: el nombre a la izquierda y el valor a la derecha. Las filas seguidas forman un grupo.
 
-- Una elección larga —de quién es, qué tipo, quién lo ve— enseña lo elegido y «›». Se abre dentro de la misma hoja y se vuelve con «‹ Volver»; si solo admite una respuesta, vuelve sola.
+- Una elección larga —de quién es, qué tipo, quién lo ve— enseña lo elegido y «›». Se abre dentro del mismo formulario y se vuelve con «‹ Volver»; si solo admite una respuesta, vuelve sola.
 - La fecha y la hora despliegan su calendario o su reloj bajo la fila.
 - Un texto largo ocupa el ancho entero, con su nombre encima.
 - «Más opciones» desaparece: en filas, el formulario entero cabe.

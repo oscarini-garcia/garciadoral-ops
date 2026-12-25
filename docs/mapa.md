@@ -58,7 +58,7 @@ tener que recorrer la aplicación entera cada vez.
   comensalesDichos
 - **asistente.js** — Lo que Claude puede hacer con la agenda: consultar, apuntar, cambiar y comentar, como quien…
   SERVIDOR · LECTURA · ESCRITURA · SUSTITUYE · activo · normalizar · conAnio · tituloDe
-  textoDe · enumerar · …y 15 más
+  textoDe · listaDe · …y 18 más
 - **avisos.js** — Lo que hace sonar un teléfono ajeno, decidido en el servidor.
   CATEGORIA_CAMBIO · CATEGORIA_CORRECCION · avisosDe · aparatosDe · olvidarToken
   empujarSolicitud · empujar
@@ -72,7 +72,7 @@ tener que recorrer la aplicación entera cada vez.
   COMENTABLES · esComentable · comentariosVisibles
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 27 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 32 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -158,7 +158,7 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeComentarios
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 27 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 32 más
 - **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
   hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosSinIngredientes
   componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato · …y 4 más
@@ -185,8 +185,8 @@ tener que recorrer la aplicación entera cada vez.
 - **novedades.js** — Qué cambió cada versión, en el idioma de quien la usa — el registro detrás de las tarjetas…
   NOVEDADES
 - **pantallas.js** — Las pantallas que entran por la derecha, una encima de otra, y el menú del «+».
-  alCambiarLaPila · hayPantallaAbierta · abrirPantalla · volver · cerrar · vaciarPila
-  repintarLaCima · encogerTitulo · abrirMenu
+  alCambiarLaPila · hayPantallaAbierta · abrirPantalla · abrirFormulario · cerrarFormulario
+  cerrarFormularios · alSalirDeTodo · volver · cerrar · vaciarPila · …y 3 más
 - **plugins.js** — Los plugins de la agenda: qué hay, en qué familia está cada uno y qué mandos comparten…
   PLUGINS · IDS_PLUGIN · pluginPorId · CON_CIRCULO · CON_NOMBRE · CIRCULO_POR_DEFECTO
   circuloAdmite · AVISO_CUMPLES_POR_DEFECTO · ajustesDe · nombreDePlugin · …y 27 más
@@ -204,7 +204,7 @@ tener que recorrer la aplicación entera cada vez.
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
-  abrirHoja · cerrarHoja · …y 18 más
+  abrirHoja · subirVerbos · …y 22 más
 - **version.js** — La versión de la aplicación, escrita donde la web puede leerla.
   VERSION_APP
 - **viajes.js** — Los viajes de cada uno, emparejados a partir de sus vuelos.
@@ -233,6 +233,8 @@ tener que recorrer la aplicación entera cada vez.
   abrirPlugins · actividadesDe · escapadasDe · abrirHojaDePlugin · TIPOS_DE_OTROS_PLUGINS
   tiposVisibles · quienesVan · opcionesDeNuevo · abrirFormularioActividad
   abrirFormularioEscapada · …y 1 más
+- **quien-lo-trae.js** — «Lo trae»: quién lleva un plato a una comida, elegido entre la gente y no escrito.
+  campoDeQuienTrae
 - **regalos.js** — Regalos: las ideas, los regalos y las ocasiones.
   reiniciarRegalos · pintarRegalos · seccionActual · nuevoEnRegalos · marcaDeSeleccionada
   personaDelCumple · ocasionDeEvento · abrirOcasion · abrirCumple · abrirDetalleIdea
@@ -333,8 +335,8 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `pwa/publico/js/app.js` §3 · `pwa/publico/js/cenas.js` §6
   `pwa/publico/js/compra-reglas.js` §3, §5, §9 · `pwa/publico/js/compra.js` §3
   `pwa/publico/js/sincronizacion.js` §5 · `pwa/publico/js/vistas/cenas.js` §6
-  `pwa/publico/js/vistas/comensales.js` §4 · `pwa/publico/js/vistas/compra.js`
-  `pwa/publico/js/vistas/semana.js` §4
+  `pwa/publico/js/vistas/comensales.js` §4 · `pwa/publico/js/vistas/compra.js` §3
+  `pwa/publico/js/vistas/quien-lo-trae.js` §4 · `pwa/publico/js/vistas/semana.js` §4
 - **`specs/despachador.md`**
   `scripts/agenda/__init__.py` §8 · `scripts/agenda/modelo.py` §5
   `scripts/agenda/semana.py` §8 · `scripts/callmebot.py` §6 · `scripts/despachar.py`
@@ -398,7 +400,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**491** en total.
+**492** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -418,7 +420,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/avisos.test.js` — 30
 - `api/test/celebraciones.test.js` — 8
 - `api/test/cenas.test.js` — 10
-- `api/test/compra.test.js` — 15
+- `api/test/compra.test.js` — 16
 - `api/test/cuenta.test.js` — 6
 - `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6
