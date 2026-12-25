@@ -166,7 +166,7 @@ tener que recorrer la aplicación entera cada vez.
   cargarRegistroDemo · componerDemo
 - **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
   RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
-  familiasDePersona · apellidosDeFamilia · nombreDeFamilia · interpretarLista · …y 2 más
+  familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 4 más
 - **festivos.js** — Los festivos en la aplicación: los oficiales que trae la instantánea, los apuntados a mano,…
   esFestivoManual · festivosOficiales · festivosApuntados · festivosDelDia · festivoQueAnula
   eventosDeFestivos · esDeFestivos · previsionesDe
@@ -341,7 +341,7 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `scripts/agenda/modelo.py` §7
 - **`specs/familias.md`**
   `api/src/filtrado.js` §2 · `api/src/repositorio.js` §2 · `api/test/familias.test.js` §2
-  `pwa/publico/js/familias.js` §2, §4 · `pwa/publico/js/vistas/familia.js` §3
+  `pwa/publico/js/familias.js` §2, §3, §4 · `pwa/publico/js/vistas/familia.js` §3
   `pwa/publico/js/vistas/familias.js` §3, §4
 - **`specs/modelo-datos.md`**
   `api/src/avisos.js` §2.9 · `api/src/comentables.js` §2.3 · `api/src/filtrado.js` §7.3
@@ -394,7 +394,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**487** en total.
+**488** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -416,7 +416,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 13
 - `api/test/cuenta.test.js` — 6
-- `api/test/familias.test.js` — 4
+- `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19
 - `api/test/lio.test.js` — 23

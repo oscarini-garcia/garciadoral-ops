@@ -38,7 +38,10 @@ pendiente. El hook lo inyecta al final del mapa.
   aquí. La cola de cambios sube de 40 en 40 (`TOPE_DE_LOTE`); **desde la 2.4.1**
   `sincronizar()` devuelve la que ya esté en marcha y acaba cuando no queda nada,
   reintenta los fallos y corta la petición que no contesta en 45 segundos. Las
-  dos listas ya están en producción. Queda: los cumpleaños, que ninguna trae.
+  dos listas ya están en producción. **Desde la 2.5.0 se puede quitar a alguien
+  de Gente**, solo o con su familia (`porQueNoSeQuita`, `repartoAlQuitar`), salvo
+  a quien tiene cuenta, es de casa o sale en algo apuntado. Queda: los
+  cumpleaños, que ninguna trae.
 - **El cuaderno de celebraciones (2.2.0, y 2.3.0 con las preguntas de la IA).** Decidido como A2 · B1 · C1 · D1,
   más el texto original, en `specs/propuesta-celebraciones.html` y especificado
   en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada

@@ -13,7 +13,7 @@ Especificación de la 2.4.0. La gente de fuera de casa se conoce por familias y 
 - `familia`: nombre y círculo donde sale, `extendida` o `amigos`. No es el círculo «Familia», que son los cuatro de casa.
 - El nombre va con guion entre los dos apellidos, «Pérez-Soler», y así se guarda aunque se escriba con espacio. Con más palabras, una partícula o un paréntesis se deja como venga. La migración `0037` lo puso en las que ya había y dio apellido a quien no lo tenía: los dos a un hijo, y uno a cada cabeza.
 - `familia_miembro`: familia, persona y relación —`padre`, `madre`, `pareja`, `hijo`, `otro`—. Su identificador es `miembro:<familia>:<persona>`, así que volver a añadir a alguien es la misma fila.
-- Las lee quien ya ve a las personas y las escribe solo quien administra. Quitar una familia no quita a nadie.
+- Las lee quien ya ve a las personas y las escribe solo quien administra. Quitar una familia no quita a nadie si no se pide (§3).
 - El género no se deduce de un nombre: sin él se escribe «hijo/a».
 
 ## 3. Las pantallas
@@ -21,6 +21,7 @@ Especificación de la 2.4.0. La gente de fuera de casa se conoce por familias y 
 - **Familias**: por círculo, una fila por familia con los nombres de pila. Al final, «Sin familia» con cuántos son.
 - **Una familia**: su gente, primero quien la encabeza, con la relación y el cumpleaños. «Añadir a alguien» busca o crea sin cerrar la hoja; un hijo creado ahí toma los apellidos de la familia si no se escriben otros. «Editar» cambia el nombre, el círculo y la relación de cada uno.
 - **La ficha** de una persona dice en qué familias está. En la lista, quien no tiene parentesco lleva debajo el nombre de su familia.
+- **Quitar** (2.5.0): al quitar una familia se elige si sale también su gente, con los nombres a la vista, y una persona suelta se quita desde el final de «Editar» en su ficha. No sale de Gente quien es de casa, tiene cuenta —las dos cosas las comprueba también el Worker— o está en un regalo, una idea, una ocasión o un evento; ni, al quitar una familia, quien está en otra. Quitar es apagar la ficha (`activa = 0`), no borrarla.
 - **El buscador** encuentra también familias.
 
 ## 4. Pegar una lista
