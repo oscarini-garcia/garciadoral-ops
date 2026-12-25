@@ -140,7 +140,7 @@ tener que recorrer la aplicación entera cada vez.
 - **aeropuertos.js** — De código de aeropuerto a ciudad.
   AEROPUERTOS · ciudadDeAeropuerto
 - **almacen.js** — Almacén local.
-  guardarDocumento · leerDocumento · guardarInstantanea · leerInstantanea · encolarCambio
+  guardarDocumento · leerDocumento · guardarInstantanea · leerInstantanea · encolarCambios
   leerCola · vaciarCola · olvidarTodo · guardarSesion · leerSesion · …y 9 más
 - **app.js** — Arranque y navegación.
   TEXTO_SINCRONIZACION

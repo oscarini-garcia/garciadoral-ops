@@ -35,8 +35,10 @@ pendiente. El hook lo inyecta al final del mapa.
   «familia»** ni con `rama`, que se retiró. Las escribe solo quien administra.
   **«Pegar una lista»** es cómo entran los amigos de Ballenita y la extendida de
   Xmas OPS sin pasar por este repositorio, que es público: los nombres no van
-  aquí. La cola de cambios sube de 40 en 40 (`TOPE_DE_LOTE`). Queda: pegar esas
-  dos listas en producción, y los cumpleaños, que ninguna de las dos trae.
+  aquí. La cola de cambios sube de 40 en 40 (`TOPE_DE_LOTE`); **desde la 2.4.1**
+  `sincronizar()` devuelve la que ya esté en marcha y acaba cuando no queda nada,
+  reintenta los fallos y corta la petición que no contesta en 45 segundos. Las
+  dos listas ya están en producción. Queda: los cumpleaños, que ninguna trae.
 - **El cuaderno de celebraciones (2.2.0, y 2.3.0 con las preguntas de la IA).** Decidido como A2 · B1 · C1 · D1,
   más el texto original, en `specs/propuesta-celebraciones.html` y especificado
   en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada

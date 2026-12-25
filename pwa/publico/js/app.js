@@ -1680,6 +1680,7 @@ function informeDelFallo(situacion) {
     // enseña: eso es lo que se busca en un motor y lo que reconoce quien pueda
     // arreglarlo. En la pantalla estorba; en lo que se pega, no.
     situacion.detalle && situacion.detalle !== situacion.motivo ? situacion.detalle : null,
+    situacion.porSubir ? `Por subir: ${situacion.porSubir}` : null,
     `API: ${configuracion.api || '(sin configurar)'}`,
     situacion.ultima ? `Última correcta: ${formatearHace(situacion.ultima)}` : 'Nunca ha llegado a sincronizar',
   ].filter(Boolean).join('\n');
@@ -1808,12 +1809,19 @@ function bloqueDeSincronizacion(dentro) {
       vaciar(progreso).append(...contado);
     };
 
-    contar(paso('Subiendo lo pendiente y trayendo lo nuevo…', 'curso'));
+    const faltan = ({ porSubir }) => paso(porSubir
+      ? `Subiendo… ${porSubir === 1 ? 'queda 1 cambio' : `quedan ${porSubir} cambios`}`
+      : 'Subiendo lo pendiente y trayendo lo nuevo…', 'curso');
+    contar(faltan(estado()));
+    const dejarDeContar = suscribir((_, situacion) => {
+      if (situacion.estado === 'sincronizando') { contado.pop(); contar(faltan(situacion)); }
+    });
     try {
       await sincronizar();
     } catch {
       /* el estado lo cuenta abajo, con su motivo */
     }
+    dejarDeContar();
     const situacion = estado();
     contado.pop();
     if (situacion.estado === 'al-dia') {

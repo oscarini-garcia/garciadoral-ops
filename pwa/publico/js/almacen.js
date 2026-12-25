@@ -70,9 +70,15 @@ export const leerInstantanea = () => leerDocumento('instantanea');
 /**
  * Cola de cambios pendientes de subir. Sobrevive al cierre de la aplicación y
  * a los cortes de red: es la mitad local del flujo de sincronización.
+ *
+ * Van todos en una transacción: lo que es un solo gesto entra entero o no entra,
+ * aunque la aplicación se cierre a mitad.
  */
-export function encolarCambio(cambio) {
-  return transaccion(['cola'], 'readwrite', (tx) => tx.objectStore('cola').add(cambio));
+export function encolarCambios(cambios) {
+  return transaccion(['cola'], 'readwrite', (tx) => {
+    const almacen = tx.objectStore('cola');
+    for (const cambio of cambios) almacen.add(cambio);
+  });
 }
 
 export function leerCola() {

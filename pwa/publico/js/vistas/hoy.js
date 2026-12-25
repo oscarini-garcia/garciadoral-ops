@@ -82,12 +82,14 @@ export function tituloDeHoy(ctx) {
  *
  * «Sincronizando» no se cuenta: dura un segundo y aparecería y desaparecería
  * sola en cada apertura, que es exactamente el parpadeo que hace que la gente
- * deje de mirar un indicador.
+ * deje de mirar un indicador. Salvo que suba una lista larga: entonces dura, y
+ * cerrar la aplicación a mitad la deja a medias.
  */
 function avisoDeSincronizacion() {
   const situacion = estado();
   if (situacion.estado === 'sin-conexion') return 'Sin conexión · lo escrito se subirá solo';
   if (situacion.estado === 'error') return 'Sin sincronizar · se reintenta solo';
+  if (situacion.estado === 'sincronizando' && situacion.porSubir >= 40) return `Subiendo · quedan ${situacion.porSubir} cambios`;
   return null;
 }
 
