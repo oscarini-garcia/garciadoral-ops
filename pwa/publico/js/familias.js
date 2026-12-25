@@ -50,6 +50,13 @@ export function familiasDePersona(datos, personaId) {
 export const apellidosDeFamilia = (nombre) =>
   String(nombre || '').replace(/\([^)]*\)/g, ' ').replace(/[?\-–]/g, ' ').replace(/\s+/g, ' ').trim();
 
+/** El nombre como se escribe en casa: «Pérez Soler» es «Pérez-Soler». Con más
+ *  palabras, una partícula o un paréntesis se deja como venga. */
+export function nombreDeFamilia(nombre) {
+  const limpio = String(nombre || '').trim().replace(/\s+/g, ' ');
+  return /^(?!(?:de|del|la) )[^\s\-()?]+ [^\s\-()?]+$/i.test(limpio) ? limpio.replace(' ', '-') : limpio;
+}
+
 // ------------------------------------------------------- Pegar una lista --
 
 const PALABRAS = {
@@ -143,7 +150,7 @@ export function planDeLista(datos, familias, circulo) {
     const existente = actuales.find((f) => palabras(apellidosDeFamilia(f.nombre)).join(' ') === palabras(apellidosDeFamilia(familia.nombre)).join(' ')
       && normalizar(f.nombre.match(/\(([^)]*)\)/)?.[1]) === normalizar(familia.nombre.match(/\(([^)]*)\)/)?.[1]));
     return {
-      nombre: existente?.nombre || familia.nombre,
+      nombre: existente?.nombre || nombreDeFamilia(familia.nombre),
       familia: existente || null,
       miembros: familia.miembros.map((miembro) => {
         // La misma persona en dos líneas es un solo hueco compartido: lo que se

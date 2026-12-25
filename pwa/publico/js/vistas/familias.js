@@ -11,7 +11,7 @@ import { guardar, guardarVarios } from '../sincronizacion.js';
 import { CIRCULOS, nombreCompleto, normalizar, nuevoId } from '../modelo.js';
 import {
   RELACIONES, TOPE_DE_FAMILIA, apellidosDeFamilia, cambiosDelPlan, encabezan, familiasDe, familiasDePersona,
-  idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista,
+  idDeMiembro, interpretarLista, nombreDeFamilia, palabraDeRelacion, planDeLista,
 } from '../familias.js';
 import { abrirFicha, celdaDeCumple, tablaDePersonas } from './familia.js';
 
@@ -172,7 +172,7 @@ function abrirAnadir(id, ctx) {
 export function abrirFormularioFamilia(ctx, { id = null, circulo = 'extendida' } = {}) {
   const una = id ? familia(ctx, id) : null;
   abrirHoja(una ? 'Editar la familia' : 'Nueva familia', (cuerpo) => {
-    const nombre = entrada({ value: una?.nombre || '', placeholder: 'Pérez Soler', maxlength: TOPE_DE_FAMILIA, autocomplete: 'off' });
+    const nombre = entrada({ value: una?.nombre || '', placeholder: 'Pérez-Soler', maxlength: TOPE_DE_FAMILIA, autocomplete: 'off' });
     const donde = seleccion(ABIERTOS.map((c) => ({ valor: c, texto: CIRCULOS[c] })), una?.circulo || circulo);
     const relaciones = (una?.miembros || []).map((m) => ({
       m, control: seleccion([...deRelacion(), { valor: 'quitar', texto: 'Quitar de aquí' }], m.relacion),
@@ -193,7 +193,7 @@ export function abrirFormularioFamilia(ctx, { id = null, circulo = 'extendida' }
           if (!nombre.value.trim()) { avisar('Falta el nombre'); nombre.focus(); return; }
           const suId = una?.id || nuevoId();
           await guardarVarios([
-            { tipo: 'familia', id: suId, campos: { nombre: nombre.value.trim(), circulo: donde.value, activo: 1 } },
+            { tipo: 'familia', id: suId, campos: { nombre: nombreDeFamilia(nombre.value), circulo: donde.value, activo: 1 } },
             ...relaciones.filter(({ m, control }) => control.value !== m.relacion).map(({ m, control }) => ({
               tipo: 'familia_miembro', id: m.id, campos: control.value === 'quitar' ? { activo: 0 } : { relacion: control.value },
             })),
@@ -229,7 +229,7 @@ function confirmarQuitar(una, ctx) {
 export function abrirPegarLista(ctx, { circulo = 'amigos', texto = '' } = {}) {
   abrirHoja('Pegar una lista', (cuerpo) => {
     const donde = seleccion(ABIERTOS.map((c) => ({ valor: c, texto: CIRCULOS[c] })), circulo);
-    const area = el('textarea', { rows: 9, class: 'cuaderno-area', placeholder: 'Pérez Soler: Luis (padre), Marta (madre), Nora (hija)' });
+    const area = el('textarea', { rows: 9, class: 'cuaderno-area', placeholder: 'Pérez-Soler: Luis (padre), Marta (madre), Nora (hija)' });
     area.value = texto;
     enfocarAlAbrir(area);
     cuerpo.append(

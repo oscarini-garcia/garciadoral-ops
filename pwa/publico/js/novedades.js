@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.4.3',
+    fecha: '2026-12-25',
+    titulo: 'Los apellidos, en su sitio',
+    lineas: [
+      'Todas las familias se escriben con guion, como «Pérez-Soler».',
+      'A quien no tenía apellidos se le ha puesto el que le toca por su familia.',
+    ],
+  },
+  {
     version: '2.4.2',
     fecha: '2026-12-25',
     titulo: 'De una persona a su familia',

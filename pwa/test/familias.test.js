@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista,
+  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia
 } from '../publico/js/familias.js';
 
 const persona = (id, nombre, apellidos = '', campos = {}) => ({ id, nombre, apellidos, circulo: 'amigos', activa: true, ...campos });
@@ -68,7 +68,7 @@ test('con apellidos, la misma persona en dos familias es una', () => {
   const datos = aplicar({}, cambios);
   const id = datos.personas[0].id;
   // La que encabeza va la primera.
-  assert.deepEqual(familiasDePersona(datos, id).map((x) => x.familia.nombre), ['Pérez Ruiz', 'Pérez Soler']);
+  assert.deepEqual(familiasDePersona(datos, id).map((x) => x.familia.nombre), ['Pérez-Ruiz', 'Pérez-Soler']);
 });
 
 test('traer la misma lista dos veces no crea a nadie', () => {
@@ -104,4 +104,11 @@ test('quien ya no está no sale, y el género solo se dice si consta', () => {
   const [una, ...resto] = familiasDe(datos);
   assert.equal(resto.length, 0);
   assert.deepEqual(una.miembros.map((m) => palabraDeRelacion(m.relacion, m.persona)), ['hija', 'hijo/a']);
+});
+
+test('dos apellidos se escriben con guion, y lo demás se deja', () => {
+  for (const [escrito, queda] of [
+    [' Pérez  Soler ', 'Pérez-Soler'], ['Pérez-Soler', 'Pérez-Soler'], ['Pérez', 'Pérez'],
+    ['De Miguel', 'De Miguel'], ['Mas (Pol)', 'Mas (Pol)'], ['Vidal ?', 'Vidal ?'], ['De la Roca Gil', 'De la Roca Gil'],
+  ]) assert.equal(nombreDeFamilia(escrito), queda);
 });

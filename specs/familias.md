@@ -11,6 +11,7 @@ Especificación de la 2.4.0. La gente de fuera de casa se conoce por familias y 
 ## 2. Los datos
 
 - `familia`: nombre y círculo donde sale, `extendida` o `amigos`. No es el círculo «Familia», que son los cuatro de casa.
+- El nombre va con guion entre los dos apellidos, «Pérez-Soler», y así se guarda aunque se escriba con espacio. Con más palabras, una partícula o un paréntesis se deja como venga. La migración `0037` lo puso en las que ya había y dio apellido a quien no lo tenía: los dos a un hijo, y uno a cada cabeza.
 - `familia_miembro`: familia, persona y relación —`padre`, `madre`, `pareja`, `hijo`, `otro`—. Su identificador es `miembro:<familia>:<persona>`, así que volver a añadir a alguien es la misma fila.
 - Las lee quien ya ve a las personas y las escribe solo quien administra. Quitar una familia no quita a nadie.
 - El género no se deduce de un nombre: sin él se escribe «hijo/a».
