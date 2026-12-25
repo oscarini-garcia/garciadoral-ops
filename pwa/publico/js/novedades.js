@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.4.1',
+    fecha: '2026-12-25',
+    titulo: 'Subir sin quedarse a medias',
+    lineas: [
+      '«Comprobar ahora» espera a que termine la subida, y dice cuántos cambios quedan.',
+      'Si la subida se corta, se reintenta sola.',
+      'Tocar dos veces seguidas ya no amplía la pantalla.',
+    ],
+  },
+  {
     version: '2.4.0',
     fecha: '2026-12-25',
     titulo: 'Gente, por familias',

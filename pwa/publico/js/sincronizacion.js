@@ -12,7 +12,7 @@
  */
 
 import {
-  encolarCambio, guardarInstantanea, leerCola, leerInstantanea, vaciarCola,
+  encolarCambios, guardarInstantanea, leerCola, leerInstantanea, vaciarCola,
 } from './almacen.js';
 import { ahora, estaActivo } from './modelo.js';
 
@@ -53,13 +53,20 @@ let estadoActual = {
   estado: navigator.onLine ? 'al-dia' : 'sin-conexion', ultima: null, rechazados: [], motivo: null,
 };
 const suscriptores = new Set();
-let sincronizando = false;
 // Un cambio que llega mientras otra sincronización está en vuelo pide otra
 // vuelta al terminar: si no, se quedaba en la cola hasta el siguiente aviso.
 let otraVuelta = false;
 /** Cuántos cambios van en una petición. Traer una lista de familias son cientos,
  *  y cada uno son varias consultas en el Worker, que tiene un tope por petición. */
 const TOPE_DE_LOTE = 40;
+/** La sincronización en marcha. Quien la pide mientras tanto espera a esta. */
+let enCurso = null;
+/** Cuántos cambios quedan en la cola, para decirlo mientras suben. */
+let porSubir = 0;
+let fallosSeguidos = 0;
+let reintento = null;
+const ESPERAS_DE_REINTENTO = [3000, 10000, 30000, 60000];
+const PLAZO_DE_PETICION = 45000;
 
 export const instantanea = () => instantaneaActual;
 export const estado = () => estadoActual;
@@ -89,7 +96,7 @@ function anunciar() {
  * siquiera la alcanza, sin abrir la consola de Safari.
  */
 function fijarEstado(estado, ultima = estadoActual.ultima, rechazados = [], fallo = {}) {
-  estadoActual = { estado, ultima, rechazados, motivo: fallo.motivo || null, detalle: fallo.detalle || null };
+  estadoActual = { estado, ultima, rechazados, motivo: fallo.motivo || null, detalle: fallo.detalle || null, porSubir };
   anunciar();
 }
 
@@ -179,6 +186,9 @@ export function detener() {
   window.removeEventListener('offline', alPerderLaRed);
   document.removeEventListener('visibilitychange', alCambiarVisibilidad);
 
+  clearTimeout(reintento);
+  fallosSeguidos = 0;
+  porSubir = 0;
   configuracion = { base: '', token: '', demostracion: false };
   instantaneaActual = null;
   estadoActual = { estado: navigator.onLine ? 'al-dia' : 'sin-conexion', ultima: null, rechazados: [] };
@@ -209,7 +219,7 @@ export async function guardar(tipo, id, campos) {
   anunciar();
 
   if (!configuracion.demostracion) {
-    encolarCambio(cambio)
+    encolarCambios([cambio])
       .then(() => sincronizar())
       .catch((error) => console.warn('no se ha podido encolar el cambio', error));
   }
@@ -229,10 +239,7 @@ export async function guardarVarios(cambios) {
   anunciar();
 
   if (!configuracion.demostracion) {
-    (async () => {
-      for (const cambio of conMarca) await encolarCambio(cambio);
-      await sincronizar();
-    })().catch((error) => console.warn('no se han podido encolar los cambios', error));
+    encolarCambios(conMarca).then(() => sincronizar()).catch((error) => console.warn('no se han podido encolar los cambios', error));
   }
   return instantaneaActual;
 }
@@ -738,25 +745,66 @@ export const guardarAjustesDeIa = (campos) =>
 export const probarRedaccion = (fecha, eventos = []) =>
   peticion('/api/ia/probar', { method: 'POST', body: JSON.stringify({ fecha, eventos }) });
 
-export async function sincronizar() {
-  if (configuracion.demostracion) return instantaneaActual;
-  if (sincronizando) { otraVuelta = true; return instantaneaActual; }
-  if (!navigator.onLine) { fijarEstado('sin-conexion'); return instantaneaActual; }
+export function sincronizar() {
+  if (configuracion.demostracion) return Promise.resolve(instantaneaActual);
+  if (enCurso) { otraVuelta = true; return enCurso; }
+  clearTimeout(reintento);
+  enCurso = darVueltas().finally(() => { enCurso = null; });
+  return enCurso;
+}
 
-  sincronizando = true;
-  fijarEstado('sincronizando');
+/** Vueltas hasta que no quede nada por subir, o hasta que una falle. */
+async function darVueltas() {
+  let bien;
+  do {
+    otraVuelta = false;
+    bien = await unaVuelta();
+  } while (bien && otraVuelta);
+  if (bien) fallosSeguidos = 0;
+  else if (estadoActual.estado === 'error') reintentarLuego();
+  return instantaneaActual;
+}
+
+/** Un fallo se reintenta solo, cada vez más tarde y unas pocas veces. Después
+ *  esperan la red, volver a la aplicación o el siguiente cambio. */
+function reintentarLuego() {
+  const espera = ESPERAS_DE_REINTENTO[fallosSeguidos];
+  fallosSeguidos += 1;
+  if (espera === undefined) { fallosSeguidos = 0; return; }
+  reintento = setTimeout(() => { sincronizar(); }, espera);
+}
+
+/** Una petición que no contesta no puede dejar la sincronización ocupada para
+ *  siempre: iOS suspende la aplicación con la petición a medias. Repetir un lote
+ *  que sí llegó no duplica nada. */
+function conPlazo(promesa) {
+  let reloj;
+  return Promise.race([
+    promesa,
+    new Promise((_, rechazar) => {
+      reloj = setTimeout(() => rechazar(new Error('la API tarda demasiado en contestar')), PLAZO_DE_PETICION);
+    }),
+  ]).finally(() => clearTimeout(reloj));
+}
+
+/** Sube un lote, o pide lo nuevo si no hay nada que subir. Dice si ha ido bien. */
+async function unaVuelta() {
+  if (!navigator.onLine) { fijarEstado('sin-conexion'); return false; }
 
   try {
-    const cola = (await leerCola()).slice(0, TOPE_DE_LOTE);
+    const cola = await leerCola();
+    const lote = cola.slice(0, TOPE_DE_LOTE);
+    porSubir = cola.length;
+    fijarEstado('sincronizando');
+
     let nueva;
     let noAplicados = [];
-
-    if (cola.length) {
-      const respuesta = await peticion('/api/cambios', {
+    if (lote.length) {
+      const respuesta = await conPlazo(peticion('/api/cambios', {
         method: 'POST',
-        body: JSON.stringify({ cambios: cola.map(({ orden, ...cambio }) => cambio) }),
-      });
-      await vaciarCola(cola[cola.length - 1].orden);
+        body: JSON.stringify({ cambios: lote.map(({ orden, ...cambio }) => cambio) }),
+      }));
+      await vaciarCola(lote[lote.length - 1].orden);
       nueva = respuesta.instantanea;
 
       noAplicados = (respuesta.resultados || []).filter((r) => !r.aplicado);
@@ -764,7 +812,7 @@ export async function sincronizar() {
         console.warn('Cambios no aplicados por el servidor:', noAplicados);
       }
     } else {
-      nueva = await peticion('/api/sync');
+      nueva = await conPlazo(peticion('/api/sync'));
     }
 
     // Lo guardado mientras la petición viajaba no está en la respuesta: se
@@ -775,23 +823,17 @@ export async function sincronizar() {
     const resto = await leerCola();
     for (const { orden, ...cambio } of resto) aplicarEnLocal(cambio);
     if (resto.length) { derivarEnLocal(); otraVuelta = true; }
+    porSubir = resto.length;
     await guardarInstantanea(instantaneaActual);
-    fijarEstado('al-dia', new Date().toISOString(), noAplicados);
+    fijarEstado(otraVuelta ? 'sincronizando' : 'al-dia', new Date().toISOString(), noAplicados);
+    return true;
   } catch (error) {
     if (error.sesionCaducada) {
       fijarEstado('sesion-caducada');
-      anunciar();
     } else {
       console.warn('Sincronización fallida:', error);
       fijarEstado(navigator.onLine ? 'error' : 'sin-conexion', undefined, [], motivoDe(error));
     }
-  } finally {
-    sincronizando = false;
+    return false;
   }
-
-  if (otraVuelta) {
-    otraVuelta = false;
-    if (estadoActual.estado === 'al-dia') queueMicrotask(() => { sincronizar(); });
-  }
-  return instantaneaActual;
 }
