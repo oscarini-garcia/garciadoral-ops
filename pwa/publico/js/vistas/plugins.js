@@ -38,7 +38,7 @@ import { lugarPorId, lugaresDe, nombreDeLugar } from '../sitios.js';
 import { abrirFormularioEvento, fechaQuePropone } from './semana.js';
 import { TIPO_COMIDA } from '../compra-reglas.js';
 import { hayCompra } from '../compra.js';
-import { abrirPantalla } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario } from '../pantallas.js';
 import { festivosApuntados, festivosOficiales, previsionesDe } from '../festivos.js';
 
 /** ¿Es de casa quien mira? Lío y Sitios solo existen para quien lo es. */
@@ -441,7 +441,7 @@ function bloqueDeViajes(cuerpo, ctx) {
 }
 
 function pedirEnlace(persona, ctx) {
-  abrirHoja(`El Flighty de ${persona.nombre}`, (cuerpo) => {
+  abrirFormulario(`El Flighty de ${persona.nombre}`, (cuerpo) => {
     const enlace = entrada({ type: 'url', placeholder: 'webcal://…', autocomplete: 'off', spellcheck: 'false' });
     cuerpo.append(campo('Enlace del calendario', enlace, 'En Flighty: Ajustes › Calendario › copiar el enlace de suscripción. Es un secreto: se guarda en el servidor y no vuelve a salir.'));
     const boton = el('button', {
@@ -455,7 +455,7 @@ function pedirEnlace(persona, ctx) {
           const { resumen } = await pegarEnlaceDeViajes(url, persona.id);
           await sincronizar().catch(() => {});
           avisar(resumen?.estado === 'ok' ? 'Enlace guardado y calendario leído' : 'Enlace guardado');
-          cerrarHoja();
+          cerrarFormulario();
           ctx.refrescar();
         } catch (error) {
           boton.disabled = false;
@@ -466,7 +466,6 @@ function pedirEnlace(persona, ctx) {
     }, ['Guardar']);
     cuerpo.append(el('div', { class: 'acciones' }, [
       boton,
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
     enfocarAlAbrir(enlace);
   });
@@ -615,7 +614,7 @@ function bloqueDeFestivos(cuerpo, ctx) {
 /** Añadir uno: el día, cómo se llama y a quién afecta. */
 function abrirFormularioFestivo(ctx) {
   const hoyIso = iso(hoy());
-  abrirHoja('Nuevo festivo', (cuerpo) => {
+  abrirFormulario('Nuevo festivo', (cuerpo) => {
     const propuesta = iso(fechaQuePropone());
     const fecha = selectorDeFecha({ valor: propuesta > hoyIso ? propuesta : hoyIso, min: hoyIso });
     const nombre = entrada({ placeholder: 'Libre disposición del cole', 'aria-label': 'Cómo se llama' });
@@ -667,12 +666,11 @@ function abrirFormularioFestivo(ctx) {
               participantes: [...afectados].map((persona_id) => ({ persona_id, rol: 'protagonista' })),
             });
             toque('media');
-            cerrarHoja();
+            cerrarFormulario();
             avisar('Festivo añadido');
             ctx.refrescar();
           },
         }, ['Crear']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -867,13 +865,13 @@ export function abrirFormularioActividad(ctx, { id = null, fecha = null } = {}) 
     onclick: async () => {
       await retirar('evento', existente.id);
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
       avisar('Recurrente borrada');
       ctx.refrescar();
     },
   }) : null;
 
-  abrirHoja(existente ? 'Editar la recurrente' : 'Nueva recurrente', (cuerpo) => {
+  abrirFormulario(existente ? 'Editar la recurrente' : 'Nueva recurrente', (cuerpo) => {
     const titulo = entrada({ value: borrador.titulo, placeholder: '🐴 Hípica' });
     if (!existente) enfocarAlAbrir(titulo);
 
@@ -1087,12 +1085,11 @@ export function abrirFormularioActividad(ctx, { id = null, fecha = null } = {}) 
           });
           recordarElegidos('evento', borrador.quien);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           avisar(existente ? 'Recurrente guardada' : 'Recurrente creada');
           ctx.refrescar();
         },
       }, [existente ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [borrar]);
 }
@@ -1134,13 +1131,13 @@ export function abrirFormularioEscapada(ctx, { id = null, fecha = null } = {}) {
       await deshacerLioDeEscapada(ctx, existente);
       await retirar('evento', existente.id);
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
       avisar('Escapada borrada');
       ctx.refrescar();
     },
   }) : null;
 
-  abrirHoja(existente ? 'Editar la escapada' : 'Nueva escapada', (cuerpo) => {
+  abrirFormulario(existente ? 'Editar la escapada' : 'Nueva escapada', (cuerpo) => {
     const sitio = el('select', { 'aria-label': 'Sitio' }, [
       el('option', { value: '' }, ['Sin sitio de Sitios']),
       ...lugares.map((lugar) => el('option', { value: lugar.id, selected: extra.lugar_id === lugar.id }, [nombreDeLugar(lugar)])),
@@ -1245,12 +1242,11 @@ export function abrirFormularioEscapada(ctx, { id = null, fecha = null } = {}) {
           await aplicarLioDeEscapada(ctx, { id: eventoId, ...campos, participantes: campos.participantes });
           recordarElegidos('evento', borrador.quien);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           avisar(existente ? 'Escapada guardada' : 'Escapada creada');
           ctx.refrescar();
         },
       }, [existente ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [borrar]);
 }

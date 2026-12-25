@@ -13,7 +13,7 @@
 import {
   abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, filaConFlecha, seleccion, vaciar,
 } from '../ui.js';
-import { abrirMenu, abrirPantalla, repintarLaCima } from '../pantallas.js';
+import { abrirFormulario, abrirMenu, abrirPantalla, cerrarFormulario, cerrarFormularios, repintarLaCima } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar, guardarVarios, repartirEnNotas, retirar } from '../sincronizacion.js';
 import { nuevoId } from '../modelo.js';
@@ -87,7 +87,7 @@ export function abrirCelebraciones(ctx) {
 
 /** Crear una celebración en un año, o corregir su nombre y su año. */
 function abrirFormularioDeCelebracion(ctx, { ficha = null, nombre: propuesto = '', anio }) {
-  abrirHoja(ficha ? 'Editar' : 'Una celebración', (cuerpo) => {
+  abrirFormulario(ficha ? 'Editar' : 'Una celebración', (cuerpo) => {
     const nombres = [...new Set([...fichasDe(ctx.vista.datos).map((f) => f.nombre), ...HABITUALES])];
     const lista = el('datalist', { id: 'celebracionesConocidas' }, nombres.map((n) => el('option', { value: n })));
     const nombre = entrada({
@@ -115,11 +115,10 @@ function abrirFormularioDeCelebracion(ctx, { ficha = null, nombre: propuesto = '
             await guardar('celebracion', nuevoId(), { nombre: texto, anio: elegido, texto: null, autor_id: ctx.vista.yo.id, activo: 1 });
           }
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           abrirCelebracion(ctx, claveDeCelebracion(texto), elegido);
         },
       }, [ficha ? 'Guardar' : 'Añadir']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [ficha ? botonIcono('borrar', {
     etiqueta: `Quitar ${ficha.nombre} ${ficha.anio}`, tono: 'peligro', onclick: () => confirmarQuitar(ctx, ficha),
@@ -140,6 +139,7 @@ function confirmarQuitar(ctx, ficha) {
             await guardarVarios(ficha.filas.map((f) => ({ tipo: 'celebracion', id: f.id, campos: { activo: 0 } })));
             toque('media');
             cerrarHoja();
+            cerrarFormulario();
             avisar(`${nombre}, quitada`);
           },
         }, ['Quitar']),
@@ -227,8 +227,8 @@ function filaDeNota(nota, abrir, ctx) {
 }
 
 /** El formulario de una nota, sirva para el cuaderno o para una propuesta. */
-function formularioDeNota(titulo, valores, { guardarla, cancelar, quitar = null, pie = null }) {
-  abrirHoja(titulo, (cuerpo) => {
+function formularioDeNota(titulo, valores, { guardarla, quitar = null, pie = null }) {
+  abrirFormulario(titulo, (cuerpo) => {
     let { verbo = 'repetir', tema = 'comida' } = valores;
     const que = entrada({ value: valores.titulo || '', maxlength: TOPE_DE_TITULO_DE_NOTA, autocomplete: 'off' });
     const detalle = el('textarea', { maxlength: TOPE_DE_DETALLE, rows: 3 });
@@ -251,7 +251,6 @@ function formularioDeNota(titulo, valores, { guardarla, cancelar, quitar = null,
           guardarla({ verbo, tema, titulo: texto, detalle: detalle.value.trim() || null });
         },
       }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cancelar }, ['Cancelar']),
     ]));
   }, [quitar ? botonIcono('borrar', { etiqueta: 'Quitar la nota', tono: 'peligro', onclick: quitar }) : null]);
 }
@@ -260,17 +259,16 @@ function abrirNota(ctx, ficha, nota) {
   const autor = nota?.autor_id && ctx.vista.persona(nota.autor_id);
   formularioDeNota(nota ? 'Una nota' : `${ficha.nombre} ${ficha.anio}`, nota || {}, {
     pie: autor ? `La escribió ${autor.nombre}.` : null,
-    cancelar: cerrarHoja,
     guardarla: async (campos) => {
       await guardar('nota_celebracion', nota?.id || nuevoId(),
         nota ? campos : { ...campos, celebracion_id: ficha.id, autor_id: ctx.vista.yo.id, activo: 1 });
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
     },
     quitar: nota ? async () => {
       await retirar('nota_celebracion', nota.id);
       toque('media');
-      cerrarHoja();
+      cerrarFormulario();
       avisar('Nota quitada');
     } : null,
   });
@@ -298,7 +296,7 @@ function cambioDeTexto(ficha, texto) {
 const cabe = (cambio) => !cambio || cambio.campos.texto.length <= TOPE_DE_CUADERNO;
 
 function abrirPegar(ctx, ficha) {
-  abrirHoja(`${ficha.nombre} ${ficha.anio}`, (cuerpo) => {
+  abrirFormulario(`${ficha.nombre} ${ficha.anio}`, (cuerpo) => {
     const area = areaDeTexto(aMedias.get(ficha.id)?.texto || '');
     area.addEventListener('input', () => aMedias.set(ficha.id, { texto: area.value }));
     enfocarAlAbrir(area);
@@ -323,12 +321,11 @@ function abrirPegar(ctx, ficha) {
           if (cambio) await guardarVarios([cambio]);
           aMedias.delete(ficha.id);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
         },
       }, ['Guardar solo el texto']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
-  });
+  }, [], { guardaSolo: true });
 }
 
 /** Pide el reparto y pasa a la revisión. Si falla, lo escrito se queda donde está. */
@@ -344,20 +341,22 @@ async function repartir(ctx, ficha, texto, { boton, estado, area }) {
     const notas = propuestas.filter((n) => !notaIgual(actual, n));
     if (!notas.length) throw new Error(propuestas.length ? 'todo eso ya estaba apuntado' : 'no ha salido ninguna nota');
     dejarAMedias(ficha, { texto, notas });
+    estado.textContent = '';
     if (area.isConnected) abrirRevision(ctx, ficha);
   } catch (error) {
-    boton.disabled = false;
-    area.readOnly = false;
     estado.dataset.tono = 'aviso';
     const motivo = navigator.onLine === false ? 'no hay conexión' : (error.message || String(error));
     estado.textContent = `No se ha podido repartir: ${motivo}. Puedes guardar el texto y repartirlo más tarde.`;
+  } finally {
+    boton.disabled = false;
+    area.readOnly = false;
   }
 }
 
 /** Una nota que la IA no ha entendido: su pregunta y lo que podría querer decir. */
-function abrirDuda(ctx, nota, { poner, corregir, cancelar }) {
+function abrirDuda(ctx, nota, { poner, corregir }) {
   const { duda, ...sola } = nota;
-  abrirHoja('Aclarar', (cuerpo) => {
+  abrirFormulario('Aclarar', (cuerpo) => {
     const respuesta = (texto, accion) => el('button', { class: 'fila-ajuste', type: 'button', onclick: () => { toque(); accion(); } }, [el('span', { texto })]);
     cuerpo.append(
       el('div', { class: 'grupo' }, [
@@ -369,9 +368,6 @@ function abrirDuda(ctx, nota, { poner, corregir, cancelar }) {
         respuesta('Escribirlo yo', corregir),
         respuesta('Dejarlo como está', () => poner(sola)),
       ]),
-      el('div', { class: 'acciones' }, [
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cancelar }, ['Volver']),
-      ]),
     );
   });
 }
@@ -381,13 +377,12 @@ function abrirRevision(ctx, ficha) {
   const pendiente = aMedias.get(ficha.id);
   if (!pendiente?.notas) return;
   const { notas, texto } = pendiente;
-  const volverAqui = () => { if (notas.length) abrirRevision(ctx, ficha); else { dejarAMedias(ficha, { texto }); abrirPegar(ctx, ficha); } };
+  const volverAqui = () => { if (notas.length) abrirRevision(ctx, ficha); else { dejarAMedias(ficha, { texto }); cerrarFormularios(); abrirPegar(ctx, ficha); } };
 
-  abrirHoja('Revisar', (cuerpo) => {
+  abrirFormulario('Revisar', (cuerpo) => {
     const corregir = (nota) => {
       const i = notas.indexOf(nota);
       formularioDeNota('Corregir', nota, {
-        cancelar: volverAqui,
         guardarla: (campos) => { notas[i] = campos; volverAqui(); },
         quitar: () => { notas.splice(i, 1); repintarLaCima({ soloVivas: true }); volverAqui(); },
       });
@@ -400,7 +395,7 @@ function abrirRevision(ctx, ficha) {
         el('div', { class: 'acordeon-lista' }, dudosas.map((nota) => filaDeNota({ ...nota, verbo: 'duda', detalle: nota.duda.pregunta }, () => {
           toque();
           abrirDuda(ctx, nota, {
-            poner: (clara) => { notas[notas.indexOf(nota)] = clara; volverAqui(); }, corregir: () => corregir(nota), cancelar: volverAqui,
+            poner: (clara) => { notas[notas.indexOf(nota)] = clara; volverAqui(); }, corregir: () => corregir(nota),
           });
         }, ctx))),
       ]));
@@ -427,18 +422,17 @@ function abrirRevision(ctx, ficha) {
             tipo: 'nota_celebracion', id: nuevoId(), campos: { ...nota, celebracion_id: actual.id, autor_id: ctx.vista.yo.id, activo: 1 },
           }))].filter(Boolean));
           toque('media');
-          cerrarHoja();
+          cerrarFormularios();
           avisar(`${cuantasNotas(notas.length)} en ${ficha.nombre} ${ficha.anio}`);
         },
       }, [`Guardar ${cuantasNotas(notas.length)}`]),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: () => { dejarAMedias(ficha, { texto }); abrirPegar(ctx, ficha); } }, ['Volver']),
     ]));
-  });
+  }, [], { guardaSolo: true });
 }
 
 /** El texto de un año, para corregirlo o volver a repartirlo. */
 function abrirTexto(ctx, ficha) {
-  abrirHoja(`${ficha.nombre} ${ficha.anio}`, (cuerpo) => {
+  abrirFormulario(`${ficha.nombre} ${ficha.anio}`, (cuerpo, capa) => {
     const area = areaDeTexto(ficha.texto);
     const estado = el('p', { class: 'pista', role: 'status', texto: 'Se guarda como lo escribes. Las notas no cambian al corregirlo.' });
     const escribirlo = async () => {
@@ -449,7 +443,7 @@ function abrirTexto(ctx, ficha) {
     };
     cuerpo.append(campo('Como lo escribisteis', area), estado, el('div', { class: 'acciones' }, [
       el('button', {
-        class: 'boton crecer', type: 'button', onclick: async () => { await escribirlo(); toque('media'); cerrarHoja(); },
+        class: 'boton crecer', type: 'button', onclick: async () => { await escribirlo(); toque('media'); cerrarFormulario(); },
       }, ['Guardar']),
       el('button', {
         class: 'boton', 'data-tono': 'discreto', type: 'button',
@@ -457,10 +451,10 @@ function abrirTexto(ctx, ficha) {
           const boton = evento.currentTarget;
           if (!area.value.trim()) return;
           await escribirlo();
+          capa.antes = null;
           repartir(ctx, ficha, area.value.trim(), { boton, estado, area });
         },
       }, ['Repartir en notas']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }

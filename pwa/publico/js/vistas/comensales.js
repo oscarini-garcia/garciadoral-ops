@@ -1,13 +1,14 @@
 /**
  * Quién viene a una comida con invitados: se elige la familia entera o persona a persona.
  *
- * Es una hoja y no una pantalla porque se rellena y se guarda de una vez
+ * Se rellena y se guarda de una vez
  * (`specs/compra-y-comidas-con-invitados.md` §4). Lo elegido son los
  * participantes del evento, los mismos de «Quién más va», y con ellos salen los
  * comensales: los que tienen nombre y los que vienen sin él.
  */
 
-import { abrirHoja, avisar, cerrarHoja, el, entrada, icono, vaciar } from '../ui.js';
+import { avisar, el, entrada, icono, vaciar } from '../ui.js';
+import { abrirFormulario, cerrarFormulario } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar } from '../sincronizacion.js';
 import { normalizar, nombreCompleto } from '../modelo.js';
@@ -20,7 +21,7 @@ export function abrirQuienViene(ctx, eventoId) {
   const evento = eventoAhora();
   if (!evento) return;
 
-  abrirHoja('Quién viene', (cuerpo) => {
+  abrirFormulario('Quién viene', (cuerpo) => {
     const antes = new Set(ctx.vista.participantes(evento));
     const elegidos = new Set(antes);
     const abiertos = new Set();
@@ -121,7 +122,7 @@ export function abrirQuienViene(ctx, eventoId) {
           class: 'boton crecer', type: 'button',
           onclick: async () => {
             const fresco = eventoAhora();
-            if (!fresco) { cerrarHoja(); return; }
+            if (!fresco) { cerrarFormulario(); return; }
             const comensales = elegidos.size + quedanSinNombre();
             if (comensales > TOPE_DE_COMENSALES) { avisar(`Son ${TOPE_DE_COMENSALES} como mucho`); return; }
             await guardar('evento', eventoId, {
@@ -129,11 +130,10 @@ export function abrirQuienViene(ctx, eventoId) {
               extra: { ...(fresco.extra || {}), comensales: comensales || null },
             });
             toque('media');
-            cerrarHoja();
+            cerrarFormulario();
             ctx.refrescar();
           },
         }, ['Guardar']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
     pintar();

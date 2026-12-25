@@ -194,16 +194,14 @@ const scrim = () => document.getElementById('scrim');
 let cerrarActual = null;
 
 /**
- * La hoja que sube desde abajo, y solo para **crear, editar y confirmar**. Lo
- * que se mira se abre como pantalla (`pantallas.js`), que entra por la derecha
- * y se vuelve de ella (specs/aplicacion-nativa.md §2 y §3).
+ * La hoja que sube desde abajo, y **solo para preguntar sí o no**. Lo que se
+ * mira y lo que se rellena entra por la derecha (`abrirPantalla` y
+ * `abrirFormulario`, en `pantallas.js`) y se vuelve de ello con «‹»
+ * (specs/aplicacion-nativa.md §2 y §3). Se pone encima de lo que hubiera, que
+ * sigue ahí al contestar.
  *
- * Lleva siempre la misma barra: la salida a la izquierda, el título en medio y
- * el verbo a la derecha. Nadie la construye a mano: los formularios siguen
- * terminando en su fila de `.acciones`, y aquí se suben a la barra «Cancelar» y
- * el verbo —los mismos nodos, así que conservan lo que hacen, si están
- * desactivados y el texto que les cambie—. Una confirmación no tiene campos y
- * se queda con sus botones abajo, donde se lee la pregunta antes de contestar.
+ * Lleva siempre la misma barra: «Cancelar» a la izquierda y el título en medio.
+ * La respuesta se queda abajo, donde se lee la pregunta antes de contestar.
  *
  * `acciones` son verbos sueltos —borrar, compartir— y van al final, con su
  * nombre escrito: en la barra ya no caben sin apretar el título.
@@ -228,13 +226,12 @@ export function abrirHoja(titulo, construir, acciones = []) {
   contenedor.append(barra, el('div', { class: 'hoja-desplazable' }, [cuerpo]));
   construir(cuerpo);
 
-  subirVerbos(cuerpo, izquierda, derecha);
+  subirVerbos(cuerpo, derecha, izquierda);
   if (!izquierda.childElementCount) {
     izquierda.append(el('button', { class: 'barra-verbo', type: 'button', onclick: cerrarHoja }, ['Cerrar']));
   }
 
-  const verbos = [].concat(acciones).filter(Boolean);
-  if (verbos.length) cuerpo.append(el('div', { class: 'filas-verbo' }, verbos.map(conSuNombre)));
+  verbosAlPie(cuerpo, acciones);
   agruparCampos(cuerpo);
 
   contenedor.hidden = false;
@@ -252,29 +249,40 @@ export function abrirHoja(titulo, construir, acciones = []) {
   return cuerpo;
 }
 
-/** Sube a la barra «Cancelar» y el verbo de un formulario. */
-function subirVerbos(cuerpo, izquierda, derecha) {
+/**
+ * Sube a la barra el verbo de un formulario y, en una hoja, también «Cancelar».
+ *
+ * Los formularios terminan en su fila de `.acciones` y nadie construye la barra
+ * a mano: se mueven los mismos nodos, así que conservan lo que hacen, si están
+ * desactivados y el texto que les cambie.
+ */
+export function subirVerbos(cuerpo, derecha, izquierda = null) {
   const fila = [...cuerpo.children].filter((n) => n.matches('.acciones:not(.en-su-sitio)')).pop();
   if (!fila) return;
-  const salida = [...fila.children].find((n) => /^(Cancelar|Volver)$/.test(n.textContent.trim()));
-  const conCampos = cuerpo.querySelector('.campo, input, textarea');
-  if (!conCampos && !salida) return;
+  const salida = izquierda && [...fila.children].find((n) => n.textContent.trim() === 'Cancelar');
 
   if (salida) {
     salida.className = 'barra-verbo';
     izquierda.append(salida);
   }
-  if (conCampos) {
+  // En una pregunta la respuesta se queda debajo de lo que se pregunta.
+  if (!izquierda) {
     const verbo = [...fila.children].find((n) => n.matches('button:not([data-tono="peligro"]):not([data-tono="discreto"])'));
     if (verbo) {
       verbo.className = 'barra-verbo barra-verbo-principal';
-      derecha.append(verbo);
+      derecha.replaceChildren(verbo);
     }
   }
   if (!fila.childElementCount) fila.remove();
 }
 
-/** Un verbo de icono, con su nombre al lado: al pie de una hoja hay sitio. */
+/** Los verbos sueltos —borrar, archivar—, al final y con su nombre escrito. */
+export function verbosAlPie(cuerpo, acciones) {
+  const verbos = [].concat(acciones).filter(Boolean);
+  if (verbos.length) cuerpo.append(el('div', { class: 'filas-verbo' }, verbos.map(conSuNombre)));
+}
+
+/** Un verbo de icono, con su nombre al lado: al pie hay sitio. */
 function conSuNombre(boton) {
   const nombre = boton.getAttribute('aria-label');
   if (nombre && !boton.textContent.trim()) boton.append(el('span', { texto: nombre }));
@@ -283,16 +291,13 @@ function conSuNombre(boton) {
 }
 
 function alPulsarEscape(evento) {
-  if (evento.key !== 'Escape') return;
-  if (volverDeAparte) volverDeAparte();
-  else cerrarHoja();
+  if (evento.key === 'Escape') cerrarHoja();
 }
 
 export function cerrarHoja() {
   hoja().hidden = true;
   scrim().hidden = true;
   document.body.classList.remove('con-hoja');
-  if (volverDeAparte && hoja().contains(aparteActual)) { volverDeAparte = null; aparteActual = null; }
   vaciar(hoja());
   document.removeEventListener('keydown', alPulsarEscape);
   cerrarActual = null;
@@ -934,11 +939,13 @@ function campoAparte(etiqueta, control, nota) {
 
   // En una elección única, tocar otra es haber terminado: se vuelve solo. Se
   // reconoce porque había una y sigue habiendo una, pero distinta; en una lista
-  // de varias, cada toque suma o quita.
+  // de varias, cada toque suma o quita; y la que puede pasar de una a otra sin
+  // haber terminado lo dice con `data-varias`.
   let antes = '';
   taller.addEventListener('click', () => {
     const ahora = elegidos().map((n) => n.textContent).join('|');
-    const unica = taller.querySelector('[data-unica]') || (antes && !antes.includes('|'));
+    const unica = !taller.querySelector('[data-varias]')
+      && (taller.querySelector('[data-unica]') || (antes && !antes.includes('|')));
     if (ahora !== antes && ahora && !ahora.includes('|') && unica && volverDeAparte) setTimeout(volverDeAparte, 170);
     antes = ahora;
   });
@@ -959,12 +966,12 @@ let volverDeAparte = null;
 let aparteActual = null;
 
 /**
- * Lleva `nodo` a un panel que entra por la derecha dentro de la hoja o de la
- * pantalla donde está su fila, y al volver lo devuelve a `sitio`. Es el mismo
+ * Lleva `nodo` a un panel que entra por la derecha dentro de la pantalla donde
+ * está su fila, y al volver lo devuelve a `sitio`. Es el mismo
  * control y no una copia: lo que tenga escrito o a medias sigue ahí.
  */
 function abrirAparte(titulo, nodo, sitio, desde) {
-  const marco = desde.closest('.hoja, .capa');
+  const marco = desde.closest('.capa');
   if (!marco || volverDeAparte) return;
   const panel = el('div', { class: 'aparte' }, [
     el('div', { class: 'barra hoja-barra' }, [
@@ -993,6 +1000,20 @@ function abrirAparte(titulo, nodo, sitio, desde) {
   };
 }
 
+/** Vuelve de la elección abierta aparte, si hay una. */
+export function cerrarAparte() {
+  if (!volverDeAparte) return false;
+  volverDeAparte();
+  return true;
+}
+
+/** Lo que se quita de en medio con una elección abierta dentro la suelta. */
+export function soltarAparte(marco) {
+  if (!aparteActual || !marco.contains(aparteActual)) return;
+  volverDeAparte = null;
+  aparteActual = null;
+}
+
 /** Los campos seguidos se dibujan como un solo grupo redondeado. */
 export function agruparCampos(contenedor) {
   for (const primero of [...contenedor.querySelectorAll('.campo')]) {
@@ -1017,11 +1038,12 @@ export function agruparCampos(contenedor) {
  * aquí y no repetida: había tres estrategias —esto mismo en línea, `autofocus`
  * en nodos insertados tarde, y el foco sin teclado de `abrirHoja`— y la misma
  * hoja de «apuntar algo» abría el teclado en un sitio y en otro no. El plazo es
- * para que la hoja haya subido: enfocar mientras se mueve deja el teclado
- * peleando con ella.
+ * para que la pantalla haya terminado de entrar: enfocar mientras se mueve
+ * arrastra la vista hacia un campo que todavía está fuera de ella. Cabe de
+ * sobra en el segundo que iOS da, desde el toque, para abrir el teclado.
  */
 export function enfocarAlAbrir(control) {
-  setTimeout(() => control.focus(), 60);
+  setTimeout(() => control.focus({ preventScroll: true }), 340);
 }
 
 export function entrada(atributos = {}) {

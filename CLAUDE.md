@@ -27,6 +27,18 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Lo que se rellena también entra por la derecha (2.8.0).** Decidido como
+  A1 · B1 · C4 · D1 en `specs/propuesta-pantallas-y-quien-lo-trae.html`; manda
+  `specs/aplicacion-nativa.md` §2 y §3. **`abrirFormulario`** (`pantallas.js`) para
+  crear, editar y elegir, con `cerrarFormulario()` al guardar; **`abrirHoja` solo
+  para preguntas de sí o no**, y se pone encima sin perder lo de debajo. Volver
+  con cambios pregunta (`alSalirDe`), comparando lo puesto con lo que había al
+  primer toque; `guardaSolo` lo evita. Lo que más abajo diga «hoja» de un
+  formulario es de antes de esto. **«Lo trae» se elige entre la gente**
+  (`vistas/quien-lo-trae.js`): `plato.lo_traen` (migración `0040`) lleva personas,
+  `familia:<id>` o `casa`, y `lo_trae` los nombres por escrito. Queda: pasar los
+  platos ya apuntados, que siguen con su nombre escrito, y confirmar en el
+  teléfono el teclado al abrir un formulario.
 - **Cuánto hay de cada plato, y las recetas desde Claude (2.7.0).** `plato.cantidad`
   y `plato.nota` son texto libre (migración `0039`) y no entran en la cuenta de
   la compra. `apuntar_receta` escribe el texto y `ingredientes_datos` de la misma

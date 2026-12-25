@@ -172,7 +172,7 @@ function comidaDeDemostracion() {
           { nombre: 'Romero', cantidad: 1, unidad: 'manojo', seccion: 'frutas' },
         ],
       }),
-      plato('pl-tarta', 'Tarta de queso', 'postre', { lo_trae: 'Laura' }),
+      plato('pl-tarta', 'Tarta de queso', 'postre', { lo_trae: 'la abuela', lo_traen: ['p-abuela'] }),
     ],
     compras: [
       articulo('co-cordero', 'Pierna de cordero', 'carne', de(['pl-cordero'], 3, 'kg')),

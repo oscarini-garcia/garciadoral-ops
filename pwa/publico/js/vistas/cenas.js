@@ -14,9 +14,9 @@
  */
 
 import {
-  abrirHoja, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
+  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
 } from '../ui.js';
-import { abrirPantalla, volver } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar, pedirReceta, proponerCenas, retirar } from '../sincronizacion.js';
 import { nuevoId } from '../modelo.js';
@@ -206,7 +206,7 @@ function abrirQueSeCena(fecha, ctx) {
   const cena = cenaDe(datos, fecha);
   const [a, m, d] = fecha.split('-').map(Number);
 
-  abrirHoja(`Cena del ${formatearFechaLarga(new Date(a, m - 1, d))}`, (cuerpo) => {
+  abrirFormulario(`Cena del ${formatearFechaLarga(new Date(a, m - 1, d))}`, (cuerpo) => {
     const lista = listaDeRecetas(datos);
     const que = entrada({ value: platoDe(datos, cena), placeholder: 'Lubina a la plancha', list: lista.id });
     const ninas = entrada({ value: platoDeLasNinas(datos, cena), placeholder: 'Lo mismo', list: lista.id });
@@ -222,11 +222,10 @@ function abrirQueSeCena(fecha, ctx) {
               await escribirNoche(datos, fecha, { que: que.value, ninas: ninas.value }, ctx.vista.yo.id);
             } else if (cena) await vaciarNoche(fecha);
             toque('media');
-            cerrarHoja();
+            cerrarFormulario();
             ctx.refrescar();
           },
         }, ['Guardar']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -359,7 +358,7 @@ export function abrirNoche(fecha, ctx) {
 function abrirRellenar(fechas, ctx) {
   const datos = ctx.vista.datos;
 
-  abrirHoja('Rellenar la semana', (cuerpo) => {
+  abrirFormulario('Rellenar la semana', (cuerpo) => {
     const hay = campoDespensa();
     const filas = fechas.map((fecha) => {
       const actual = laQueHay(datos, fecha);
@@ -468,7 +467,7 @@ function abrirRellenar(fechas, ctx) {
       if (!elegidas.length) return;
       toque('media');
       for (const fila of elegidas) await elegirPropuesta(datos, fila.fecha, elegida(fila), ctx.vista.yo.id);
-      cerrarHoja();
+      cerrarFormulario();
       avisar(elegidas.length === 1 ? 'Apuntada' : `Apuntadas ${elegidas.length}`);
       ctx.refrescar();
     };
@@ -481,7 +480,6 @@ function abrirRellenar(fechas, ctx) {
       lista,
       el('div', { class: 'acciones' }, [
         apuntar,
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -689,7 +687,7 @@ function bloqueDeReceta(receta, ctx) {
 function abrirFormularioReceta(ctx, id) {
   const receta = id ? recetaPorId(ctx.vista.datos, id) : null;
 
-  abrirHoja(receta ? receta.nombre : 'Una receta', (cuerpo) => {
+  abrirFormulario(receta ? receta.nombre : 'Una receta', (cuerpo) => {
     const nombre = entrada({ value: receta?.nombre || '', placeholder: 'Lubina a la plancha' });
     const como = entrada({ value: receta?.como || '', placeholder: 'Plancha' });
     const tiempo = entrada({ value: receta?.tiempo ?? '', placeholder: '15', inputmode: 'numeric' });
@@ -769,11 +767,10 @@ function abrirFormularioReceta(ctx, id) {
               activo: 1,
             });
             toque('media');
-            cerrarHoja();
+            cerrarFormulario();
             ctx.refrescar();
           },
         }, [receta ? 'Guardar' : 'Crear']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });

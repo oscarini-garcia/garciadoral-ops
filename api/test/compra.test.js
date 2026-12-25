@@ -266,6 +266,7 @@ test('lo comprado vuelve a hacer falta al apuntarlo otra vez, y «quitar_comprad
 
 test('una conversación entera: la comida, su menú, su compra, marcar y corregir', async () => {
   const env = casa();
+  env.DB.sqlite.prepare("INSERT INTO persona (id, nombre, circulo) VALUES ('p-laura', 'Laura', 'amigos')").run();
   const usar = await claude(env, 'p-oscar');
   const bien = async (...llamada) => {
     const { texto, error } = await usar(...llamada);
@@ -305,6 +306,41 @@ test('una conversación entera: la comida, su menú, su compra, marcar y corregi
   assert.match(await bien('editar_evento', { ref: evento, comensales: 10 }), /Comensales: 10/);
   assert.match(await bien('borrar', { ref: evento }), /Su compra sale también de la cesta/);
   assert.match(await bien('ver_compra'), /^General: 1 por comprar/);
+});
+
+test('quién trae un plato es gente, una familia o la casa, y no un texto suelto', async () => {
+  const env = casa();
+  const poner = (sql) => env.DB.sqlite.prepare(sql).run();
+  poner("INSERT INTO persona (id, nombre, apellidos, circulo) VALUES ('p-luis', 'Luis', 'Vega', 'amigos'), ('p-luis2', 'Luis', 'Gil', 'amigos')");
+  poner("INSERT INTO familia (id, nombre, circulo) VALUES ('f-gil', 'Gil', 'amigos')");
+  await cambiar(env, 'p-ana',
+    ['evento', 'ev', { titulo: 'Cena', inicio: `${dentroDe(5)}T21:00:00`, tipo_id: 'comida', extra: { comensales: 8 } }],
+    ['plato', 'pl', { evento_id: 'ev', nombre: 'Sopa', parte: 'entrante', lo_trae: 'Los de siempre', activo: 1 }]);
+  const fila = () => ({ ...env.DB.sqlite.prepare("SELECT lo_trae, lo_traen FROM plato WHERE id = 'pl'").get() });
+  const usar = await claude(env, 'p-ana');
+  const editar = (lo_trae) => usar('editar_plato', { ref: 'plato:pl', lo_trae });
+
+  // Lo escrito antes se sigue leyendo tal cual.
+  assert.match((await usar('ver_menu')).texto, /Sopa · lo trae Los de siempre/);
+
+  assert.match((await editar(['Carmen', 'los Gil'])).texto, /lo traen Carmen y los Gil/);
+  assert.deepEqual(fila(), { lo_trae: 'Carmen, Los Gil', lo_traen: '["p-tia","familia:f-gil"]' });
+  assert.match((await editar(['Luis Vega'])).texto, /lo trae Luis Vega/, 'con dos que se llaman igual, los apellidos');
+  assert.match((await editar(['la casa'])).texto, /lo pone la casa/);
+
+  const antes = fila();
+  assert.ok((await editar(['Luis'])).error, 'dos se llaman así: se pregunta');
+  assert.ok((await editar(['Las primas'])).error, 'no está en Gente');
+  assert.deepEqual(fila(), antes);
+
+  // Un teléfono sin actualizar manda solo el nombre: si no lo cambia, no se pierde nada.
+  await cambiar(env, 'p-ana', ['plato', 'pl', { lo_trae: antes.lo_trae, nota: 'Caliente' }]);
+  assert.deepEqual(fila(), antes);
+  await cambiar(env, 'p-ana', ['plato', 'pl', { lo_trae: 'Pepa' }]);
+  assert.deepEqual(fila(), { lo_trae: 'Pepa', lo_traen: null });
+
+  await editar([]);
+  assert.deepEqual(fila(), { lo_trae: null, lo_traen: null });
 });
 
 test('con dos comidas posibles se pregunta, y los comensales son de una comida', async () => {

@@ -12,8 +12,8 @@
  * únicos que pueden hacer algo al respecto.
  */
 
-import { abrirPantalla } from './pantallas.js';
-import { abrirHoja, avisar, campo, cerrarHoja, el, entrada, seleccion, vaciar } from './ui.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario } from './pantallas.js';
+import { avisar, campo, el, entrada, seleccion, vaciar } from './ui.js';
 import { listarSolicitudes, resolverSolicitud, sincronizar } from './sincronizacion.js';
 import { TAMANO_FAMILIA } from './modelo.js';
 import { formatearHace } from './semana.js';
@@ -134,7 +134,7 @@ function abrirAprobacion(solicitud, ctx) {
     ? `Dar acceso a ${solicitud.nombre_declarado}`
     : `Dar acceso a ${solicitud.correo || 'quien espera'}`;
 
-  abrirHoja(rotulo, (cuerpo) => {
+  abrirFormulario(rotulo, (cuerpo) => {
     const quien = seleccion(
       [
         { valor: '', texto: hayHueco ? 'Crear una ficha nueva en casa' : 'Crear una ficha nueva — no queda sitio en casa', desactivada: !hayHueco },
@@ -198,7 +198,6 @@ function abrirAprobacion(solicitud, ctx) {
           }, ctx, 'Acceso concedido');
         },
       }, ['Dar acceso']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -206,7 +205,7 @@ function abrirAprobacion(solicitud, ctx) {
 async function resolver(cuerpo, ctx, exito) {
   try {
     await resolverSolicitud(cuerpo);
-    cerrarHoja();
+    cerrarFormulario();
     avisar(exito);
     // La instantánea trae el recuento y, si se ha aprobado, la persona nueva.
     await sincronizar();

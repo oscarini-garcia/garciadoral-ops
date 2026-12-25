@@ -14,7 +14,7 @@ import {
   abrirHoja, acordeon, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, conVerbosAlDeslizar, el, entrada,
   filaConFlecha, icono, vaciar,
 } from '../ui.js';
-import { abrirPantalla, volver } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { marcarSeccionPlegada, seccionPlegada } from '../almacen.js';
 import { apuntarEnSitio, guardar, retirar, sugerirEmojiDeSitio } from '../sincronizacion.js';
 import { emojiVisible, estaActivo, nuevoId, partirEmoji, redaccionDisponible } from '../modelo.js';
@@ -614,7 +614,7 @@ function fraseDelVoto(ctx, votantes) {
 function abrirFormularioLugar(ctx, { id = null } = {}) {
   const lugar = id ? lugarPorId(ctx.vista.datos, id) : null;
 
-  abrirHoja(lugar ? 'Editar el sitio' : 'Un sitio nuevo', (cuerpo) => {
+  abrirFormulario(lugar ? 'Editar el sitio' : 'Un sitio nuevo', (cuerpo) => {
     // Un solo campo, con el emoji dentro del nombre. Antes eran dos, y el de al
     // lado tenía un emoji de ejemplo por marcador: **un marcador con emoji se ve
     // exactamente igual que un valor**, porque el color de un glifo de emoji se
@@ -694,7 +694,7 @@ function abrirFormularioLugar(ctx, { id = null } = {}) {
             activo: 1,
           });
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           // Un sitio recién creado se abre: lo que uno quiere después de
           // nombrarlo es apuntar la primera cosa, y ese es el sitio donde
           // las filas de escribir ya están esperando.
@@ -702,7 +702,6 @@ function abrirFormularioLugar(ctx, { id = null } = {}) {
           if (!id) irALugar(nuevo, ctx);
         },
       }, [id ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -714,7 +713,7 @@ function abrirFormularioApunte(ctx, {
   const destino = lugarId || apunte?.lugar_id;
   if (!destino) return;
 
-  abrirHoja(apunte ? 'Editar el apunte' : 'Apuntar algo', (cuerpo) => {
+  abrirFormulario(apunte ? 'Editar el apunte' : 'Apuntar algo', (cuerpo) => {
     // La fila de escribir de una sección ya sabe su clase, y el lápiz que
     // entrega lo escrito la trae puesta: no tiene sentido pedirla dos veces.
     let clase = apunte?.clase || claseInicial || CLASE_POR_DEFECTO;
@@ -787,11 +786,10 @@ function abrirFormularioApunte(ctx, {
             activo: 1,
           });
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
           ctx.refrescar();
         },
       }, [apunte ? 'Guardar' : 'Crear']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }

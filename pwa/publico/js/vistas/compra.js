@@ -1,8 +1,7 @@
 /**
  * La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su compra.
  *
- * Tres pantallas y todas son hojas (`specs/compra-y-comidas-con-invitados.md`
- * §3 a §7). **La cesta** tiene dos listas: General, que es la de casa de
+ * Son tres pantallas (`specs/compra-y-comidas-con-invitados.md` §3 a §7). **La cesta** tiene dos listas: General, que es la de casa de
  * siempre, y la de cada comida que viene. **El bloque de la comida** va dentro
  * del detalle de su evento: comensales, menú y los dos caminos a la compra. **El
  * repaso** enseña los ingredientes antes de añadirlos, porque una lista que se
@@ -14,18 +13,20 @@
  */
 
 import {
-  abrirHoja, avisar, botonIcono, campo, cerrarHoja, conVerbosAlDeslizar, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion, vaciar,
+  avisar, botonIcono, campo, conVerbosAlDeslizar, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion,
+  subirVerbos, vaciar,
 } from '../ui.js';
-import { abrirPantalla } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario } from '../pantallas.js';
 import { compartir, toque } from '../native.js';
 import { guardar, guardarVarios, pedirIngredientes, retirar, suscribir } from '../sincronizacion.js';
 import { formatearFechaLarga, hoy, iso, parsearMomento } from '../semana.js';
-import { leerVistaDeCompra, recordarVistaDeCompra } from '../almacen.js';
+import { leerVistaDeCompra, recordarElegidos, recordarVistaDeCompra } from '../almacen.js';
 import { nuevoId } from '../modelo.js';
 import {
   PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, menuDe, numeroDe, partirArticulo,
-  pendientes, platosDe, porPlato, porSeccion, textoDeCantidad, textoParaCompartir,
+  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, losQueTraen, menuDe, numeroDe, partirArticulo,
+  pendientes, platosDe, porPlato, porSeccion, quienLoTrae, textoDeCantidad,
+  textoParaCompartir,
 } from '../compra-reglas.js';
 import {
   alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, faltaDelPlato, hayCompra,
@@ -35,6 +36,7 @@ import {
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
 import { abrirReceta } from './cenas.js';
 import { abrirQuienViene } from './comensales.js';
+import { campoDeQuienTrae } from './quien-lo-trae.js';
 import { avisoDeOtrosAnios, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -295,7 +297,7 @@ const quitarArticulo = (id, despues = () => {}) => botonIcono('borrar', {
 function abrirArticulo(ctx, id) {
   const articulo = (ctx.vista.datos.compras || []).find((a) => a.id === id);
   if (!articulo) return;
-  abrirHoja(articulo.nombre, (cuerpo) => {
+  abrirFormulario(articulo.nombre, (cuerpo) => {
     const nombre = entrada({ value: articulo.nombre, maxlength: TOPE_DE_NOMBRE });
     const cantidad = entrada({
       value: articulo.cantidad === null || articulo.cantidad === undefined ? '' : String(articulo.cantidad).replace('.', ','),
@@ -343,12 +345,11 @@ function abrirArticulo(ctx, id) {
             || campos.unidad !== (articulo.unidad ?? null)) campos.origen = 'mano';
           await guardar('compra', id, campos);
           toque('media');
-          cerrarHoja();
+          cerrarFormulario();
         },
       }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
-  }, [quitarArticulo(id, cerrarHoja)]);
+  }, [quitarArticulo(id, cerrarFormulario)]);
 }
 
 // ------------------------------------------------------- La comida en su evento --
@@ -417,7 +418,7 @@ function pasoDeComensales(evento) {
 
 function filaDePlato(plato, ctx) {
   const faltan = faltaDelPlato(ctx.vista.datos, plato).length;
-  const pie = [plato.cantidad, plato.lo_trae ? `Lo trae ${plato.lo_trae}` : null, faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
+  const pie = [plato.cantidad, quienLoTrae(ctx.vista.datos, plato), faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
   const antes = resumenDeOtrosAnios(ctx.vista.datos, plato.nombre);
   return el('button', {
     class: 'comida-plato', type: 'button', onclick: () => { toque(); abrirPlato(ctx, plato.evento_id, plato.id); },
@@ -436,12 +437,12 @@ function abrirPlato(ctx, eventoId, id) {
   const plato = id ? (datos.platos || []).find((p) => p.id === id) : null;
   const recetas = (datos.recetas || []).filter((r) => r.activo !== false && r.activo !== 0);
 
-  abrirHoja(plato ? plato.nombre : 'Un plato', (cuerpo) => {
+  abrirFormulario(plato ? plato.nombre : 'Un plato', (cuerpo, capa) => {
     const lista = el('datalist', { id: 'platosDelRecetario' },
       [...new Set(recetas.map((r) => r.nombre))].sort((a, b) => a.localeCompare(b, 'es')).map((n) => el('option', { value: n })));
     const nombre = entrada({ value: plato?.nombre || '', maxlength: TOPE_DE_NOMBRE, list: 'platosDelRecetario', autocomplete: 'off' });
     if (!plato) enfocarAlAbrir(nombre);
-    const loTrae = entrada({ value: plato?.lo_trae || '', maxlength: TOPE_DE_NOMBRE });
+    const loTrae = campoDeQuienTrae(ctx, { eventoId, elegidos: losQueTraen(plato), escrito: plato?.lo_trae });
     const cantidad = entrada({ value: plato?.cantidad || '', maxlength: TOPE_DE_CUANTO, placeholder: '2 kg, 3 bandejas' });
     const nota = el('textarea', { rows: '2', maxlength: TOPE_DE_NOTA_DE_PLATO });
     nota.value = plato?.nota || '';
@@ -460,19 +461,19 @@ function abrirPlato(ctx, eventoId, id) {
     pintarPartes();
 
     cuerpo.append(lista, campo('Qué', nombre), campo('Cantidad', cantidad), campo('Parte', partes),
-      campo('Lo trae', loTrae, 'Si lo trae alguien, no suma nada a la compra.'), campo('Nota', nota), avisoDeOtrosAnios(ctx, nombre));
+      loTrae.nodo, campo('Nota', nota), avisoDeOtrosAnios(ctx, nombre));
 
-    // La receta del plato se abre en su pantalla, y la hoja se quita de delante.
+    // La receta se abre encima, y al volver sigue aquí lo que estuviera a medias.
     if (plato?.receta_id && recetas.some((r) => r.id === plato.receta_id)) {
       cuerpo.append(el('div', { class: 'grupo' }, [
-        filaConFlecha('Receta', () => { cerrarHoja(); abrirReceta(ctx, plato.receta_id); }),
+        filaConFlecha('Receta', () => abrirReceta(ctx, plato.receta_id)),
       ]));
     }
 
     if (plato) {
       const hermanos = menuDe(datos, eventoId).filter((p) => p.parte === plato.parte);
       const puesto = hermanos.findIndex((p) => p.id === id);
-      const mover = (haciaArriba) => async () => { toque(); await guardarVarios(alMover(datos, plato, haciaArriba)); cerrarHoja(); };
+      const mover = (haciaArriba) => async () => { toque(); await guardarVarios(alMover(datos, plato, haciaArriba)); cerrarFormulario(); };
       if (hermanos.length > 1) {
         cuerpo.append(el('div', { class: 'compra-verbos' }, [
           el('button', { class: 'boton-mini', type: 'button', disabled: puesto === 0, onclick: mover(true) }, ['Subir']),
@@ -485,7 +486,7 @@ function abrirPlato(ctx, eventoId, id) {
       const texto = nombre.value.trim();
       if (!texto) { avisar('Ponle un nombre'); nombre.focus(); return false; }
       const campos = {
-        nombre: texto, parte, lo_trae: loTrae.value.trim() || null,
+        nombre: texto, parte, ...loTrae.campos(),
         cantidad: cantidad.value.trim() || null, nota: nota.value.trim() || null,
       };
       if (!plato || texto !== plato.nombre) {
@@ -498,12 +499,13 @@ function abrirPlato(ctx, eventoId, id) {
       if (!plato) Object.assign(campos, { evento_id: eventoId, autor_id: ctx.vista.yo.id, activo: 1 });
       ultimaParte = parte;
       await guardar('plato', id || nuevoId(), campos);
+      recordarElegidos('plato', loTrae.ids());
       toque('media');
       return true;
     };
 
     cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', { class: 'boton crecer', type: 'button', onclick: async () => { if (await guardarPlato()) cerrarHoja(); } }, [plato ? 'Guardar' : 'Añadir']),
+      el('button', { class: 'boton crecer', type: 'button', onclick: async () => { if (await guardarPlato()) cerrarFormulario(); } }, [plato ? 'Guardar' : 'Añadir']),
       plato ? null : el('button', {
         class: 'boton', 'data-tono': 'discreto', type: 'button',
         onclick: async () => {
@@ -511,11 +513,12 @@ function abrirPlato(ctx, eventoId, id) {
           avisar(`Añadido: ${nombre.value.trim()}`);
           nombre.value = '';
           nombre.dispatchEvent(new Event('input'));
-          for (const otro of [loTrae, cantidad, nota]) otro.value = '';
+          for (const otro of [cantidad, nota]) otro.value = '';
+          loTrae.vaciar();
+          capa.antes = null;
           nombre.focus();
         },
       }, ['Y otro']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   }, [plato ? botonIcono('borrar', {
     etiqueta: 'Quitar del menú', tono: 'peligro',
@@ -524,7 +527,7 @@ function abrirPlato(ctx, eventoId, id) {
       await retirar('plato', id);
       toque('media');
       avisar(suyos ? 'Quitado del menú; repasa los ingredientes para ajustar la compra' : 'Quitado del menú');
-      cerrarHoja();
+      cerrarFormulario();
     },
   }) : null]);
 }
@@ -537,7 +540,7 @@ function abrirRepaso(ctx, eventoId) {
   // El repaso reparte por comensales, y sin saber cuántos no hay cuenta que hacer.
   if (!comensalesDe(evento)) { avisar('Di antes cuántos sois'); return; }
 
-  abrirHoja('Repasar los ingredientes', (cuerpo) => {
+  abrirFormulario('Repasar los ingredientes', (cuerpo, capa) => {
     const nodo = el('div', { class: 'compra-hoja' });
     cuerpo.append(nodo);
     const preparar = async (yaPropuestos = new Map()) => {
@@ -555,7 +558,9 @@ function abrirRepaso(ctx, eventoId) {
         }
         if (!nodo.isConnected) return;
       }
-      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: cerrarHoja, otraVez: () => preparar(propuestos) });
+      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: cerrarFormulario, otraVez: () => preparar(propuestos) });
+      // Las líneas llegan más tarde que la barra, y su verbo sube cuando están.
+      subirVerbos(nodo, capa.nodo.querySelector('.barra-derecha'));
     };
     preparar();
   });

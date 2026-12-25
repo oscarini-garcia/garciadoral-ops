@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  esBasico, necesidades, numeroDeLaCesta, comidasConCompra, partirArticulo, porPlato, repasar, seccionDe,
+  esBasico, necesidades, numeroDeLaCesta, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
   textoParaCompartir,
 } from '../publico/js/compra-reglas.js';
 import {
@@ -99,6 +99,21 @@ test('lo de varios platos sale bajo cada uno, y lo que se comparte es solo lo qu
   const grupos = porPlato(articulos, [plato('a', 'Uno'), plato('b', 'Dos')]);
   assert.deepEqual(grupos.map((g) => [g.nombre, g.articulos.map((a) => a.id)]), [['Uno', ['1', '2']], ['Dos', ['1']], ['Para toda la comida', ['3']]]);
   assert.doesNotMatch(textoParaCompartir('Cena', articulos), /Pan/);
+});
+
+test('quién trae un plato se dice por su nombre de ahora, y el escrito queda de reserva', () => {
+  const datos = {
+    personas: [{ id: 'a', nombre: 'Marta', apellidos: 'Gil' }, { id: 'b', nombre: 'Luis', apodo: 'Lucho' }, { id: 'c', nombre: 'Marta', apellidos: 'Vega', activa: 0 }],
+    familias: [{ id: 'f', nombre: 'Los Gil', activo: 1 }],
+  };
+  const dice = (lo_traen, lo_trae = null) => quienLoTrae(datos, { lo_traen, lo_trae });
+  assert.equal(dice(['a']), 'Lo trae Marta');
+  assert.equal(dice(['a', 'b', 'casa']), 'Lo traen Marta, Lucho y la casa');
+  assert.equal(dice(['familia:f']), 'Lo traen los Gil');
+  assert.equal(dice(['casa']), 'Lo pone la casa');
+  assert.equal(dice(['c'], 'Marta Vega'), 'Lo trae Marta Vega', 'quien ya no está en Gente');
+  assert.equal(dice(null, 'Las primas'), 'Lo trae Las primas');
+  assert.equal(dice(null), null);
 });
 
 test('aceptar el repaso guarda la receta para invitados, y un segundo repaso ya no propone nada', () => {

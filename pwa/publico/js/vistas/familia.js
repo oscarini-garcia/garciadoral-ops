@@ -11,7 +11,7 @@ import {
   el, vaciar, abrirHoja, cerrarHoja, campo, entrada, seleccion, avatar, avisar, botonIcono, icono,
   selectorDeFecha, masOpciones,
 } from '../ui.js';
-import { abrirPantalla } from '../pantallas.js';
+import { abrirFormulario, abrirPantalla, cerrarFormulario } from '../pantallas.js';
 import { compartir, toque } from '../native.js';
 import { buscarSanto, guardar, retirar } from '../sincronizacion.js';
 import { bloqueDeSolicitudes } from '../bandeja.js';
@@ -606,7 +606,7 @@ function textoDeLaPersona(persona, ctx) {
  * leyendo, con su «clave: valor» delante.
  */
 function abrirFormularioAtributo(personaId, ctx) {
-  abrirHoja('Añadir un dato', (cuerpo) => {
+  abrirFormulario('Añadir un dato', (cuerpo) => {
     const texto = el('textarea', {
       rows: '4',
       placeholder: 'Talla de calzado 39. Le tiran los libros de cocina y no come frutos secos.',
@@ -621,10 +621,9 @@ function abrirFormularioAtributo(personaId, ctx) {
           await guardar('atributo_persona', nuevoId(), {
             persona_id: personaId, clave: '', valor: texto.value.trim(), activo: 1,
           });
-          cerrarHoja(); ctx.refrescar();
+          cerrarFormulario(); ctx.refrescar();
         },
       }, ['Guardar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -890,7 +889,7 @@ function abrirFormularioAusencia(persona, ctx) {
   const otros = genteDeCasa(ctx.vista).filter((p) => p.id !== persona.id);
   let cubre = null;
 
-  abrirHoja(`${persona.nombre}, fuera de casa`, (cuerpo) => {
+  abrirFormulario(`${persona.nombre}, fuera de casa`, (cuerpo) => {
     const desde = selectorDeFecha({ valor: iso(hoy()) });
     const hasta = selectorDeFecha({ valor: iso(hoy()), min: iso(hoy()) });
     desde.nodo.addEventListener('click', () => { hasta.min = desde.valor; if (hasta.valor < desde.valor) hasta.valor = desde.valor; });
@@ -929,12 +928,11 @@ function abrirFormularioAusencia(persona, ctx) {
               activo: 1,
             });
             toque('media');
-            cerrarHoja();
+            cerrarFormulario();
             avisar('Ausencia apuntada');
             ctx.refrescar();
           },
         }, ['Apuntar']),
-        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
     );
   });
@@ -952,7 +950,7 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
   const persona = id ? ctx.vista.persona(id) : null;
   const deCasa = ctx.vista.personasDe('familia');
 
-  abrirHoja(persona ? `Ficha de ${persona.nombre}` : 'Nueva persona', (cuerpo) => {
+  abrirFormulario(persona ? `Ficha de ${persona.nombre}` : 'Nueva persona', (cuerpo) => {
     const nombre = entrada({ value: persona?.nombre || '', placeholder: 'Nombre' });
     const apellidos = entrada({ value: persona?.apellidos || '', placeholder: 'Apellidos' });
     const apodo = entrada({ value: persona?.apodo || '', placeholder: 'Falu', autocomplete: 'off' });
@@ -1100,7 +1098,7 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
             ...(rol.value ? {} : { identificador_apple: null }),
             activa: 1,
           });
-          cerrarHoja(); avisar('Ficha guardada'); ctx.refrescar();
+          cerrarFormulario(); avisar('Ficha guardada'); ctx.refrescar();
         },
       }, [persona ? 'Guardar' : 'Crear']);
 
@@ -1110,7 +1108,6 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
 
     cuerpo.append(avisoDeExpulsion, el('div', { class: 'acciones' }, [
       guardarBoton,
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -1124,7 +1121,7 @@ function confirmarQuitarPersona(persona, ctx) {
       el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
-          onclick: async () => { await guardar('persona', persona.id, { activa: 0 }); cerrarHoja(); avisar('Quitada de Gente'); ctx.refrescar(); },
+          onclick: async () => { await guardar('persona', persona.id, { activa: 0 }); cerrarHoja(); cerrarFormulario(); avisar('Quitada de Gente'); ctx.refrescar(); },
         }, ['Quitar']),
         el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
       ]),
