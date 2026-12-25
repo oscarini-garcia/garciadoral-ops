@@ -18,6 +18,14 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.4.2',
+    fecha: '2026-12-25',
+    titulo: 'De una persona a su familia',
+    lineas: [
+      'Tocar en una ficha la familia desde la que has llegado ya no deja la pantalla en blanco: vuelve a ella.',
+    ],
+  },
+  {
     version: '2.4.1',
     fecha: '2026-12-25',
     titulo: 'Subir sin quedarse a medias',

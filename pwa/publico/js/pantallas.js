@@ -45,12 +45,13 @@ const cima = () => capas[capas.length - 1] || null;
 export function abrirPantalla(titulo, construir, acciones = [], { clave = titulo, otraVez = null, viva = false, subcabecera = null } = {}) {
   let capa = repintando;
   let entra = false;
+  let encima = [];
 
   if (!capa) {
     if (hayHojaAbierta()) cerrarHoja();
     const donde = capas.findIndex((c) => c.clave === clave);
     if (donde >= 0) {
-      while (capas.length > donde + 1) capas.pop().nodo.remove();
+      encima = capas.splice(donde + 1);
       capa = capas[donde];
     } else {
       capa = { nodo: el('section', { class: 'capa', role: 'region' }) };
@@ -88,6 +89,13 @@ export function abrirPantalla(titulo, construir, acciones = [], { clave = titulo
 
   if (entra) entrar(capa);
   else desplazador.scrollTop = arriba;
+  // Estaba debajo de otras, así que estaba escondida: se vuelve a ella.
+  if (encima.length) {
+    const sale = encima.pop();
+    encima.forEach((c) => c.nodo.remove());
+    alCambiar();
+    salir(sale, capa.nodo);
+  }
   return cuerpo;
 }
 
@@ -111,9 +119,13 @@ export function volver({ desde = 0 } = {}) {
   const capa = capas.pop();
   if (!capa) return;
   repintarLaCima();
-  const debajo = cima()?.nodo || raiz();
-  mostrar(debajo);
   alCambiar();
+  salir(capa, cima()?.nodo || raiz(), desde);
+}
+
+/** Una pantalla que se va por la derecha y descubre la de debajo. */
+function salir(capa, debajo, desde = 0) {
+  mostrar(debajo);
   if (sinMovimiento()) { capa.nodo.remove(); mover(debajo, 0); return; }
   if (!desde) { mover(debajo, -28); forzar(debajo); }
   animar(debajo, 0);
