@@ -35,6 +35,7 @@
  *   POST   /api/cena/proponer · cenas para una noche, o una por noche de la semana
  *   POST   /api/cena/receta · ingredientes y pasos de una receta del recetario
  *   POST   /api/comida/ingredientes · ingredientes con cantidades de los platos de una comida
+ *   POST   /api/celebracion/repartir · un texto sobre una celebración, repartido en notas
  *   POST   /api/adjunto     · sube una foto o un PDF a una idea o un regalo
  *   GET    /api/adjunto     · los bytes de un adjunto (?id=…, &miniatura=1)
  *   GET    /api/ia          · configuración de la redacción (administradores)
@@ -80,6 +81,8 @@ import {
   retirarSolicitud,
   solicitudPorApple,
 } from './portero/solicitudes.js';
+import { TOPE_DE_CUADERNO } from './celebraciones-reglas.js';
+import { llevaCelebraciones } from './lio.js';
 import { cuentas } from './cuentas.js';
 import { hayRevocacionConfigurada, revocarEnApple } from './portero/revocacion.js';
 import { derivarEstados } from './derivar.js';
@@ -98,7 +101,7 @@ import {
   componerMaterialDePeriodo,
   componerMaterialDeApunte,
   componerMaterialDeCena,
-  componerMaterialDeIngredientes, componerMaterialDeReceta,
+  componerMaterialDeIngredientes, componerMaterialDeNotas, componerMaterialDeReceta,
   componerMaterialDeChispa,
   componerMaterialDeEmoji,
   componerMaterialDeFelicitacion,
@@ -108,10 +111,10 @@ import {
   configuracionPublica,
   guardarConfiguracion,
   INSTRUCCION_EMOJI_POR_DEFECTO,
-  INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
+  INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_NOTAS_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
   INSTRUCCION_SANTO_POR_DEFECTO,
   interpretarCenas,
-  interpretarIngredientes, interpretarReceta,
+  interpretarIngredientes, interpretarNotas, interpretarReceta,
   interpretarChispas,
   interpretarSanto,
   interpretarEmojis,
@@ -1119,6 +1122,42 @@ async function proponerIngredientes(peticion, env) {
 }
 
 /**
+ * Lo que se ha escrito de una celebración, repartido en notas
+ * (`specs/celebraciones.md` §5). Propone y no guarda: las guarda el teléfono
+ * después de que alguien las revise. Solo para quien tiene el cuaderno.
+ */
+async function repartirCelebracion(peticion, env) {
+  const lector = await lectorAutenticado(peticion, env);
+  if (!llevaCelebraciones(lector)) return json({ error: 'no se puede con esta cuenta' }, 403);
+  const { nombre = '', anio = null, texto = '' } = await peticion.json().catch(() => ({}));
+  const material = componerMaterialDeNotas({ nombre: String(nombre).slice(0, 80), anio: Number(anio) || null, texto });
+  if (!material.lineas.length) return json({ error: 'falta el texto' }, 400);
+  if (String(texto).length > TOPE_DE_CUADERNO) return json({ error: `son ${TOPE_DE_CUADERNO} caracteres como mucho` }, 400);
+  if (!(await cabeUnaMas(env.DB, lector.id))) {
+    throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
+  }
+
+  const resultado = await redactar({
+    configuracion: await leerConfiguracion(env.DB), material, instruccion: INSTRUCCION_NOTAS_POR_DEFECTO,
+    tope: Math.min(4000, 500 + String(texto).length),
+  });
+  const notas = interpretarNotas(resultado.texto);
+  if (!notas.length) {
+    // Los intentos y no el texto: lo escrito es de dos personas y no va a los registros.
+    console.warn('reparto fallido', JSON.stringify(resultado.intentos.map(({ texto: _texto, ...resto }) => resto)));
+    return json(
+      {
+        notas,
+        motivo: resultado.motivo || 'la IA no ha contestado con las notas; prueba otra vez',
+        intentos: resultado.intentos,
+      },
+      503,
+    );
+  }
+  return json({ notas, modelo: resultado.modelo });
+}
+
+/**
  * Cinco emojis para un sitio, a partir de lo que se lleva escrito en su
  * nombre.
  *
@@ -1405,6 +1444,7 @@ const RUTAS = [
   ['POST', '/api/cena/proponer', proponerCenas],
   ['POST', '/api/cena/receta', escribirReceta],
   ['POST', '/api/comida/ingredientes', proponerIngredientes],
+  ['POST', '/api/celebracion/repartir', repartirCelebracion],
   ['POST', '/api/adjunto', subirAdjunto],
   ['GET', '/api/adjunto', descargarAdjunto],
   ['POST', '/api/cumple/felicitar', felicitarUnCumple],

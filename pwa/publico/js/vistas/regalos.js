@@ -30,6 +30,7 @@ import {
 import { abrirFicha, abrirFormularioPersona } from './familia.js';
 import { adjuntosDelFormulario, bloqueDeAdjuntos } from '../adjuntos.js';
 import { bloqueDeComentarios } from '../comentarios.js';
+import { regalosDeOtrosAnios } from './celebraciones.js';
 import { copiar, toque } from '../native.js';
 
 /** A partir de cuántas ideas el selector de regalos ofrece un buscador. Por
@@ -644,6 +645,8 @@ export function abrirOcasion(ocasionId, ctx) {
   if (!ocasion) return;
 
   abrirPantalla(ocasion.nombre, (cuerpo) => {
+    const deOtrosAnios = regalosDeOtrosAnios(ctx, ocasion.nombre);
+    if (deOtrosAnios) cuerpo.append(deOtrosAnios);
     for (const persona of participantesEnOrden(ocasion, ctx)) {
       // Un miembro ve todas las listas salvo la suya propia, en cuyo lugar
       // aparece el aviso (spec funcional §6.1). Ni cuentas ni «+»: el recuento

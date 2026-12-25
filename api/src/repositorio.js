@@ -9,12 +9,15 @@
 
 import { contarPendientes } from './portero/solicitudes.js';
 import { Rechazo } from './portero/errores.js';
-import { esDeLaCasa, guardarCuadro, leerCuadro } from './lio.js';
+import { esDeLaCasa, llevaCelebraciones, guardarCuadro, leerCuadro } from './lio.js';
 import { guardarPlugin, leerPlugins } from './plugins.js';
 import { festivosDelRegistro } from './festivos.js';
 import { VEREDICTOS, guardarCocina, leerCocina } from './cenas.js';
 import { venDe, visible } from './visibilidad.js';
 import { PARTES, SECCIONES, TOPE_DE_NOMBRE, TOPE_DE_NOTA, UNIDADES } from './compra-reglas.js';
+import {
+  TEMAS, TOPE_DE_CELEBRACION, TOPE_DE_CUADERNO, TOPE_DE_DETALLE, TOPE_DE_TITULO_DE_NOTA, VERBOS, esAnio,
+} from './celebraciones-reglas.js';
 import { FICHA } from './adjuntos.js';
 
 const CAMPOS = {
@@ -94,6 +97,10 @@ const CAMPOS = {
   // Un adjunto se crea por `POST /api/adjunto`, con sus bytes; por la cola solo
   // se puede quitar (`api/migraciones/0033_adjuntos.sql`).
   adjunto: ['activo'],
+  // El cuaderno de celebraciones (`api/migraciones/0035_celebraciones.sql`,
+  // `specs/celebraciones.md` §3).
+  celebracion: ['nombre', 'anio', 'texto', 'autor_id', 'activo'],
+  nota_celebracion: ['celebracion_id', 'verbo', 'tema', 'titulo', 'detalle', 'autor_id', 'activo'],
 };
 
 /** Campos cuyo conflicto se conserva para revisión en lugar de descartarse en
@@ -160,6 +167,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     lugares, apuntes, votos, vistos, calendarios, mejoras,
     diasDeEvento, ausencias, plugins,
     recetas, cenas, cocina, adjuntos, platos, compras,
+    celebraciones, notasDeCelebracion,
   ] = await Promise.all([
     filas(db, `SELECT * FROM persona ${activo('activa')} ORDER BY nombre`),
     filas(db, `SELECT * FROM atributo_persona ${activo('activo')}`),
@@ -216,6 +224,9 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     // El menú de las comidas con invitados y la compra llegan con la 0034.
     filasSiLaTablaEsta(db, `SELECT * FROM plato ${activo('activo')} ORDER BY orden, creado_en`),
     filasSiLaTablaEsta(db, `SELECT * FROM compra ${activo('activo')} ORDER BY creado_en`),
+    // El cuaderno de celebraciones llega con la 0035.
+    filasSiLaTablaEsta(db, `SELECT * FROM celebracion ${activo('activo')} ORDER BY creado_en`),
+    filasSiLaTablaEsta(db, `SELECT * FROM nota_celebracion ${activo('activo')} ORDER BY creado_en`),
   ]);
 
   const agrupar = (lista, clave) => {
@@ -327,6 +338,8 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     })),
     platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos) })),
     compras: compras.map((c) => ({ ...c, activo: bool(c.activo), platos: extraDe(c.platos) || [] })),
+    celebraciones: celebraciones.map((c) => ({ ...c, activo: bool(c.activo) })),
+    notas_celebracion: notasDeCelebracion.map((n) => ({ ...n, activo: bool(n.activo) })),
     cenas: cenas.map((c) => ({ ...c, activo: bool(c.activo) })),
     cenas_casa: cocina,
     // Lo visto no se recorta por visibilidad sino por dueño, y eso lo hace
@@ -463,6 +476,39 @@ function comprobarCompra(tipo, anterior, campos) {
   }
 }
 
+/** Lo que puede llevar una celebración o una de sus notas (`specs/celebraciones.md` §3). */
+function comprobarCelebracion(tipo, anterior, campos) {
+  const texto = (campo, tope, obligatorio) => {
+    if (!(campo in campos) && (anterior || !obligatorio)) return;
+    const valor = String(campos[campo] ?? '').trim();
+    if (obligatorio && !valor) throw new Rechazo(`falta «${campo}»`);
+    if (valor.length > tope) throw new Rechazo(`«${campo}» son ${tope} caracteres como mucho`);
+  };
+  if (tipo === 'celebracion') {
+    texto('nombre', TOPE_DE_CELEBRACION, true);
+    texto('texto', TOPE_DE_CUADERNO, false);
+    if (('anio' in campos || !anterior) && !esAnio(campos.anio)) throw new Rechazo('una celebración es de un año');
+    return;
+  }
+  texto('titulo', TOPE_DE_TITULO_DE_NOTA, true);
+  texto('detalle', TOPE_DE_DETALLE, false);
+  if (!anterior && !campos.celebracion_id) throw new Rechazo('una nota va en una celebración');
+  if (('verbo' in campos || !anterior) && !VERBOS.some((v) => v.id === campos.verbo)) {
+    throw new Rechazo(`«verbo» es: ${VERBOS.map((v) => v.id).join(', ')}`);
+  }
+  if ('tema' in campos && !TEMAS.some((t) => t.id === campos.tema)) {
+    throw new Rechazo(`«tema» es: ${TEMAS.map((t) => t.id).join(', ')}`);
+  }
+}
+
+/** Una nota va en una celebración que existe: sin esto, la clave ajena tumbaría
+ *  el lote entero en vez de rechazar una fila. */
+async function comprobarSuCelebracion(db, campos) {
+  if (!campos.celebracion_id) return;
+  const suya = await db.prepare('SELECT id FROM celebracion WHERE id = ? AND activo = 1').bind(campos.celebracion_id).first();
+  if (!suya) throw new Rechazo('esa celebración ya no está');
+}
+
 /**
  * El menú y la compra de una comida son de quien ve ese evento: si está en una
  * categoría reservada, quien no la ve tampoco escribe en ella. Se mira la comida
@@ -574,6 +620,13 @@ function comprobarPermiso(tipo, actor, anterior, campos) {
   if (tipo === 'plato' || tipo === 'compra') {
     if (!esDeLaCasa(actor)) throw new Rechazo('la compra es de quien vive en casa');
     comprobarCompra(tipo, anterior, campos);
+  }
+
+  // El cuaderno de celebraciones es de quien administra la casa y de nadie más:
+  // quien no lo recibe tampoco lo escribe (`specs/celebraciones.md` §2).
+  if (tipo === 'celebracion' || tipo === 'nota_celebracion') {
+    if (!llevaCelebraciones(actor)) throw new Rechazo('no se puede guardar con esta cuenta');
+    comprobarCelebracion(tipo, anterior, campos);
   }
 
   // Un veredicto es uno de los dos, o ninguno.
@@ -776,6 +829,7 @@ export async function aplicarCambio(db, actor, cambio) {
   try {
     comprobarPermiso(tipo, actor, anterior, campos);
     if (tipo === 'plato' || tipo === 'compra') await comprobarSuComida(db, actor, anterior, campos);
+    if (tipo === 'nota_celebracion') await comprobarSuCelebracion(db, campos);
   } catch (error) {
     if (error instanceof Rechazo) return { aplicado: false, motivo: error.message };
     throw error;

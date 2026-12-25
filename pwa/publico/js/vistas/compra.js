@@ -33,6 +33,7 @@ import {
 } from '../compra.js';
 
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
+import { avisoDeOtrosAnios, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const diaDe = (evento) => formatearFechaLarga(parsearMomento(evento.inicio));
@@ -363,6 +364,7 @@ export function bloqueDeComida(evento, ctx) {
         el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(fresco),
       ]),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
+      filaDeOtrosAnios(ctx, fresco.titulo),
     ]));
 
     const partes = PARTES.map((p) => ({ ...p, platos: menu.filter((m) => m.parte === p.id) })).filter((p) => p.platos.length);
@@ -407,11 +409,13 @@ function pasoDeComensales(evento) {
 function filaDePlato(plato, ctx) {
   const faltan = faltaDelPlato(ctx.vista.datos, plato).length;
   const pie = [plato.lo_trae ? `Lo trae ${plato.lo_trae}` : null, faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
+  const antes = resumenDeOtrosAnios(ctx.vista.datos, plato.nombre);
   return el('button', {
     class: 'comida-plato', type: 'button', onclick: () => { toque(); abrirPlato(ctx, plato.evento_id, plato.id); },
   }, [
     el('span', { class: 'cena-plato', texto: plato.nombre }),
     pie ? el('span', { class: 'cena-ninas', texto: pie }) : null,
+    antes ? el('span', { class: 'cena-ninas otros-anios', texto: antes }) : null,
   ]);
 }
 
@@ -444,7 +448,7 @@ function abrirPlato(ctx, eventoId, id) {
     pintarPartes();
 
     cuerpo.append(lista, campo('Qué', nombre), campo('Parte', partes),
-      campo('Lo trae', loTrae, 'Si lo trae alguien, no suma nada a la compra.'));
+      campo('Lo trae', loTrae, 'Si lo trae alguien, no suma nada a la compra.'), avisoDeOtrosAnios(ctx, nombre));
 
     if (plato) {
       const hermanos = menuDe(datos, eventoId).filter((p) => p.parte === plato.parte);
@@ -484,6 +488,7 @@ function abrirPlato(ctx, eventoId, id) {
           if (!(await guardarPlato())) return;
           avisar(`Añadido: ${nombre.value.trim()}`);
           nombre.value = '';
+          nombre.dispatchEvent(new Event('input'));
           loTrae.value = '';
           nombre.focus();
         },

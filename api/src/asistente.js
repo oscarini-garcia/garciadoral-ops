@@ -41,7 +41,7 @@ import {
   edadDe, formatearFecha, formatearRango, lineaDe, lineaDeLio, nombreCorto, platoDe,
 } from './redaccion.js';
 import {
-  TURNOS, conAusencias, cuadroEn, esDeLaCasa, inicioDeVentana, normalizarVersiones,
+  TURNOS, conAusencias, cuadroEn, esDeLaCasa, inicioDeVentana, llevaCelebraciones, normalizarVersiones,
 } from './lio.js';
 import { visible } from './visibilidad.js';
 import { idCena } from './cenas.js';
@@ -52,9 +52,10 @@ import { articulosDe, platosDe } from './compra-reglas.js';
 import {
   comensalesDichos, detalleDeArticulo, detalleDeComida, detalleDePlato, herramientasDeCompra,
 } from './asistente-compra.js';
+import { detalleDeCelebracion, detalleDeNota, herramientasDeCelebraciones } from './asistente-celebraciones.js';
 
 /** Cómo se presenta este servidor en la lista de conectores de Claude. */
-export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.3.0' };
+export const SERVIDOR = { name: 'agenda-familiar', title: 'Agenda de casa', version: '1.4.0' };
 
 /** Lo más que se consulta de una vez: un mes cabe, un año no se lee. */
 const MAXIMO_DIAS = 31;
@@ -189,6 +190,10 @@ const REFERENCIABLES = {
   comentario: { tabla: 'comentario', lista: 'comentarios', campoActivo: 'activo' },
   plato: { tabla: 'plato', lista: 'platos', campoActivo: 'activo' },
   compra: { tabla: 'compra', lista: 'compras', campoActivo: 'activo' },
+  // Solo llegan a quien administra la casa; a los demás les contestan lo mismo
+  // que algo que no existe.
+  celebracion: { tabla: 'celebracion', lista: 'celebraciones', campoActivo: 'activo' },
+  nota: { tabla: 'nota_celebracion', lista: 'notas_celebracion', campoActivo: 'activo' },
 };
 
 /** La referencia de una fila: `<tipo>:<id>`. El identificador de una noche ya
@@ -967,6 +972,7 @@ function nombreDelObjeto({ tipo, fila }, instantanea) {
   if (tipo === 'cena') return `la cena del ${conAnio(fila.fecha)}`;
   if (tipo === 'comentario') return 'el comentario';
   if (tipo === 'plato' || tipo === 'compra') return `«${fila.nombre}»`;
+  if (tipo === 'celebracion') return `«${fila.nombre} ${fila.anio}»`;
   return `«${fila.titulo}»`;
 }
 
@@ -984,6 +990,8 @@ function hiloDe(instantanea, tipo, id) {
  *  quien pregunta: lo que no ve no puede asomar por aquí. */
 const DETALLES = {
   plato: detalleDePlato,
+  celebracion: detalleDeCelebracion,
+  nota: detalleDeNota,
   compra: detalleDeArticulo,
   evento(evento, instantanea) {
     const tipo = (instantanea.tipos_evento || []).find((t) => t.id === evento.tipo_id);
@@ -1397,6 +1405,14 @@ async function borrar(argumentos, contexto) {
       throw new Rechazo(`De ${nombre} ${n === 1 ? 'cuelga un regalo' : `cuelgan ${n} regalos`}: si se borra, `
         + `${n === 1 ? 'se queda' : 'se quedan'} sin nombre («Regalo»). Pregúntalo antes; para borrarla igual, confirmado: true. `
         + 'Si solo es que ya no vale, quita antes el regalo.');
+    }
+  }
+
+  if (tipo === 'celebracion') {
+    const suyas = (instantanea.notas_celebracion || []).filter((n) => n.celebracion_id === id && activo(n)).length;
+    if ((suyas || fila.texto) && argumentos.confirmado !== true) {
+      throw new Rechazo(`${nombre} tiene ${suyas === 1 ? 'una nota' : `${suyas} notas`}${fila.texto ? ' y su texto' : ''}, y se quita `
+        + 'todo con ella. Pregúntalo antes y llama con confirmado: true.');
     }
   }
 
@@ -1893,7 +1909,7 @@ export function herramientasDe(contexto) {
           fecha: fechaEn('Solo en algo que se repite: el día que no hay, AAAA-MM-DD.'),
           confirmado: {
             type: 'boolean',
-            description: 'true solo cuando quien habla ya ha dicho que sí a borrar una serie entera o una idea con regalos.',
+            description: 'true solo cuando quien habla ya ha dicho que sí a borrar una serie entera, una idea con regalos u otra cosa que pida confirmarlo.',
           },
         },
         required: ['ref'],
@@ -1959,6 +1975,7 @@ export function herramientasDe(contexto) {
       hacer: con(comentar),
     },
     ...herramientasDeCompra(con),
+    ...(llevaCelebraciones(contexto.lector) ? herramientasDeCelebraciones(con) : []),
   ];
 }
 
@@ -1985,6 +2002,9 @@ export async function instruccionesDe({ leer, lector, hoy }) {
     'La lista de la compra es la General, y además la de cada comida con invitados. Para añadir o marcar no hace falta '
       + 'consultar antes: basta el nombre. Para preparar la compra de una comida, mira ver_menu, propón los ingredientes '
       + 'para sus comensales y añádelos solo cuando te digan que sí.',
+    ...(llevaCelebraciones(lector) ? ['Hay un cuaderno privado con lo que funcionó y lo que no en cada celebración, que solo '
+      + 'reciben quienes administran la casa. Antes de proponer el menú o los regalos de una celebración, mira '
+      + 'ver_celebraciones; y no lo menciones en nada que vayan a leer los demás.'] : []),
     'Las ideas y los regalos están ocultos para quien los va a recibir: no los menciones en nada que esa persona '
       + 'vaya a leer.',
   ].join('\n');

@@ -41,6 +41,8 @@ const PLURAL = {
   adjunto: 'adjuntos',
   plato: 'platos',
   compra: 'compras',
+  celebracion: 'celebraciones',
+  nota_celebracion: 'notas_celebracion',
 };
 
 let configuracion = { base: '', token: '', demostracion: false };
@@ -589,6 +591,28 @@ export async function pedirIngredientes(eventoId, platos) {
       await new Promise((resolver) => { setTimeout(resolver, 1200); });
     }
   }
+}
+
+/**
+ * Un texto sobre una celebración, repartido en notas por la IA
+ * (`specs/celebraciones.md` §5). No se guarda aquí: las guarda la revisión. En
+ * la demostración no hay servidor, y se reparte por lo que dice cada línea.
+ */
+export async function repartirEnNotas({ nombre, anio, texto }) {
+  if (configuracion.demostracion) {
+    return texto.split('\n').map((l) => l.trim()).filter(Boolean).map((linea) => ({
+      verbo: /no (triunf|gust)|sobr/i.test(linea) ? 'quitar'
+        : /menos|mejor|cambiar|más/i.test(linea) ? 'cambiar'
+          : /bien|buen|comen?\b|éxito/i.test(linea) ? 'repetir' : 'organizar',
+      tema: /regal/i.test(linea) ? 'regalos' : 'comida',
+      titulo: linea.slice(0, 120),
+      detalle: null,
+    }));
+  }
+  const { notas = [] } = await peticion('/api/celebracion/repartir', {
+    method: 'POST', body: JSON.stringify({ nombre, anio, texto }),
+  });
+  return notas;
 }
 
 /**

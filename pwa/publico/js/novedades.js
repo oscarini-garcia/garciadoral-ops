@@ -18,6 +18,18 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.2.0',
+    fecha: '2026-12-25',
+    titulo: 'Un cuaderno para las celebraciones',
+    // Solo se le enseña a quien tiene el cuaderno (`novedadesDe` en `app.js`).
+    soloCuaderno: true,
+    lineas: [
+      'Junto a la cesta hay un cuaderno que solo ve quien administra la casa: qué repetir, cambiar, quitar y organizar, año a año.',
+      'Pega o dicta un texto y se reparte en notas; las revisas antes de guardar y tu texto se conserva.',
+      'Al añadir un plato a un menú, o al abrir una ocasión, sale lo que se dijo otros años.',
+    ],
+  },
+  {
     version: '2.1.0',
     fecha: '2026-12-24',
     titulo: 'Una aplicación más nativa',

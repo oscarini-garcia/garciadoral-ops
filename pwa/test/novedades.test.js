@@ -63,7 +63,7 @@ test('la pantalla lee las novedades y el armazón las lleva', () => {
 
   assert.match(app, /from '\.\/novedades\.js'/);
   assert.match(app, /class: 'novedades'/);
-  assert.match(app, /NOVEDADES\.slice\(0, 4\)/);
+  assert.match(app, /novedadesDe\(NOVEDADES\)\.slice\(0, 4\)/);
   assert.match(sw, /'\/js\/novedades\.js'/);
 
   // Su propio apartado, y no dentro del de la versión: uno contesta «qué
