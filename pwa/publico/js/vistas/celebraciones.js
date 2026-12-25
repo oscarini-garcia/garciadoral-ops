@@ -250,7 +250,7 @@ function formularioDeNota(titulo, valores, { guardarla, quitar = null, pie = nul
           if (!texto) { avisar('Escribe de qué se trata'); que.focus(); return; }
           guardarla({ verbo, tema, titulo: texto, detalle: detalle.value.trim() || null });
         },
-      }, ['Guardar']),
+      }, [valores.titulo ? 'Guardar' : 'Añadir']),
     ]));
   }, [quitar ? botonIcono('borrar', { etiqueta: 'Quitar la nota', tono: 'peligro', onclick: quitar }) : null]);
 }

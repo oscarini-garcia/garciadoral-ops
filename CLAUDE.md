@@ -27,6 +27,14 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Lo que se corrige se guarda al salir (2.9.0).** `guardarAlVolver`
+  (`pantallas.js`) esconde el verbo que se llame **exactamente «Guardar»** y lo
+  toca al salir; «Crear» y «Añadir» se siguen viendo, así que un formulario nuevo
+  elige con el nombre de su verbo. Una pantalla que no es formulario lo hace con
+  `capa.alSalir = { cambiado, guardar }`. **Solo se guarda si `loPuesto` ve el
+  cambio**: un control propio que no use `aria-pressed`, `aria-checked` ni un
+  campo tiene que decirlo con `data-puesto`, o lo cambiado se pierde. Queda:
+  cerrar la aplicación con un formulario abierto no lo guarda.
 - **Lo que se rellena también entra por la derecha (2.8.0).** Decidido como
   A1 · B1 · C4 · D1 en `specs/propuesta-pantallas-y-quien-lo-trae.html`; manda
   `specs/aplicacion-nativa.md` §2 y §3. **`abrirFormulario`** (`pantallas.js`) para
@@ -36,8 +44,7 @@ pendiente. El hook lo inyecta al final del mapa.
   primer toque; `guardaSolo` lo evita. Lo que más abajo diga «hoja» de un
   formulario es de antes de esto. **«Lo trae» se elige entre la gente**
   (`vistas/quien-lo-trae.js`): `plato.lo_traen` (migración `0040`) lleva personas,
-  `familia:<id>` o `casa`, y `lo_trae` los nombres por escrito. Queda: pasar los
-  platos ya apuntados, que siguen con su nombre escrito, y confirmar en el
+  `familia:<id>` o `casa`, y `lo_trae` los nombres por escrito. Queda: confirmar en el
   teléfono el teclado al abrir un formulario.
 - **Cuánto hay de cada plato, y las recetas desde Claude (2.7.0).** `plato.cantidad`
   y `plato.nota` son texto libre (migración `0039`) y no entran en la cuenta de

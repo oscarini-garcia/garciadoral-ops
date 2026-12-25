@@ -494,10 +494,10 @@ const CASILLAS = [
 ];
 
 function abrirCocina(ctx) {
-  abrirPantalla('Cómo se cocina en casa', (cuerpo) => cocina(cuerpo, ctx), [], { clave: 'cocina' });
+  abrirPantalla('Cómo se cocina en casa', (cuerpo, capa) => cocina(cuerpo, ctx, capa), [], { clave: 'cocina' });
 }
 
-function cocina(cuerpo, ctx) {
+function cocina(cuerpo, ctx, capa) {
   const casa = ctx.vista.datos.cenas_casa || {};
 
   // Solo quien administra lo cambia (D1); los demás lo leen.
@@ -521,18 +521,19 @@ function cocina(cuerpo, ctx) {
   }
   cuerpo.append(
     el('p', { class: 'pista', texto: 'Texto libre. Es lo que se le da a la IA cada vez que propone.' }),
-    el('div', { class: 'acciones' }, [el('button', {
-      class: 'boton crecer', type: 'button',
-      onclick: async () => {
-        await guardar('cenas_casa', 'cenas', Object.fromEntries(
-          CASILLAS.map((c) => [c.id, controles[c.id].value.trim()]),
-        ));
-        toque('media');
-        avisar('Guardado');
-        ctx.refrescar();
-      },
-    }, ['Guardar'])]),
   );
+  const puesto = () => Object.fromEntries(CASILLAS.map((c) => [c.id, controles[c.id].value.trim()]));
+  let antes = JSON.stringify(puesto());
+  capa.alSalir = {
+    cambiado: () => JSON.stringify(puesto()) !== antes,
+    guardar: async () => {
+      antes = JSON.stringify(puesto());
+      await guardar('cenas_casa', 'cenas', puesto());
+      toque('media');
+      avisar('Guardado');
+      ctx.refrescar();
+    },
+  };
 }
 
 // ------------------------------------------------------------ Recetario --

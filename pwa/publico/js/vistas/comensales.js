@@ -88,6 +88,8 @@ export function abrirQuienViene(ctx, eventoId) {
       const quedan = quedanSinNombre();
       total.textContent = cuentaDeComensales(elegidos.size, quedan);
       cifra.textContent = String(quedan);
+      // Una familia plegada no enseña quién de ella viene.
+      total.dataset.puesto = [...elegidos].sort().join();
       menos.disabled = quedan === 0;
 
       const aguja = normalizar(buscar.value).trim();

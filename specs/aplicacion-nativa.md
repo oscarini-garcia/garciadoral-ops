@@ -30,9 +30,10 @@ Vive en `pwa/publico/js/pantallas.js`.
 
 ## 3. Los formularios y las preguntas
 
-Todo formulario tiene la misma barra: «‹ Volver» a la izquierda, el título en medio y «Crear» o «Guardar» a la derecha, de modo que nunca hay que bajar para guardar. Borrar va al pie.
+Todo formulario tiene la misma barra: «‹ Volver» a la izquierda, el título en medio y, al crear, «Crear» o «Añadir» a la derecha. Borrar va al pie.
 
-- **Volver con algo cambiado pregunta** si se descarta, sea con «‹», arrastrando, con Escape o tocando otra pestaña. Sin cambios, sale sin más.
+- **Lo que se corrige no lleva «Guardar» (2.9.0)**: se guarda al salir, sea con «‹», arrastrando, con Escape o tocando otra pestaña. Si no se puede —falta el nombre, no hay red—, dice por qué y se queda; salir otra vez sin tocar nada pregunta si se descarta. Vale también para la hoja de un regalo y para «Cómo se cocina en casa». Lo que confirma algo —la clave de la IA, «Guardar 8 notas»— conserva su botón.
+- **Al crear, volver con algo escrito pregunta** si se descarta. Sin cambios, sale sin más.
 - No se repinta con lo que llega de los demás: lo escrito a medias se queda.
 - Los que guardan en cada toque, o conservan aparte lo escrito, no preguntan.
 

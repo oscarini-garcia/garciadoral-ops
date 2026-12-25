@@ -18,6 +18,18 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.9.0',
+    fecha: '2026-12-26',
+    titulo: 'Sin «Guardar»',
+    lineas: [
+      'Al corregir algo ya no hay que tocar «Guardar»: se guarda solo al volver o al cambiar de sección.',
+      'Si falta algo, como el nombre, lo dice y te quedas donde estabas.',
+      'Al crear algo nuevo sigue estando «Crear» o «Añadir», para que nada nazca a medias.',
+      '«Lo trae» dice ahora que puede ser más de una persona.',
+      'Apuntar y corregir una mejora en Ajustes vuelve a funcionar.',
+    ],
+  },
+  {
     version: '2.8.0',
     fecha: '2026-12-25',
     titulo: 'Todo se abre hacia la derecha',

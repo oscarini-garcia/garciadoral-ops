@@ -1178,9 +1178,8 @@ export function abrirDetalleIdea(ideaId, ctx) {
  * y elegir. Aquí las opciones caben a la vista, así que están a la vista: tres
  * estados y los cuatro de casa, y marcar es un solo toque.
  *
- * Y se guarda al final, no campo a campo: marcar «entregado» por error cerraría
- * la idea en el acto. «Guardar» sube a la barra en cuanto hay algo que guardar, y
- * volver sin tocarlo no deja nada hecho.
+ * Y se guarda al salir, no campo a campo: marcar «entregado» por error cerraría
+ * la idea en el acto, y así se corrige antes de volver.
  */
 export function abrirDetalleRegalo(regaloId, ctx) {
   const regalo = ctx.vista.regalo(regaloId);
@@ -1199,9 +1198,8 @@ export function abrirDetalleRegalo(regaloId, ctx) {
 
   const comoEsta = () => JSON.stringify({ ...borrador, ven: [...borrador.ven].sort() });
   let comoEstaba = null;
-  const guardarBoton = el('button', { class: 'barra-verbo barra-verbo-principal', type: 'button', hidden: true }, ['Guardar']);
-  const mirarSiCambia = () => { if (comoEstaba !== null) guardarBoton.hidden = comoEsta() === comoEstaba; };
-  guardarBoton.onclick = async () => {
+  const guardarlo = async () => {
+    comoEstaba = comoEsta();
     await guardar('regalo', regalo.id, {
       estado: borrador.estado,
       responsable_id: borrador.responsable_id,
@@ -1239,7 +1237,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     },
   });
 
-  abrirPantalla(idea?.titulo || 'Regalo', (cuerpo) => {
+  abrirPantalla(idea?.titulo || 'Regalo', (cuerpo, capa) => {
     // Para quién, y de qué ocasión. El nombre lleva a su ficha: es lo que había
     // en el icono de arriba antes de que este pasara a llevar a la ocasión, y se
     // consulta lo bastante como para no perderlo.
@@ -1256,7 +1254,6 @@ export function abrirDetalleRegalo(regaloId, ctx) {
 
     cuerpo.append(campo('Cómo va', pastillasDeEstado(borrador.estado, (valor) => {
       borrador.estado = valor;
-      mirarSiCambia();
     })));
 
     // La asignación de responsable resuelve el problema práctico de la
@@ -1269,7 +1266,7 @@ export function abrirDetalleRegalo(regaloId, ctx) {
       unica: true,
       memoria: 'responsable',
       excluir: [regalo.destinatario_principal_id],
-      alCambiar: (ids) => { borrador.responsable_id = ids[0] || null; mirarSiCambia(); },
+      alCambiar: (ids) => { borrador.responsable_id = ids[0] || null; },
     }));
 
     const coste = entrada({
@@ -1278,24 +1275,24 @@ export function abrirDetalleRegalo(regaloId, ctx) {
     });
     coste.addEventListener('input', () => {
       borrador.coste_real = coste.value.trim() === '' ? null : Number(coste.value);
-      mirarSiCambia();
     });
     cuerpo.append(campo('Lo que costó', coste, 'Opcional. Es lo que permite saber después en qué se fue una ocasión.'));
     cuerpo.append(campoQuienLoVe(ctx, {
       ven: borrador.ven,
       autorId: regalo.autor_id || ctx.vista.yo.id,
       destinatarios: [regalo.destinatario_principal_id, ...(regalo.codestinatarios || [])].filter(Boolean),
-      alCambiar: (ids) => { borrador.ven = ids; mirarSiCambia(); },
+      alCambiar: (ids) => { borrador.ven = ids; },
     }).nodo);
 
     comoEstaba = comoEsta();
+    capa.alSalir = { cambiado: () => comoEsta() !== comoEstaba, guardar: guardarlo };
 
     // El hilo va debajo de los verbos y no encima: aquí se viene a marcar cómo
     // va, y lo que se hable —quién lo compra al final, dónde estaba más barato—
     // se lee después de haber hecho lo que se venía a hacer.
     cuerpo.append(bloqueDeAdjuntos('regalo', regalo.id, ctx));
     cuerpo.append(bloqueDeComentarios('regalo', regalo.id, ctx, { vistoHasta: ctx.vista.vistoHasta('regalo', regalo.id) }));
-  }, [guardarBoton, verLaOcasion, quitar], { clave: `regalo:${regalo.id}`, otraVez: () => abrirDetalleRegalo(regaloId, ctx) });
+  }, [verLaOcasion, quitar], { clave: `regalo:${regalo.id}`, otraVez: () => abrirDetalleRegalo(regaloId, ctx) });
 }
 
 /** Los tres estados, a la vista y en una fila. Son pocos, cortos y excluyentes:
@@ -2112,7 +2109,7 @@ export function abrirFormularioIdea(ctx, { id = null, paraPersona = null } = {})
     // ----------------------------------------------------------- Guardar --
 
     const guardarIdea = async () => {
-      if (!titulo.value.trim()) { titulo.focus(); return; }
+      if (!titulo.value.trim()) { avisar('Escribe qué es'); titulo.focus(); return; }
       const campos = {
         titulo: titulo.value.trim(),
         descripcion: descripcion.value.trim(),

@@ -110,7 +110,7 @@ export function campoDeQuienTrae(ctx, { eventoId, elegidos = [], escrito = null 
   buscar.addEventListener('keydown', (evento) => { if (evento.key === 'Enter') evento.preventDefault(); });
   pintar();
 
-  const nodo = campo('Lo trae', fila, 'Si lo trae alguien, no suma nada a la compra.');
+  const nodo = campo('Lo trae', fila, 'Puede ser más de una persona: toca a todas las que hagan falta. Lo que trae alguien no suma nada a la compra.');
   (nodo.querySelector('.pista') || fila).after(el('div', { class: 'buscador quien-viene-buscar' }, [buscar]), lista);
   return {
     nodo,

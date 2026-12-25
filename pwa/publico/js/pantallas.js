@@ -21,14 +21,21 @@ const DURACION = 320;
 const capas = [];
 /** La pantalla que se está repintando: quien abra ahora, escribe en ella. */
 let repintando = null;
-let alCambiar = () => {};
+/** Lo que se iba a hacer en cuanto un formulario acabe de guardarse y se cierre. */
+let pendiente = null;
 
 const pila = () => document.getElementById('pila');
 const raiz = () => document.getElementById('raiz');
 const sinMovimiento = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Quién se entera de que la pila ha cambiado, para la cabecera de la raíz. */
-export const alCambiarLaPila = (aviso) => { alCambiar = aviso; };
+/** Cada vez que se quita una pantalla: si era la que se estaba guardando, ya está,
+ *  y se hace lo que esperaba por ella. */
+function alCambiar() {
+  if (!pendiente || capas.includes(pendiente.capa)) return;
+  const { seguir } = pendiente;
+  pendiente = null;
+  setTimeout(seguir);
+}
 
 export const hayPantallaAbierta = () => capas.length > 0;
 const cima = () => capas[capas.length - 1] || null;
@@ -66,7 +73,7 @@ export function abrirPantalla(titulo, construir, acciones = [], {
   }
   repintando = null;
   const arriba = capa.desplazador?.scrollTop || 0;
-  Object.assign(capa, { clave, titulo, otraVez, viva, formulario, hecha: true });
+  Object.assign(capa, { clave, titulo, otraVez, viva, formulario, hecha: true, verbo: null, intento: null, alSalir: null });
   soltarAparte(capa.nodo);
 
   const cuerpo = el('div', { class: 'hoja-seccion capa-cuerpo' });
@@ -96,6 +103,7 @@ export function abrirPantalla(titulo, construir, acciones = [], {
   if (formulario) {
     subirVerbos(cuerpo, barra.lastChild);
     verbosAlPie(cuerpo, acciones);
+    guardarAlVolver(capa, barra.lastChild.querySelector('.barra-verbo-principal'));
     vigilar(capa);
   }
   agruparCampos(cuerpo);
@@ -121,8 +129,10 @@ export function abrirPantalla(titulo, construir, acciones = [], {
  * una fila de `.acciones`, y sus `acciones` —borrar— van al pie.
  *
  * No se repinta con los datos: lo que hay a medio escribir es de quien lo
- * escribe. Y salir de él con algo cambiado pregunta antes, salvo con
- * `guardaSolo`, que es para lo que se guarda en cada toque o se conserva aparte.
+ * escribe. **Lo que se corrige no lleva «Guardar»**: se guarda al salir
+ * (`guardarAlVolver`). Lo que se crea sí lleva su verbo, y salir con algo escrito
+ * pregunta antes, salvo con `guardaSolo`, que es para lo que se guarda en cada
+ * toque o se conserva aparte.
  */
 export const abrirFormulario = (titulo, construir, acciones = [], { clave = titulo, guardaSolo = false } = {}) =>
   abrirPantalla(titulo, construir, acciones, { clave, formulario: { guardaSolo } });
@@ -141,15 +151,30 @@ export function cerrarFormularios() {
   cerrarFormulario();
 }
 
-/** Lo que hay puesto en un formulario, para saber si ha cambiado. */
+/**
+ * El verbo que se llame «Guardar» no se enseña: lo toca salir del formulario. Se
+ * esconde y no se quita porque a veces cambia de nombre —«Quitarle la cuenta»—, y
+ * entonces sí hay que verlo y tocarlo.
+ */
+function guardarAlVolver(capa, verbo) {
+  if (verbo?.textContent !== 'Guardar') return;
+  capa.verbo = verbo;
+  const mirar = () => { verbo.hidden = verbo.textContent === 'Guardar'; };
+  new MutationObserver(mirar).observe(verbo, { childList: true, characterData: true, subtree: true });
+  mirar();
+}
+
+/** Lo que hay puesto en un formulario, para saber si ha cambiado. Lo que no se
+ *  lea en sus controles se dice con `data-puesto`. */
 function loPuesto(nodo) {
   const escrito = [...nodo.querySelectorAll('input:not([type="search"]), textarea, select')]
     .map((c) => (c.type === 'checkbox' ? c.checked : c.value));
   // Los días del calendario no: la fecha elegida ya la dice su botón.
-  const elegido = [...nodo.querySelectorAll('[aria-pressed="true"]:not(.calendario-dia), [aria-checked="true"], .fecha-boton, .paso span')]
+  const elegido = [...nodo.querySelectorAll('[aria-pressed="true"]:not(.calendario-dia), [aria-checked="true"], .fecha-boton, .paso span, .lio-dia-nombre')]
     .map((n) => n.getAttribute('aria-label') || n.textContent);
   const adjuntos = nodo.querySelectorAll('.adjunto').length;
-  return JSON.stringify([escrito, elegido.sort(), adjuntos]);
+  const aparte = [...nodo.querySelectorAll('[data-puesto]')].map((n) => n.dataset.puesto);
+  return JSON.stringify([escrito, elegido.sort(), adjuntos, aparte]);
 }
 
 /** Apunta cómo estaba el formulario justo antes de tocarlo por primera vez, y no
@@ -159,16 +184,42 @@ function vigilar(capa) {
   if (capa.vigilada) return;
   capa.vigilada = true;
   for (const suceso of ['pointerdown', 'keydown', 'focusin', 'click']) {
-    capa.nodo.addEventListener(suceso, () => { capa.antes ??= loPuesto(capa.nodo); }, true);
+    capa.nodo.addEventListener(suceso, () => {
+      if (!capa.formulario) return;
+      capa.antes ??= loPuesto(capa.nodo);
+      // Se quedó sin guardar y se ha vuelto a él: ya no se va a otra sección.
+      if (suceso === 'pointerdown' && pendiente?.capa === capa && !capa.verbo?.disabled) pendiente = null;
+    }, true);
   }
 }
 
-const sinGuardar = (capa) => Boolean(capa?.formulario) && !capa.formulario.guardaSolo
-  && capa.antes !== null && loPuesto(capa.nodo) !== capa.antes;
+function sinGuardar(capa) {
+  if (capa?.alSalir) return capa.alSalir.cambiado();
+  return Boolean(capa?.formulario) && !capa.formulario.guardaSolo
+    && capa.antes !== null && loPuesto(capa.nodo) !== capa.antes;
+}
 
-/** Hace `seguir`, y si se iba a perder algo sin guardar lo pregunta antes. */
+/**
+ * Hace `seguir`, sin perder lo cambiado: lo que se corrige se guarda, y lo que se
+ * estaba creando pregunta. Si no se puede guardar —falta el nombre, no hay red—,
+ * el formulario dice por qué y se queda; volver a salir sin haber tocado nada más
+ * es querer dejarlo, y entonces pregunta.
+ */
 function alSalirDe(capa, seguir) {
   if (!sinGuardar(capa)) { seguir(); return; }
+  if (capa.alSalir) { capa.alSalir.guardar().then(seguir); return; }
+  if (capa.verbo) {
+    if (capa.verbo.disabled || Date.now() - (capa.intento?.cuando || 0) < 600) return;
+    const puesto = loPuesto(capa.nodo);
+    if (capa.intento?.puesto !== puesto) {
+      dejarArriba(capa);
+      capa.intento = { puesto, cuando: Date.now() };
+      // Al guardar se cierra él solo, así que «volver» ya está hecho.
+      pendiente = seguir === volver ? null : { capa, seguir };
+      capa.verbo.click();
+      return;
+    }
+  }
   abrirHoja('¿Descartar los cambios?', (cuerpo) => {
     cuerpo.append(
       el('p', { class: 'pista', texto: `Lo que has cambiado en «${capa.titulo}» no está guardado.` }),
@@ -182,8 +233,21 @@ function alSalirDe(capa, seguir) {
   });
 }
 
+/** Quita lo que tenga encima: al guardar se cierra la de arriba. */
+function dejarArriba(capa) {
+  const encima = capas.splice(capas.indexOf(capa) + 1);
+  if (!encima.length) return;
+  for (const { nodo } of encima) { soltarAparte(nodo); nodo.remove(); }
+  mostrar(capa.nodo);
+  mover(capa.nodo, 0);
+}
+
 /** Lo mismo para lo que se lleva por delante toda la pila: cambiar de pestaña. */
-export const alSalirDeTodo = (seguir) => alSalirDe([...capas].reverse().find(sinGuardar), seguir);
+export function alSalirDeTodo(seguir) {
+  const capa = [...capas].reverse().find(sinGuardar);
+  if (!capa) seguir();
+  else alSalirDe(capa, capa.verbo || capa.alSalir ? () => alSalirDeTodo(seguir) : seguir);
+}
 
 document.addEventListener('keydown', (evento) => {
   if (evento.key !== 'Escape' || hayHojaAbierta() || !cima()?.formulario) return;
@@ -255,6 +319,8 @@ export function repintarLaCima({ soloVivas = false } = {}) {
   while (capa) {
     if (soloVivas && !capa.viva) return;
     if (!capa.otraVez) return;
+    // Repintar se llevaría lo que aún no se ha guardado: se guarda, y eso repinta.
+    if (capa.alSalir?.cambiado()) { capa.alSalir.guardar(); return; }
     capa.hecha = false;
     repintando = capa;
     try { capa.otraVez(); } finally { repintando = null; }
