@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Celebraciones año a año</title>
+<meta name="claude:search" content="Ronda de opciones de diseño para un cuaderno privado de celebraciones en una aplicación familiar de iPhone. Compara, con teléfonos animados, la portada, cómo leer las notas de cada año, cómo apuntarlas y cómo vuelven al preparar el año siguiente. Se elige tocando tarjetas y se copia la decisión.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FBF9F5,#10171A);--card:light-dark(#fff,#192328);--lift:light-dark(#F2EFE8,#1F2A30);--ink:light-dark(#1C2B33,#E7EEF1);--sub:light-dark(#54656F,#9CB0BA);--line:light-dark(#E2DED4,#2B383F);--ac:light-dark(#0E6E62,#55C9B4);--acs:light-dark(#DCEDE9,#12312E);--aci:light-dark(#fff,#0C1A18);--al:light-dark(#A8451B,#E9975C);--serif:Newsreader,Georgia,serif;--sans:'Instrument Sans',-apple-system,'Segoe UI',sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:36px 16px 140px}
+h1{font:500 clamp(34px,7vw,48px)/1.05 var(--serif);margin:0 0 12px;text-wrap:balance}
+h2{font:500 28px/1.12 var(--serif);margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 10px;max-width:66ch}.stand{color:var(--sub)}
+.med{margin:26px 0 0;padding:20px 18px;background:var(--lift);border-radius:16px}
+.med h2{font-size:24px}.med>p{color:var(--sub);font-size:15px}
+.b{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:3px 12px;align-items:center;font-size:15px;margin:9px 0}
+.b i{display:block;height:20px;border-radius:5px;position:relative;background:linear-gradient(90deg,var(--ac) var(--c),var(--al) var(--c))}
+.b i::after{content:attr(data-v);position:absolute;right:8px;top:0;font:600 13px/20px var(--sans);color:light-dark(#fff,#10171A)}
+.med ul{margin:16px 0 0;padding:0 0 0 18px}.med li{margin:5px 0;font-size:15px}
+.q{margin-top:56px}.qwhy{color:var(--sub);margin-bottom:16px}
+.opts{display:grid;gap:14px}
+.opt{display:block;width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.opt:focus-visible,.copy:focus-visible,.pau:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
+.opt[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 1.5px var(--ac)}
+.optrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tok{font-weight:700;color:var(--ac)}.oname{font-weight:650;font-size:18px}
+.rec{margin-left:auto;font-size:13px;color:var(--ac);background:var(--acs);border-radius:99px;padding:2px 10px}
+.dos{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;margin-top:14px;align-items:center}
+.obody{color:var(--sub);font-size:15px;display:block;margin:0 0 12px}.obody b{color:var(--ink);font-weight:600}
+.pasos{display:grid;gap:4px;font-size:14px;color:var(--sub);margin:0;padding:0}
+.pasos span{padding:4px 10px;border-radius:8px}.pasos .on{background:var(--acs);color:var(--ink)}
+.none .oname,.none .tok{color:var(--sub);font-size:16px}
+details.note{margin-top:10px}summary{cursor:pointer;color:var(--sub);font-size:15px;min-height:44px;line-height:44px}
+textarea{width:100%;min-height:80px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.4 var(--sans)}
+.foot{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--sub);font-size:15px}.foot b{color:var(--ink)}
+.bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;z-index:9}
+.barin{max-width:820px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.count{flex:1;font-size:14px;color:var(--sub)}.count b{color:var(--ink)}
+.copy,.pau{flex:none;border:0;border-radius:99px;min-height:44px;padding:0 18px;font:600 15px var(--sans);cursor:pointer;background:var(--ac);color:var(--aci)}.pau{background:var(--lift);color:var(--ink)}
+.copy:disabled{opacity:.45}#man{display:none;margin:0 auto 10px;max-width:820px}
+@media(max-width:620px){.dos{grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px}.dos>span:last-child{justify-self:stretch}.b{grid-template-columns:1fr}.pau{padding:0 13px}}
+/* el teléfono */
+.ph{--T:.45s cubic-bezier(.32,.72,0,1);--f:var(--bg);--g:var(--card);display:block;position:relative;width:250px;height:440px;border-radius:30px;overflow:hidden;background:var(--f);box-shadow:0 0 0 5px light-dark(#1C2B33,#3A4A52);font-size:13px;line-height:1.3;user-select:none}
+.ph *{transition:transform var(--T),opacity .3s,clip-path var(--T),height var(--T),width var(--T),background-color .3s,filter .3s}
+.ph.ya *{transition:none!important}
+.scr{position:absolute;inset:0;background:var(--f);padding:0 12px 46px}
+.nav{height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -12px;padding:8px 12px 0;font-size:13px}
+.nav b{font-weight:600}.nav .bk{color:var(--ac)}.nav .der{text-align:right;color:var(--ac);font-weight:600;grid-column:3}.nav b{grid-column:2}
+.gt{font:500 25px/1.1 var(--serif);margin:2px 0 10px}
+.gr{background:var(--g);border-radius:12px;overflow:hidden;margin-bottom:12px;box-shadow:0 0 0 1px var(--line)}
+.f{display:flex;align-items:center;gap:8px;padding:9px 11px;min-height:38px;position:relative;background:var(--g)}
+.f+.f{box-shadow:0 -1px var(--line)}.f>span{flex:1}.f small{display:block;color:var(--sub);font-size:11.5px}.f em{font-style:normal;color:var(--sub);white-space:nowrap}
+.r{font-size:12px;color:var(--sub);margin:0 0 5px 11px}
+.o{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--sub);flex:none!important}.o.si{background:var(--ac);border-color:var(--ac)}
+.tb{position:absolute;inset:auto 0 0;height:46px;display:flex;background:var(--g);box-shadow:0 -1px var(--line);z-index:4;font-size:10px;color:var(--sub);text-align:center;padding:6px 9px 0}
+.tb span{flex:1}.tb i{display:block;width:17px;height:17px;border-radius:5px;margin:0 auto 2px;border:1.6px solid currentColor}.tb .on{color:var(--ac)}
+.velo{position:absolute;inset:0;background:#0009;opacity:0;z-index:5}
+.sh{position:absolute;inset:0;background:var(--g);border-radius:20px 20px 0 0;transform:translateY(100%);z-index:6;padding:18px 12px;overflow:hidden;--f:var(--g);--g:var(--lift)}
+.sh::before{content:"";position:absolute;top:7px;left:50%;margin-left:-17px;width:34px;height:4px;border-radius:9px;background:var(--sub);opacity:.5}
+.der100{transform:translateX(100%)}
+.dedo{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px;border-radius:50%;background:light-dark(#1c2b3355,#ffffff66);box-shadow:0 0 0 2px light-dark(#fff9,#0006);opacity:0;z-index:20;transition:translate .4s ease,opacity .2s,scale .15s!important}
+.dedo.p{scale:.72}.dedo.arr{transition:translate .5s cubic-bezier(.32,.72,0,1),opacity .2s!important}
+.btn{display:block;background:var(--ac);color:var(--aci);border-radius:11px;text-align:center;padding:11px;font-weight:600}
+.mas{position:absolute;width:44px;height:44px;border-radius:50%;background:var(--ac);color:var(--aci);font-size:25px;line-height:42px;text-align:center;right:12px;bottom:58px;z-index:4}
+.pop{position:absolute;right:10px;top:46px;width:172px;background:var(--g);border-radius:13px;box-shadow:0 8px 30px #0004,0 0 0 1px var(--line);z-index:7;transform-origin:92% 0;transform:scale(.2);opacity:0;overflow:hidden}
+.pop span{display:block;padding:10px 12px}.pop span+span{box-shadow:0 -1px var(--line)}
+.d{display:flex;gap:9px;align-items:center;border-top:1px solid var(--line);flex:1;padding:0 2px}.d u{text-decoration:none;width:27px;text-align:center;font-weight:600;line-height:1.1}.d u small{display:block;font-size:10px;font-weight:400;color:var(--sub)}.d span{flex:1}.d em{font-style:normal;color:var(--sub);font-size:11px}.d.hoy u{color:var(--ac)}.d small.l{display:block;font-size:11.5px;color:var(--sub)}
+.car{display:flex;width:200%;height:100%}.car>span{width:50%;display:flex;flex-direction:column;padding:0 12px}
+.tira{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;position:relative;font-weight:600;line-height:28px}
+.tira.l{font-weight:400;font-size:11px;color:var(--sub);line-height:18px}.tira .m{position:absolute;width:14.28%;height:28px;border-radius:9px;background:var(--ac);opacity:.28;left:0;top:0;transform:translateX(200%)}
+.pt::after{content:"";display:block;width:4px;height:4px;border-radius:9px;background:var(--ac);margin:-5px auto 1px}
+.pill{display:inline-block;padding:7px 11px;border-radius:99px;background:var(--acs);margin:0 5px 7px 0}
+.cj{background:var(--lift);border-radius:10px;padding:10px 11px;margin-bottom:9px;min-height:38px}
+.s2{--f:light-dark(#F2F2F7,#000);--g:light-dark(#fff,#1C1C1E);--line:light-dark(#dcdce0,#38383A);--sub:light-dark(#6c6c70,#98989f);--ink:light-dark(#000,#fff);color:var(--ink);font-family:-apple-system,system-ui,'Segoe UI',sans-serif}.s2 .gt{font:700 25px/1.1 -apple-system,system-ui,'Segoe UI',sans-serif}
+.s2 .gr{box-shadow:none}
+.s3 .gr{background:none;box-shadow:none;border-radius:0;overflow:visible}.s3 .f{border-radius:12px;margin-bottom:8px;box-shadow:0 0 0 1px var(--line)!important;background:var(--lift)}
+@media(prefers-reduced-motion:reduce){.ph *{transition:none!important}}
+
+.ph{height:500px}.scr{padding-bottom:12px}.r{margin-top:2px}
+.ph .ap{min-height:32px;padding:6px 11px}.ph .gr{margin-bottom:9px}
+.sg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--lift);border-radius:9px;padding:2px;text-align:center;line-height:26px;margin-bottom:10px;position:relative}
+.sg .ma{position:absolute;inset:2px auto 2px 2px;width:calc(33.33% - 2px);background:var(--g);border-radius:7px;box-shadow:0 1px 4px #0003}.sg b{position:relative;font-weight:500}
+.ic{flex:none!important;width:18px;height:18px;border-radius:50%;text-align:center;font:700 12px/18px var(--sans);background:var(--acs);color:var(--ac)}
+.ic.x{background:light-dark(#F6E3DA,#3A251B);color:var(--al)}.ic.n{background:var(--lift);color:var(--sub)}
+.tx{display:block;background:var(--g);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:10px 11px;margin-bottom:10px;line-height:1.5}
+.mz{display:grid;grid-template-columns:minmax(0,1fr) 38px 38px 38px;align-items:center;min-height:32px;padding:0 11px;justify-items:center;background:var(--g)}.mz>:first-child{justify-self:start}.mz+.mz{box-shadow:0 -1px var(--line)}.mz.h{min-height:26px;color:var(--sub);font-size:11.5px;background:var(--lift)}
+.capa{position:absolute;inset:0;background:var(--f);padding:0 12px 12px;opacity:0}
+.tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;text-align:center}.tres span{background:var(--lift);border-radius:11px;padding:12px 2px}
+.av{display:block;background:var(--acs);border-radius:11px;padding:9px 11px;margin-bottom:10px}
+.tuyo{margin:24px 0 0;padding:18px;background:var(--lift);border-radius:16px}.tuyo h2{font-size:24px}
+.tuyo table{width:100%;border-collapse:collapse;font-size:15px}.tuyo td{padding:8px 8px 8px 0;border-top:1px solid var(--line);vertical-align:top}.tuyo td:last-child{white-space:nowrap;font-weight:600;color:var(--ac)}.tuyo td:last-child.x{color:var(--al)}.tuyo p{font-size:15px;color:var(--sub);margin:12px 0 0}
+</style></head><body><div class="wrap">
+<h1>Celebraciones año a año</h1>
+<p class="stand">Un cuaderno solo para Ana y para ti, con lo que funcionó y lo que conviene cambiar. Los diseños usan tus notas de esta Nochebuena. Lo que aparece de 2024, de 2025 y de otras celebraciones es de ejemplo.</p>
+<section class="tuyo"><h2>Tus notas caben en cuatro verbos</h2><table><tr><td>Se comen todos los quesos</td><td class="">Repetir</td></tr><tr><td>Se come todo el cangrejo, el wagyu y el salmón</td><td class="">Repetir</td></tr><tr><td>La pavlova, si resiste, es buena</td><td class="">Repetir</td></tr><tr><td>Coulis de mango bien, pero hacer menos</td><td class="">Cambiar</td></tr><tr><td>Cóctel de gambas: que se pueda comer con cuchara</td><td class="">Cambiar</td></tr><tr><td>Pastas saladas y boquerones no triunfaron; quizá mejor gildas</td><td class="x">Quitar</td></tr><tr><td>Vino tinto pequeño para nosotros</td><td class="">Organizar</td></tr><tr><td>Liberar toda la barra para que haya sitio</td><td class="">Organizar</td></tr></table>
+<p>Con cuatro etiquetas basta, y las mismas sirven para los regalos. De las costillas, el foie y otros platos no dijiste nada: quedan sin valorar.</p></section>
+<div id="qs"></div>
+<div class="foot"><p><b>Igual elijas lo que elijas:</b> se puede añadir un año anterior aunque no haya menú guardado, cada nota dice quién la escribió, y el servidor no la envía a ninguna otra cuenta.</p><p><b>Se abre</b> con un icono en la cabecera, junto a la cesta, que solo os aparece a vosotros dos.</p></div></div>
+<div class="bar"><textarea id="man" readonly aria-label="Decisión para copiar"></textarea><div class="barin"><span class="count" id="count" aria-live="polite"></span><button class="pau" id="pau">Pausar</button><button class="copy" id="copy">Copiar</button></div></div>
+<script>{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const nav=(t,b='',d='')=>`<span class="nav"><span class="bk">${b&&(/^(Cancelar|Cerrar)$/.test(b)?'':'‹ ')+b}</span><b>${t}</b><span class="der">${d}</span></span>`;
+const gt=t=>`<span class="gt" style="display:block">${t}</span>`;
+const f=(t,s='',v='',c='',pre='')=>`<span class="f ${c}">${pre}<span>${t}${s&&`<small>${s}</small>`}</span>${v&&`<em>${v}</em>`}</span>`;
+const gr=(...x)=>`<span class="gr" style="display:block">${x.join('')}</span>`;
+const rr=t=>`<span class="r" style="display:block">${t}</span>`;
+const scr=(c,h)=>`<span class="scr ${c}">${h}</span>`;
+const tb=n=>`<span class="tb">${['Agenda','Regalos','Gente','Sitios','Cenas'].map((t,i)=>`<span class="t${i} ${i===n?'on':''}"><i></i>${t}</span>`).join('')}</span>`;
+const sh=(c,h)=>`<span class="sh ${c}" style="display:block">${h}</span>`;
+const o=(si='')=>`<span class="o ${si}"></span>`;
+
+const ic=(t,c='')=>`<span class="ic ${c}">${t}</span>`,SI=ic('✓'),AJ=ic('~','n'),NO=ic('×','x'),NA='<span style="color:var(--sub)">·</span>',OR=ic('!','n');
+const a=(p,t,s='')=>f(t,s,'','ap',p);
+const capa=(c,h)=>`<span class="capa ${c}">${h}</span>`;
+const anos=`<span class="sg"><span class="ma"></span><b>2026</b><b class="a25">2025</b><b>2024</b></span>`;
+const rep=rr('Repetir')+gr(a(SI,'Quesos'),a(SI,'Cangrejo, wagyu y salmón'),a(SI,'Pavlova, si resiste'));
+const cam=rr('Cambiar')+gr(a(AJ,'Coulis de mango','Hacer menos'),a(AJ,'Cóctel de gambas','Que se coma con cuchara'));
+const qui=rr('Quitar')+gr(a(NO,'Pastas y boquerones'));
+const orgz=rr('Organizar')+gr(a(OR,'Liberar toda la barra'));
+const filas=(...x)=>gr(...x.map(([t,s])=>f(t,s,'›')));
+const mz=(t,...c)=>`<span class="mz"><span>${t}</span>${c.join('')}</span>`;
+const Q=[
+['A','La portada','¿Qué ves al abrir «Celebraciones»?','La primera pantalla, con todas las celebraciones. Solo la tenéis Ana y tú.',0,[
+ ['La próxima, abierta','Arriba, la que viene con lo que dejasteis dicho; debajo, todas las demás. <b>Enseña lo útil sin tocar nada.</b> Si la próxima aún no tiene notas, te pide las del año pasado.',{ini:scr('base',nav('','Agenda','+')+gt('Celebraciones')+rr('La próxima · en 6 días')+gr(f('<b>Nochevieja</b>','Jueves 31','›'),f('<span style="color:var(--ac)">Apuntar cómo fue la de 2025</span>'))+rr('Todas')+filas(['Nochebuena','2026 · 8 notas'],['Navidad','Hoy · sin notas'],['Año Nuevo','Sin notas'],['Reyes','Sin notas'],['Cumpleaños de Ana','Sin notas'])),pasos:[['La próxima arriba y, debajo, el resto']]}],
+ ['Por años','Cada año es un grupo con sus celebraciones. <b>La mejor para recordar</b> un año entero y para ir rellenando los anteriores, pero para preparar Nochebuena obliga a buscarla en cada grupo.',{ini:scr('base',nav('','Agenda','+')+gt('Celebraciones')+rr('2026')+filas(['Nochebuena','8 notas'],['Navidad','Hoy · sin notas'])+rr('2025')+filas(['Nochebuena','4 notas'],['Reyes','2 notas'])+rr('2024')+filas(['Nochebuena','3 notas'])+gr(f('<span style="color:var(--ac)">Añadir otro año</span>'))),pasos:[['Un grupo por año, el último arriba']]}],
+ ['Con lo más importante a la vista','Cada celebración enseña sus dos notas principales. <b>Se lee sin entrar</b>, pero ocupa mucho y con seis celebraciones ya hay que desplazarse.',{ini:scr('base',nav('','Agenda','+')+gt('Celebraciones')+[['Nochebuena','Menos coulis de mango','Liberar toda la barra'],['Reyes','Comprar antes del día 2','Menos regalos pequeños'],['Cumpleaños de Ana','Reservar con un mes','Mejor comida que cena']].map(([t,x,y])=>gr(f(`<b>${t}</b>`,'','›'),a(OR,x),a(OR,y))).join('')),pasos:[['Dos notas de cada una, ya visibles']]}]]],
+['B','Dentro de una celebración','¿Cómo se leen las notas de Nochebuena?','Los cuatro teléfonos enseñan tus notas de 2026. Es la decisión que más pesa.',0,[
+ ['Por lo que hay que hacer','Tus notas ya venían así: qué repetir, qué cambiar, qué quitar y qué organizar. <b>Sirve tal cual para planificar</b>, y vale también para regalos o para una cena sin menú. Los años, en el conmutador.',{ini:scr('base',nav('','Celebraciones','+')+gt('Nochebuena')+anos+rep+cam+qui+orgz)+capa('v25',nav('','Celebraciones','+')+gt('Nochebuena')+anos.replace('class="ma"','class="ma" style="transform:translateX(100%)"')+rr('Repetir')+gr(a(SI,'Pierna de cordero'),a(SI,'Quesos'))+rr('Cambiar')+gr(a(AJ,'Empezar antes','A las 21:00 ya era tarde'))+rr('Quitar')+gr(a(NO,'Dos postres'))),pasos:[['2026, por lo que hay que hacer'],['Tocas 2025 y ves ese año','.a25',{'.base .ma':'transform:translateX(100%)','.v25':'opacity:1'}]]}],
+ ['Plato a plato, año a año','Una tabla con los años en columnas. <b>Se ve de un vistazo qué funciona siempre</b> y qué falló dos veces. Pide que uses el mismo nombre cada año, y los matices quedan a un toque.',{ini:scr('base',nav('','Celebraciones','+')+gt('Nochebuena')+`<span class="gr" style="display:block"><span class="mz h"><span>Plato</span><span>2024</span><span>2025</span><span>2026</span></span>${mz('Quesos',SI,SI,SI)+mz('Cangrejo',NA,NA,SI)+mz('Wagyu',NA,SI,SI)+mz('Salmón',SI,SI,SI)+mz('Pavlova',NA,NA,SI)+`<span class="mz man"><span>Coulis mango</span>${NA+NA+AJ}</span>`+mz('Cóctel gambas',NA,NO,AJ)+mz('Pastas saladas',SI,NA,NO)+mz('Boquerones',NA,NA,NO)}</span>`+rr('Organizar')+gr(a(OR,'Liberar toda la barra')))+'<span class="velo"></span>'+sh('hh',gt('Coulis de mango')+gr(f('2026','Bien, pero hacer menos'))),pasos:[['Todos los años a la vez'],['Tocas un plato y lees la nota','.man',{'.velo':'opacity:.5','.hh':'transform:translateY(58%)'}]]}],
+ ['Un cuaderno por año','Se guarda como lo escribes, sin clasificar. <b>Lo más rápido y lo más fiel</b>, pero al preparar 2027 hay que leerlo entero y sacar las conclusiones a mano.',{ini:scr('base',nav('','Celebraciones','+')+gt('Nochebuena')+rr('2026')+'<span class="tx">Se comen todos los quesos<br>Vino tinto pequeño para nosotros<br>Pavlova, si resiste, es buena<br>Se come todo el cangrejo, wagyu, salmón<br>Pastas saladas no triunfaron, ni los boquerones<br>Quizá mejor gildas<br>Coulis de mango bien, pero hacer menos<br>Cóctel de gambas, con cuchara<br>Liberar toda la barra</span>'+rr('2025')+'<span class="tx">La pierna de cordero, muy bien<br>Empezar antes</span>'),pasos:[['Tu texto, tal cual, año tras año']]}],
+ ['Sobre el menú de esa noche','El menú real, con la nota pegada a cada plato. <b>Da todo el contexto</b> y deja ver qué quedó sin valorar. No sirve para años sin menú guardado ni para los regalos.',{ini:scr('base',nav('2026','Nochebuena','+')+gt('El menú')+rr('Aperitivo')+gr(a(SI,'Salmón con blinis'),a(NO,'Pastas saladas','No triunfaron'),a(AJ,'Cóctel de gambas','Con cuchara'),a(SI,'Quesos'),a(SI,'Wagyu al soplete'))+rr('En la mesa')+gr(a(SI,'Cangrejo real'),a(ic('·','n'),'Costillas ibéricas'))+rr('Postre')+gr(a(AJ,'Coulis de mango','Hacer menos'))),pasos:[['Cada plato con su nota; el punto es «sin valorar»']]}]]],
+['C','Apuntar','¿Cómo metes las notas?','Se combinan: elige todas las que quieras. Desde Claude se podrá dictar en cualquier caso.',1,[
+ ['Pegarlo todo y que se reparta','Pegas o dictas un texto como el que me has pasado y la IA lo propone repartido. <b>Tú lo revisas antes de guardar.</b> Es la más cómoda para los años anteriores. Necesita conexión.',{ini:scr('base',nav('Notas','Cancelar','<span class="rp">Repartir</span>')+'<span class="tx" style="min-height:190px">Se comen todos los quesos<br>Coulis de mango bien, pero hacer menos<br>Pastas saladas no triunfaron<br>Quizá mejor gildas<br>Liberar toda la barra</span>')+capa('ok',nav('Revisar','Volver','Guardar')+rr('Repetir')+gr(a(SI,'Quesos','Se comen todos'))+rr('Cambiar')+gr(a(AJ,'Coulis de mango','Hacer menos'))+rr('Quitar')+gr(a(NO,'Pastas saladas','Quizá mejor gildas'))+rr('Organizar')+gr(a(OR,'Liberar toda la barra'))+rr('Toca una nota para corregirla')),pasos:[['Pegas el texto'],['«Repartir» lo ordena; revisas y guardas','.rp',{'.ok':'opacity:1'}]]}],
+ ['Repasar el menú, plato a plato','La mañana siguiente, la aplicación te enseña cada plato y contestas con un toque. <b>No se olvida nada</b>, aunque con quince platos son quince toques, y solo sirve si el menú está puesto.',{ini:scr('base',nav('4 de 15','Cerrar','Saltar')+gt('Pastas de hojaldre saladas')+'<span class="r" style="display:block;margin:0 0 18px">Aperitivo · Nochebuena 2026</span><span class="tres"><span>Repetir</span><span>Cambiar</span><span class="q1">Quitar</span></span>')+capa('dos2',nav('5 de 15','Cerrar','Saltar')+gt('Cóctel de gambas en vasito')+'<span class="r" style="display:block;margin:0 0 18px">Aperitivo · Nochebuena 2026</span><span class="tres"><span>Repetir</span><span class="q2">Cambiar</span><span>Quitar</span></span><span class="tx nt" style="margin-top:14px;opacity:0">Que se coma con cuchara</span>'),pasos:[['Un plato cada vez'],['«Quitar», y pasa al siguiente','.q1',{'.q1':'background:var(--acs)','.dos2':'opacity:1'}],['«Cambiar», y dices el qué','.q2',{'.q2':'background:var(--acs)','.nt':'opacity:1'}]]}],
+ ['Una línea y su etiqueta','Escribes, tocas una de las cuatro etiquetas y listo; queda abierta para la siguiente. <b>La más directa para una nota suelta</b>, y funciona sin conexión.',{ini:scr('base',nav('','Celebraciones','+')+gt('Nochebuena')+gr(f('<span style="color:var(--sub)" class="w0">Apuntar algo…</span>'))+'<span class="ets" style="display:block;opacity:0"><span class="pill">Repetir</span><span class="pill">Cambiar</span><span class="pill">Quitar</span><span class="pill p4">Organizar</span></span>'+rr('Organizar')+gr(a(OR,'Vino tinto pequeño'),`<span class="nu" style="display:block;height:0;overflow:hidden">${a(OR,'Liberar toda la barra')}</span>`)),pasos:[['Una fila siempre lista'],['Escribes','.w0',{'.ets':'opacity:1'},0,ph=>{const e=ph.querySelector('.w0');e.textContent='Liberar toda la barra';e.style.color='var(--ink)'}],['Tocas la etiqueta y se guarda','.p4',{'.nu':'height:34px'},0,ph=>{const e=ph.querySelector('.w0');e.textContent='Apuntar algo…';e.style.color='var(--sub)'}]]}]]],
+['D','El año que viene','¿Cómo vuelven las notas al preparar 2027?','Es lo que hace que apuntar sirva de algo. También se combinan.',1,[
+ ['Al lado de lo que preparas','Al escribir el menú, si pones un plato con historia sale su nota. <b>No hay que acordarse de mirar</b>, y enseña solo lo que toca. En los regalos, lo mismo dentro de la ocasión.',{ini:scr('base',nav('','Nochebuena')+gt('El menú')+gr(f('Tabla de quesos'),f('Cangrejo real'),f('<span style="color:var(--sub)" class="w0">Añadir un plato…</span>'))+'<span class="av" style="opacity:0"><b>En 2026:</b> no triunfaron. Quizá mejor gildas.</span>'),pasos:[['Escribes el menú de 2027'],['Pones «Pastas saladas» y sale su nota','.w0',{'.av':'opacity:1'},0,ph=>{const e=ph.querySelector('.w0');e.textContent='Pastas saladas';e.style.color='var(--ink)'}]]}],
+ ['Empezar desde el anterior','Crea el menú de 2027 a partir del de 2026 con las notas aplicadas. <b>Es la que más trabajo ahorra.</b> Los platos sin nota entran sin marcar, para que decidas tú.',{ini:scr('base',nav('','Celebraciones','+')+gt('Nochebuena')+anos+rep+`<span class="btn em">Preparar 2027 desde aquí</span>`)+capa('pr',nav('Menú 2027','Cancelar','Crear')+rr('Se repiten')+gr(a(o('si'),'Quesos'),a(o('si'),'Cangrejo, wagyu y salmón'),a(o('si'),'Pavlova'))+rr('Cambian')+gr(a(o('si'),'Coulis de mango','Hacer menos'),a(o('si'),'Gildas','En vez de pastas y boquerones'))+rr('Sin nota en 2026')+gr(a(o(),'Costillas ibéricas'),a(o(),'Rollitos de bresaola'))),pasos:[['Desde las notas de 2026'],['Propone el menú y tú lo ajustas','.em',{'.pr':'opacity:1'}]]}],
+ ['Una lista para repasar','Unos días antes, lo de «Cambiar» y «Organizar» se vuelve una lista con casillas. <b>Cubre lo que no es un plato</b>, como liberar la barra. Avisa solo a Ana y a ti.',{ini:scr('base',nav('','Celebraciones')+gt('Nochebuena 2027')+'<span class="av">Quedan 5 días. De 2026 dejasteis cuatro cosas dichas.</span>'+gr(f('Menos coulis de mango','','','',o('c1')),f('Gambas que se coman con cuchara','','','',o()),f('Vino tinto pequeño','','','',o()),f('Liberar toda la barra','','','li4',o('c4')))),pasos:[['Cinco días antes'],['Vais marcando lo resuelto','.c4',{'.c4':'background:var(--ac);border-color:var(--ac)','.li4':'opacity:.5'}]]}]]]
+];
+const SC={};
+$('#qs').innerHTML=Q.map(([l,h,t,w,m,os])=>`<section class="q" data-q="${l}"${m?' data-multi="true"':''}><h2>${l}. ${t}</h2><p class="qwhy">${w}</p><div class="opts">${os.map(([n,b,s],i)=>{const k=l+(i+1);SC[k]=s;return`<button class="opt" data-t="${k}" aria-pressed="false"><span class="optrow"><span class="tok">${k}</span><span class="oname">${n}</span>${i?'':'<span class="rec">Recomendada</span>'}</span><span class="dos"><span class="ph" data-k="${k}" aria-hidden="true"></span><span><span class="obody">${b}</span><span class="pasos">${s.pasos.map(p=>`<span>${p[0]}</span>`).join('')}</span></span></span></button>`}).join('')}<button class="opt none" data-t="${l}0" aria-pressed="false"><span class="optrow"><span class="tok">${l}0</span><span class="oname">Ninguna de estas</span></span></button></div><details class="note"><summary>Añadir una nota sobre ${l}</summary><textarea id="n${l}" data-n="${l}" aria-label="Nota sobre ${l}" placeholder="Se copia junto a la letra."></textarea></details></section>`).join('');
+/* animación */
+const quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;let anda=!quieto;const vis=new Set;
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const listo=async(ph)=>{while(!anda||!vis.has(ph)||document.hidden)await espera(250)};
+async function corre(ph){const s=SC[ph.dataset.k],li=$$('.pasos span',ph.closest('.dos'));
+ for(;;){ph.classList.add('ya');ph.innerHTML=s.ini+'<span class="dedo"></span>';$$('.s1,.s2x,.ce',ph).forEach(e=>e.style.opacity=0);
+  let Z='';if(s.zoom){const a=$('.zo',ph),r=a.getBoundingClientRect(),p=ph.getBoundingClientRect();Z=`opacity:0;clip-path:inset(${r.top-p.top}px ${p.right-r.right}px ${p.bottom-r.bottom}px ${r.left-p.left}px round 12px)`;$('.zz',ph).style.cssText=Z}
+  ph.offsetWidth;ph.classList.remove('ya');const d=$('.dedo',ph);
+  for(let i=0;i<s.pasos.length;i++){await listo(ph);const[,en,on,a,fn]=s.pasos[i];li.forEach((x,j)=>x.classList.toggle('on',j===i));
+   if(en){const e=$(en,ph),r=e.getBoundingClientRect(),p=ph.getBoundingClientRect();let x=r.left-p.left+r.width/2,y=r.top-p.top+Math.min(r.height/2,60);if(a&&a[1]<0)y=Math.max(y,230);d.className='dedo';d.style.translate=`${x}px ${y}px`;d.style.opacity=1;await espera(620);d.classList.add('p');await espera(170);if(a){d.classList.add('arr');d.style.translate=`${Math.max(8,Math.min(242,x+a[0]))}px ${Math.max(20,Math.min(485,y+a[1]))}px`}}
+   for(const[q,c]of Object.entries(on||{}))$$(q,ph).forEach(e=>{if(c==='Z'){e.style.cssText=Z.replace('opacity:0','opacity:1');setTimeout(()=>e.style.opacity=0,380)}else for(const t of c.split(';').filter(Boolean)){const[k,v]=t.split(':');e.style.setProperty(k,v)}});
+   if(fn)fn(ph);await espera(a?520:240);d.classList.remove('p');if(en){await espera(120);d.style.opacity=0}await espera(i===s.pasos.length-1?1900:1350)}}}
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target)),{threshold:.25});
+$$('.ph').forEach(p=>{io.observe(p);corre(p)});
+const pau=$('#pau'),pp=()=>pau.textContent=anda?'Pausar':'Animar';pau.onclick=()=>{anda=!anda;pp()};pp();
+/* elección */
+const KEY='options.celebraciones',T=document.title,LS=Q.map(q=>q[0]),MU=new Set(Q.filter(q=>q[4]).map(q=>q[0])),st={picks:{},notes:{}};
+try{const g=JSON.parse(localStorage.getItem(KEY)||'{}');Object.assign(st.picks,g.picks);Object.assign(st.notes,g.notes)}catch{}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}},pk=l=>st.picks[l]||[],tk=l=>pk(l).join('+');
+function tog(t){const l=t[0],n=l+'0',c=pk(l),on=c.includes(t);const x=!MU.has(l)?(on?[]:[t]):on?c.filter(y=>y!==t):t===n?[t]:[...c.filter(y=>y!==n),t].sort();if(x.length)st.picks[l]=x;else delete st.picks[l]}
+const hechas=()=>LS.filter(l=>pk(l).length);
+function bloque(){const h=hechas(),r=[`Opciones — ${T}: ${h.map(tk).join(' · ')}`];LS.forEach(l=>{const n=(st.notes[l]||'').trim();if(n)r.push(`${l}: ${n}`)});const g=[];if(h.some(l=>pk(l).includes(l+'0')))g.push('0 = ninguna de estas');if(h.some(l=>pk(l).length>1))g.push('+ = todas esas');if(g.length)r.push(`(${g.join('; ')})`);return r.join('\n')}
+function pinta(){$$('.opt').forEach(b=>b.setAttribute('aria-pressed',pk(b.dataset.t[0]).includes(b.dataset.t)));const h=hechas(),m=LS.filter(l=>!pk(l).length);$('#count').innerHTML=h.length?`<b>${h.map(tk).join(' · ')}</b>${m.length?`<br>Falta ${m.join(', ')}`:''}`:'Toca una opción de cada letra.';$('#copy').disabled=!h.length}
+$$('.opt').forEach(b=>b.onclick=()=>{tog(b.dataset.t);keep();pinta()});
+$$('textarea[data-n]').forEach(a=>{a.value=st.notes[a.dataset.n]||'';if(a.value)a.closest('details').open=true;a.oninput=()=>{st.notes[a.dataset.n]=a.value;keep()}});
+$('#copy').onclick=async()=>{let ok=false;const m=$('#man');m.value=bloque();try{await navigator.clipboard.writeText(m.value);ok=true}catch{m.style.display='block';m.select();try{ok=document.execCommand('copy')}catch{}if(ok)m.style.display='none'}$('#copy').textContent=ok?'Copiado':'Cópialo arriba';setTimeout(()=>$('#copy').textContent='Copiar',2200)};
+pinta();
+}</script></body></html>
