@@ -114,6 +114,9 @@ comprueba que conecta.
 | `ver_menu` | El menú de una comida: comensales, platos, quién trae cada uno, ingredientes y lo que falta. |
 | `apuntar_plato` | Añade un plato al menú de una comida, y quién lo trae si no se hace en casa. |
 | `editar_plato` | Cambia un plato: nombre, parte, puesto, receta o quién lo trae. |
+| `ver_celebraciones` | El cuaderno de celebraciones: qué repetir, cambiar, quitar y organizar, año a año. Solo con el enlace de quien administra la casa, igual que las dos siguientes. |
+| `apuntar_celebracion` | Cómo fue una celebración de un año: lo dictado y sus notas. La crea si no estaba y no repite lo que ya hay. |
+| `editar_nota_celebracion` | Corrige una nota del cuaderno. |
 
 Lo apuntado desde Claude es igual que lo apuntado a mano y llega a los teléfonos
 en la siguiente sincronización. Pedir dos veces lo mismo no lo duplica. Cada

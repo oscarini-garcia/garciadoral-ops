@@ -51,6 +51,8 @@ tener que recorrer la aplicación entera cada vez.
   FICHA · bytesDeBase64 · prepararAdjunto · adjuntosVisibles · bytesDe
 - **apns.js** — El transporte hasta el teléfono: APNs con autenticación por token.
   hayApnsConfigurado · tokenDeProveedor · olvidarTokenDeProveedor · enviarAviso
+- **asistente-celebraciones.js** — El cuaderno de celebraciones desde Claude: leer lo de otros años, dictar notas y…
+  detalleDeCelebracion · detalleDeNota · herramientasDeCelebraciones
 - **asistente-compra.js** — La compra y las comidas con invitados desde Claude: ver, añadir, corregir, marcar y quitar.
   detalleDeComida · detalleDePlato · detalleDeArticulo · herramientasDeCompra
   comensalesDichos
@@ -60,6 +62,9 @@ tener que recorrer la aplicación entera cada vez.
 - **avisos.js** — Lo que hace sonar un teléfono ajeno, decidido en el servidor.
   CATEGORIA_CAMBIO · CATEGORIA_CORRECCION · avisosDe · aparatosDe · olvidarToken
   empujarSolicitud · empujar
+- **celebraciones-reglas.js** — Las reglas del cuaderno de celebraciones: cómo se juntan los años y qué nota vuelve al…
+  VERBOS · TEMAS · TOPE_DE_CELEBRACION · TOPE_DE_TITULO_DE_NOTA · TOPE_DE_DETALLE
+  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 10 más
 - **cenas.js** — Cenas en el servidor: con qué se cocina en casa y qué dieta se sigue.
   PREFIJO · CAMPOS_DE_LA_CASA · TOPE_DE_CASILLA · VEREDICTOS · idCena · leerCocina
   guardarCocina
@@ -82,7 +87,7 @@ tener que recorrer la aplicación entera cada vez.
 - **index.js** — API de la Agenda Familiar sobre Cloudflare Workers y D1.
 - **lio.js** — Lío: el cuadro semanal de paseos y las reglas que lo gobiernan en el servidor.
   CLAVE_CUADRO · TURNOS · IDS_TURNO · cuadroVacio · normalizarCuadro · normalizarVersiones
-  cuadroEn · tramoLocal · inicioDeVentana · leerCuadro · …y 6 más
+  cuadroEn · tramoLocal · inicioDeVentana · leerCuadro · …y 7 más
 - **plugins.js** — Los plugins de la agenda en el servidor: qué hay, de qué círculo es cada uno y cómo se…
   PREFIJO · IDS_PLUGIN · CIRCULO_POR_DEFECTO · circuloAdmite · circuloDe · pluginDeEvento
   normalizarPlugin · leerPlugins · guardarPlugin
@@ -94,7 +99,7 @@ tener que recorrer la aplicación entera cada vez.
   INSTRUCCION_REGALO_POR_DEFECTO · INSTRUCCION_FELICITACION_POR_DEFECTO
   INSTRUCCION_APUNTE_POR_DEFECTO · INSTRUCCION_CHISPA_POR_DEFECTO
   INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO · INSTRUCCION_SANTO_POR_DEFECTO
-  …y 38 más
+  …y 41 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · aplicarCambio
@@ -143,6 +148,9 @@ tener que recorrer la aplicación entera cada vez.
   idVisto · marcarVisto · avisosDe · porContestar · novedades · hayAvisos
 - **bandeja.js** — La bandeja: quién está esperando a que le abran la puerta, y la aprobación.
   bloqueDeSolicitudes · abrirBandeja
+- **celebraciones-reglas.js** — Las reglas del cuaderno de celebraciones: cómo se juntan los años y qué nota vuelve al…
+  VERBOS · TEMAS · TOPE_DE_CELEBRACION · TOPE_DE_TITULO_DE_NOTA · TOPE_DE_DETALLE
+  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 10 más
 - **cenas.js** — Cenas: el recetario de la casa, lo que se cena cada noche y su veredicto.
   VEREDICTOS · idCena · hayCenas · recetas · recetaPorId · cenaDe · platoDe · platoDeLasNinas
   nochesDeLaSemana · veredictoDeReceta · …y 7 más
@@ -187,7 +195,7 @@ tener que recorrer la aplicación entera cada vez.
   codigoDeAutorizacion · eliminarLaCuenta
 - **sincronizacion.js** — Motor de sincronización: interfaz optimista sobre una cola persistente.
   instantanea · estado · suscribir · iniciar · detener · guardar · guardarVarios · retirar
-  listarSolicitudes · resolverSolicitud · …y 27 más
+  listarSolicitudes · resolverSolicitud · …y 28 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   lugaresDe · nombreDeLugar · lugarPorId · …y 13 más
@@ -201,6 +209,9 @@ tener que recorrer la aplicación entera cada vez.
 
 ### `pwa/publico/js/vistas/` · Las cinco secciones de la aplicación
 
+- **celebraciones.js** — El cuaderno de celebraciones: los años, las notas de cada una y lo que vuelve al preparar…
+  hayCuaderno · abrirCelebraciones · abrirCelebracion · avisoDeOtrosAnios
+  resumenDeOtrosAnios · filaDeOtrosAnios · regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
   reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
@@ -262,6 +273,7 @@ tener que recorrer la aplicación entera cada vez.
 - `POST /api/cena/proponer` — cenas para una noche, o una por noche de la semana
 - `POST /api/cena/receta` — ingredientes y pasos de una receta del recetario
 - `POST /api/comida/ingredientes` — ingredientes con cantidades de los platos de una comida
+- `POST /api/celebracion/repartir` — un texto sobre una celebración, repartido en notas
 - `POST /api/adjunto` — sube una foto o un PDF a una idea o un regalo
 - `GET  /api/adjunto` — los bytes de un adjunto (?id=…, &miniatura=1)
 - `POST /api/cumple/felicitar` — cinco felicitaciones para quien cumple
@@ -298,6 +310,13 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
 - **`specs/calendario-viajes.md`**
   `api/src/ical.js` §4 · `api/src/index.js` §5.1 · `api/src/viajes.js`
   `pwa/publico/js/app.js` §9 · `pwa/publico/js/vistas/semana.js` §9
+- **`specs/celebraciones.md`**
+  `api/src/asistente-celebraciones.js` §7 · `api/src/celebraciones-reglas.js` §4, §6
+  `api/src/filtrado.js` §2 · `api/src/index.js` §5 · `api/src/lio.js` §2
+  `api/src/redaccion.js` §5 · `api/src/repositorio.js` §2, §3
+  `api/test/celebraciones.test.js` §2, §5, §7 · `pwa/publico/js/app.js` §2
+  `pwa/publico/js/celebraciones-reglas.js` §4, §6 · `pwa/publico/js/sincronizacion.js` §5
+  `pwa/publico/js/vistas/celebraciones.js` §4
 - **`specs/compra-y-comidas-con-invitados.md`**
   `api/src/asistente-compra.js` §9 · `api/src/compra-reglas.js` §3, §5, §9
   `api/src/filtrado.js` §8 · `api/src/index.js` §5 · `api/src/redaccion.js` §5, §6
@@ -364,7 +383,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**475** en total.
+**482** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -382,6 +401,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/adjuntos.test.js` — 5
 - `api/test/apns.test.js` — 11
 - `api/test/avisos.test.js` — 30
+- `api/test/celebraciones.test.js` — 7
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 13
 - `api/test/cuenta.test.js` — 6

@@ -2116,3 +2116,30 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 .acordeon-lista > .festivo-fila > span:last-child { margin-left: auto; text-align: right; }
 .campo > .emoji-hueco { width: 32px; height: 32px; border-width: 1px; }
 .campo > .emoji-hueco > .emoji-hueco-glifo { font-size: 18px; }
+
+/* El cuaderno de celebraciones (specs/celebraciones.md). */
+.nota-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 9px 14px; text-align: left; }
+.nota-fila:active { background: var(--paper-3); }
+.nota-cuerpo { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.nota-titulo { font-size: 17px; overflow-wrap: anywhere; }
+.nota-detalle { font-size: 15px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.nota-autor { flex: none; font-size: 11px; color: var(--ink-faint); }
+.nota-signo {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  font-size: 13px; font-weight: 600; line-height: 1; background: var(--paper-3); color: var(--ink-soft);
+}
+.nota-signo[data-verbo="repetir"] { background: var(--tinta-suave); color: var(--tinta); }
+.nota-signo[data-verbo="quitar"] { background: var(--festivo-suave); color: var(--festivo); }
+.cuaderno-anios { display: flex; overflow-x: auto; scrollbar-width: none; }
+.cuaderno-anios button { flex: 1 0 64px; }
+.cuaderno-texto {
+  width: 100%; padding: 12px 14px; text-align: left; font-size: 15px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere;
+  color: var(--ink-soft); background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio);
+}
+.cuaderno-quien { padding: 0 14px; font-size: 13px; }
+.campo textarea.cuaderno-area { min-height: 210px; line-height: 1.45; }
+.otros-anios-aviso { display: flex; flex-direction: column; gap: 8px; padding: 11px 14px; background: var(--tinta-suave); border-radius: var(--radio); font-size: 15px; }
+.otros-anios-aviso[hidden] { display: none; }
+.otros-anios-aviso p { display: flex; gap: 10px; margin: 0; }
+.otros-anios-aviso .nota-signo { background: var(--grupo); }
+.cena-ninas.otros-anios { color: var(--festivo); }

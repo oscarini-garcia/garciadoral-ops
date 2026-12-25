@@ -27,6 +27,23 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **El cuaderno de celebraciones (2.2.0).** Decidido como A2 · B1 · C1 · D1,
+  más el texto original, en `specs/propuesta-celebraciones.html` y especificado
+  en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada
+  celebración, año a año, desde el icono de la cabecera junto a la cesta. **Solo
+  existe para quien administra y vive en casa** (`llevaCelebraciones` en
+  `api/src/lio.js`): a los demás no les llegan ni las claves en la instantánea,
+  Claude no les ofrece las herramientas y la tarjeta de Novedades lleva
+  `soloCuaderno`. Lo que se añada tiene que respetarlo en los cuatro caminos, y
+  `api/test/celebraciones.test.js` lo sujeta. **Los años se juntan por el
+  nombre**, no por un identificador. **Las reglas son un módulo en dos copias
+  idénticas**, `celebraciones-reglas.js`, como las de la compra. **Vuelve al
+  preparar**: en la hoja y la línea de un plato, en «Otros años» de la comida y
+  encima de las listas de una ocasión (`vistas/celebraciones.js`). Queda:
+  **traer de Xmas OPS** las comidas con sus platos, las recetas, la compra y las
+  familias con sus invitados, después del 1 de enero de 2027 y con su propia
+  ronda de diseño —la Operación Legado y la web de los invitados se quedan
+  allí—; y cargar las notas de Nochebuena de 2026 y de los años anteriores.
 - **Una aplicación más nativa (2.1.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
   F1 en `specs/propuesta-aplicacion-mas-nativa.html` y especificado en
   `specs/aplicacion-nativa.md`, que manda sobre `specs/ux.md` en navegación,

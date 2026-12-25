@@ -16,7 +16,7 @@
 import { visible } from './visibilidad.js';
 import { comentariosVisibles } from './comentables.js';
 import { adjuntosVisibles } from './adjuntos.js';
-import { esDeLaCasa } from './lio.js';
+import { esDeLaCasa, llevaCelebraciones } from './lio.js';
 import { circuloAdmite, circuloDe, pluginDeEvento } from './plugins.js';
 
 /** Categorías que el observador puede ver. Las que no, no existen para él.
@@ -38,6 +38,7 @@ export function componerInstantanea(registro, observador) {
   // recibe el cuadro, ni los paseos, ni las propuestas, y su aplicación no
   // dibuja el carril porque no tiene con qué.
   const deLaCasa = esDeLaCasa(observador);
+  const conCuaderno = llevaCelebraciones(observador);
 
   // Un evento pasa por dos puertas: la visibilidad de siempre —la categoría
   // reservada— y el círculo hasta el que está abierto su plugin, que es el
@@ -136,6 +137,12 @@ export function componerInstantanea(registro, observador) {
     platos: deLaCasa ? (registro.platos || []).filter((p) => idsDeEventos.has(p.evento_id)) : undefined,
     compras: deLaCasa
       ? (registro.compras || []).filter((c) => !c.evento_id || idsDeEventos.has(c.evento_id))
+      : undefined,
+    // El cuaderno de celebraciones, solo para quien administra la casa
+    // (`specs/celebraciones.md` §2). Las notas de una celebración retirada no viajan.
+    celebraciones: conCuaderno ? registro.celebraciones || [] : undefined,
+    notas_celebracion: conCuaderno
+      ? (registro.notas_celebracion || []).filter((n) => (registro.celebraciones || []).some((c) => c.id === n.celebracion_id))
       : undefined,
     // Sin filtrar por destinatario, porque una mejora no lo tiene: es sobre la
     // aplicación y no hay de quién ocultarla. Lo único que se le pide a quien la

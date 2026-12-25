@@ -217,6 +217,10 @@ export function esDeLaCasa(persona) {
   return Boolean(persona && persona.tiene_cuenta && persona.circulo === 'familia');
 }
 
+/** Quién tiene el cuaderno de celebraciones: quien administra y vive en casa
+ *  (`specs/celebraciones.md` §2). Nadie más lo recibe, lo escribe ni sabe que está. */
+export const llevaCelebraciones = (persona) => esDeLaCasa(persona) && persona.rol === 'administrador';
+
 /**
  * Propuestas que ya no pueden aceptarse, y a qué vuelve el turno.
  *

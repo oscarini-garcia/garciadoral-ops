@@ -133,6 +133,8 @@ export function componerDemo(registro, observadorId) {
     recetas: deLaCasa ? registro.recetas || [] : undefined,
     cenas: deLaCasa ? [...(registro.cenas || []), ...cenasDeLaSemana(registro.recetas || [])] : undefined,
     cenas_casa: deLaCasa ? registro.cenas_casa || {} : undefined,
+    // El cuaderno, solo para quien administra la casa, como en el servidor.
+    ...(deLaCasa && esAdministrador ? cuadernoDeDemostracion(observador.id) : { celebraciones: undefined, notas_celebracion: undefined }),
     platos: deLaCasa ? comida.platos : undefined,
     compras: deLaCasa ? comida.compras : undefined,
   };
@@ -181,6 +183,31 @@ function comidaDeDemostracion() {
       articulo('co-papel', 'Papel de cocina', 'otros'),
       articulo('co-huevos', 'Huevos', 'lacteos', { cantidad: 12, unidad: 'ud' }),
       articulo('co-pan', 'Pan de molde', 'panaderia', { comprado_en: inicio }),
+    ],
+  };
+}
+
+/** Dos años de Nochebuena y unos Reyes, con el cordero de la cena de arriba. */
+function cuadernoDeDemostracion(autorId) {
+  const anio = new Date().getFullYear() - 1;
+  const creado_en = `${anio}-12-26T10:00:00Z`;
+  const de = (id, nombre, cuando, texto = null) => ({ id, nombre, anio: cuando, texto, autor_id: autorId, activo: true, creado_en });
+  const nota = (id, celebracion_id, verbo, titulo, detalle = null, tema = 'comida') => ({
+    id, celebracion_id, verbo, tema, titulo, detalle, autor_id: autorId, activo: true, creado_en,
+  });
+  return {
+    celebraciones: [
+      de('cb-nb1', 'Nochebuena', anio, 'Se comen todos los quesos\nEl cordero bien, pero pedir menos\nLas pastas saladas no triunfaron, quizá mejor gildas\nLiberar la barra para que haya sitio'),
+      de('cb-nb0', 'Nochebuena', anio - 1), de('cb-reyes', 'Reyes', anio),
+    ],
+    notas_celebracion: [
+      nota('nc-1', 'cb-nb1', 'repetir', 'Quesos', 'Se comen todos'),
+      nota('nc-2', 'cb-nb1', 'cambiar', 'Cordero', 'Bien, pero pedir menos'),
+      nota('nc-3', 'cb-nb1', 'quitar', 'Pastas saladas', 'No triunfaron. Quizá mejor gildas'),
+      nota('nc-4', 'cb-nb1', 'organizar', 'Liberar la barra', 'Para que haya sitio', 'otro'),
+      nota('nc-5', 'cb-nb0', 'repetir', 'Cordero al horno'),
+      nota('nc-6', 'cb-reyes', 'cambiar', 'Comprar antes', 'El día 4 ya no quedaba casi nada', 'regalos'),
+      nota('nc-7', 'cb-reyes', 'repetir', 'Un regalo grande entre todos', null, 'regalos'),
     ],
   };
 }

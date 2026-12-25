@@ -65,6 +65,7 @@ import {
   abrirApunte, nuevoEnSitios, pintarSitios, reiniciarSitios,
 } from './vistas/sitios.js';
 import { abrirCesta } from './vistas/compra.js';
+import { abrirCelebraciones, hayCuaderno } from './vistas/celebraciones.js';
 import { hayCompra } from './compra.js';
 import { numeroDeLaCesta } from './compra-reglas.js';
 import { nuevoEnCenas, pintarCenas, reiniciarCenas } from './vistas/cenas.js';
@@ -271,6 +272,7 @@ function prepararInterfaz() {
   encogerTitulo(document.getElementById('desplazador'), document.getElementById('barra'));
 
   document.getElementById('botonCesta').onclick = () => { toque(); abrirCesta(ctx); };
+  document.getElementById('botonCuaderno').onclick = () => { toque(); abrirCelebraciones(ctx); };
   document.getElementById('botonAjustes').onclick = abrirAjustes;
 
   // Los avisos remotos, en la demostración, no: allí no hay servidor al que dar
@@ -499,6 +501,10 @@ function pintarCabecera() {
   cuenta.hidden = !esperan;
   document.getElementById('botonAjustes').setAttribute('aria-label', esperan
     ? `Ajustes, con ${esperan} ${esperan === 1 ? 'aviso' : 'avisos'}` : 'Ajustes');
+
+  // El cuaderno, solo si la instantánea lo trae: a quien no administra la casa
+  // no le llega, y tampoco ve que existe (`specs/celebraciones.md` §2).
+  document.getElementById('botonCuaderno').hidden = !ctx.vista || !hayCuaderno(ctx.vista.datos);
 
   // La cesta está siempre, también vacía, para quien vive en casa; el número,
   // solo si falta algo (`specs/compra-y-comidas-con-invitados.md` §3).
@@ -1880,9 +1886,12 @@ function bloqueDeSincronizacion(dentro) {
  * resto de `NOVEDADES` no se enseña aquí, pero tampoco cuesta nada
  * conservarlo.
  */
+/** Lo que solo ve quien administra la casa no se le anuncia a los demás. */
+const novedadesDe = (todas) => todas.filter((n) => !n.soloCuaderno || hayCuaderno(ctx.vista?.datos));
+
 function bloqueDeNovedades(dentro) {
   dentro.append(el('div', { class: 'novedades', 'aria-label': 'Qué ha cambiado, por versión' },
-    NOVEDADES.slice(0, 4).map((novedad) => el('div', { class: 'tarjeta novedad' }, [
+    novedadesDe(NOVEDADES).slice(0, 4).map((novedad) => el('div', { class: 'tarjeta novedad' }, [
       el('p', { class: 'novedad-meta', texto: [novedad.version, novedad.fecha].filter(Boolean).join(' · ') }),
       el('p', { class: 'novedad-titulo', texto: novedad.titulo }),
       ...(novedad.lineas || []).map((linea) => el('p', { class: 'pista', texto: linea })),
