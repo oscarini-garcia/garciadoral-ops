@@ -69,7 +69,7 @@ const CAMPOS = {
     'evento_id', 'fecha', 'campo', 'proponente_id', 'destinatario_id',
     'previo_id', 'nuevo_id', 'nuevo_otro', 'estado', 'resuelto_en', 'activo',
   ],
-  lugar: ['nombre', 'emoji', 'evento_id', 'autor_id', 'activo'],
+  lugar: ['nombre', 'emoji', 'evento_id', 'autor_id', 'archivado', 'activo'],
   apunte: ['lugar_id', 'clase', 'titulo', 'detalle', 'hecho', 'autor_id', 'activo'],
   voto: ['apunte_id', 'persona_id', 'activo'],
   visto: ['persona_id', 'objeto_tipo', 'objeto_id', 'hasta'],
@@ -321,7 +321,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     tratos_paseo: tratos.map((t) => ({ ...t, activo: bool(t.activo) })),
     tratos_dia: tratosDia.map((t) => ({ ...t, activo: bool(t.activo) })),
     // Sitios: la carpeta, lo que hay dentro y a quién le apetece cada cosa.
-    lugares: lugares.map((l) => ({ ...l, activo: bool(l.activo) })),
+    lugares: lugares.map((l) => ({ ...l, archivado: bool(l.archivado), activo: bool(l.activo) })),
     apuntes: apuntes.map((a) => ({ ...a, hecho: bool(a.hecho), activo: bool(a.activo) })),
     votos: votos.map((v) => ({ ...v, activo: bool(v.activo) })),
     // Las mejoras son sobre la aplicación y no sobre la casa, así que no tienen

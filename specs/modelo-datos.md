@@ -142,9 +142,9 @@ Los turnos de paseo del perro no son eventos y no viven en la tabla de eventos: 
 
 ### 2.7 Sitios
 
-Lo que una casa sabe de un lugar. No son eventos —no caen en un día— ni ideas —no se regalan—, y su ciclo de vida es el más corto de esta base: creado y borrado. La forma de la pantalla está en `ux.md` §12.1 y el porqué, en `propuesta-sitios.html`.
+Lo que una casa sabe de un lugar. No son eventos —no caen en un día— ni ideas —no se regalan—, y su ciclo de vida es el más corto de esta base: creado y borrado, y un lugar además archivado. La forma de la pantalla está en `ux.md` §12.1 y el porqué, en `propuesta-sitios.html`.
 
-**Lugar.** Nombre, emoji opcional y un vínculo opcional con un evento de la agenda mediante `evento_id`. El vínculo reside en el Lugar, no en el Evento, por la misma razón que el de la Ocasión (§2.5): así el evento sigue sin saber que este módulo existe. **Un lugar no se borra mientras tenga apuntes vivos**, y la comprobación está en el servidor y no solo en la pantalla: la pantalla decide con la instantánea que tenga, y otra persona puede haber apuntado algo desde entonces.
+**Lugar.** Nombre, emoji opcional y un vínculo opcional con un evento de la agenda mediante `evento_id`. El vínculo reside en el Lugar, no en el Evento, por la misma razón que el de la Ocasión (§2.5): así el evento sigue sin saber que este módulo existe. `archivado` lo aparta de la lista sin tocar sus apuntes (migración `0038`). **Un lugar no se borra mientras tenga apuntes vivos**, y la comprobación está en el servidor y no solo en la pantalla: la pantalla decide con la instantánea que tenga, y otra persona puede haber apuntado algo desde entonces.
 
 **Apunte.** Cuelga de un lugar, con una clase —`llevar`, `hacer`, `ir` o `saber`—, un título, un detalle opcional y una marca `hecho`. La marca es el único estado de todo el módulo y solo la usa `llevar`, que se lee como lista de la compra: «subir a la duna» no se agota al subir, pero la sombrilla o está en el maletero o no está. Lo tachado se queda y baja al final de su grupo. Un apunte de `llevar` no guarda detalle: allí no hay dónde leerlo, y un dato que no se ve es un dato que miente. La clase no lleva `CHECK` en el esquema por lo mismo que no lo lleva ya el comentario: la lista vive en el código, y un `CHECK` de SQLite no se altera. `saber` es el valor por defecto.
 

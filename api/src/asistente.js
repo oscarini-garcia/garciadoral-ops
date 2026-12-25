@@ -277,17 +277,20 @@ const nombreDeLugar = (lugar) => [lugar.emoji, lugar.nombre].filter(Boolean).joi
 function buscarSitio(instantanea, dicho) {
   const buscado = normalizar(partirEmoji(dicho).resto);
   if (!buscado) throw new Rechazo('falta el sitio');
-  const lugares = (instantanea.lugares || []).filter(activo);
+  const todos = (instantanea.lugares || []).filter(activo);
   const criterios = [
     (l) => normalizar(l.nombre) === buscado,
     (l) => normalizar(l.nombre).split(' ').includes(buscado),
     (l) => normalizar(l.nombre).startsWith(buscado) || normalizar(l.nombre).includes(buscado),
   ];
-  for (const criterio of criterios) {
-    const hallados = lugares.filter(criterio);
-    if (hallados.length === 1) return hallados[0];
-    if (hallados.length > 1) {
-      throw new Rechazo(`«${dicho}» puede ser ${enumerar(hallados.map(nombreDeLugar))}: pregunta cuál.`);
+  // Lo archivado solo se mira si no hay ninguno en la lista que se llame así.
+  for (const lugares of [todos.filter((l) => !l.archivado), todos.filter((l) => l.archivado)]) {
+    for (const criterio of criterios) {
+      const hallados = lugares.filter(criterio);
+      if (hallados.length === 1) return hallados[0];
+      if (hallados.length > 1) {
+        throw new Rechazo(`«${dicho}» puede ser ${enumerar(hallados.map(nombreDeLugar))}: pregunta cuál.`);
+      }
     }
   }
   return null;
@@ -577,7 +580,7 @@ const apuntesDelLugar = (instantanea, lugarId) =>
  *  detalle de un sitio por su referencia. */
 function contenidoDeSitio(instantanea, lugar) {
   const votos = (instantanea.votos || []).filter(activo);
-  const lineas = [conRef(nombreDeLugar(lugar), 'sitio', lugar.id)];
+  const lineas = [conRef(`${nombreDeLugar(lugar)}${lugar.archivado ? ' (archivado)' : ''}`, 'sitio', lugar.id)];
   for (const [clase, rotulo] of Object.entries(CLASES)) {
     const apuntes = apuntesDelLugar(instantanea, lugar.id).filter((a) => (a.clase || CLASE_POR_DEFECTO) === clase);
     if (!apuntes.length) continue;
@@ -602,13 +605,19 @@ async function verSitios(argumentos, { leer, lector }) {
 
   if (!argumentos.sitio) {
     if (!lugares.length) return 'Todavía no hay ningún sitio.';
-    return ['Sitios:', ...lugares.map((lugar) => {
+    const linea = (lugar) => {
       const cuantos = Object.keys(CLASES)
         .map((clase) => [clase, apuntesDelLugar(instantanea, lugar.id).filter((a) => (a.clase || CLASE_POR_DEFECTO) === clase).length])
         .filter(([, n]) => n)
         .map(([clase, n]) => `${n} ${clase}`);
       return `  ${conRef(`${nombreDeLugar(lugar)}${cuantos.length ? ` — ${cuantos.join(' · ')}` : ' — vacío'}`, 'sitio', lugar.id)}`;
-    })].join('\n');
+    };
+    const enLista = lugares.filter((l) => !l.archivado);
+    const archivados = lugares.filter((l) => l.archivado);
+    return [
+      ...(enLista.length ? ['Sitios:', ...enLista.map(linea)] : []),
+      ...(archivados.length ? ['Archivados:', ...archivados.map(linea)] : []),
+    ].join('\n');
   }
 
   const lugar = buscarSitio(instantanea, argumentos.sitio);
@@ -1402,7 +1411,8 @@ async function borrar(argumentos, contexto) {
     const dentro = apuntesDelLugar(instantanea, id).length;
     if (dentro) {
       throw new Rechazo(`${nombre} todavía tiene ${dentro} apunte${dentro === 1 ? '' : 's'}, y un sitio se borra vacío. `
-        + 'Borrar lo que tiene dentro es borrar lo que escribieron otros: pregúntalo antes.');
+        + 'Borrar lo que tiene dentro es borrar lo que escribieron otros: pregúntalo antes. '
+        + 'En la aplicación se puede archivar, que lo saca de la lista sin perder nada.');
     }
   }
 

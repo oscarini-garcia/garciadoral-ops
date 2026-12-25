@@ -42,6 +42,11 @@ pendiente. El hook lo inyecta al final del mapa.
   de Gente**, solo o con su familia (`porQueNoSeQuita`, `repartoAlQuitar`), salvo
   a quien tiene cuenta, es de casa o sale en algo apuntado. Queda: los
   cumpleaños, que ninguna trae.
+- **Un sitio se archiva, y borrar pregunta (2.6.0).** `lugar.archivado`
+  (migración `0038`): `lugaresDe` da los de la lista, `archivadosDe` los demás y
+  `lugarPorId` cualquiera. En Sitios todo borrado pasa por `confirmarBorrado`; un
+  sitio con apuntes sigue sin borrarse y ofrece archivar. Queda: desde Claude se
+  ven los archivados, pero no se archiva.
 - **El cuaderno de celebraciones (2.2.0, y 2.3.0 con las preguntas de la IA).** Decidido como A2 · B1 · C1 · D1,
   más el texto original, en `specs/propuesta-celebraciones.html` y especificado
   en `specs/celebraciones.md`. Qué repetir, cambiar, quitar y organizar de cada

@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.6.0',
+    fecha: '2026-12-25',
+    titulo: 'Archivar un sitio',
+    lineas: [
+      'Un sitio se puede archivar: sale de la lista y conserva sus apuntes.',
+      'Los archivados están al final de Sitios, y se devuelven a la lista cuando quieras.',
+      'Borrar un sitio, un apunte o algo de Llevar pregunta antes.',
+    ],
+  },
+  {
     version: '2.5.0',
     fecha: '2026-12-25',
     titulo: 'Quitar a alguien de Gente',
