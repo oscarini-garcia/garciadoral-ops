@@ -70,8 +70,12 @@ export const idVoto = (apunteId, personaId) => `voto:${apunteId}:${personaId}`;
  *  pestaña tiene que poder decirlo en vez de enseñar una pantalla rota. */
 export const haySitios = (instantanea) => Array.isArray(instantanea?.lugares);
 
-export const lugaresDe = (instantanea) =>
-  (instantanea?.lugares || []).filter((l) => estaActivo(l));
+const todosLosLugares = (instantanea) => (instantanea?.lugares || []).filter((l) => estaActivo(l));
+export const estaArchivado = (lugar) => Boolean(Number(lugar?.archivado || 0));
+
+/** Los de la lista, y los que se han apartado de ella con sus apuntes dentro. */
+export const lugaresDe = (instantanea) => todosLosLugares(instantanea).filter((l) => !estaArchivado(l));
+export const archivadosDe = (instantanea) => todosLosLugares(instantanea).filter(estaArchivado);
 
 /** El nombre de un sitio tal como se escribe: con su emoji delante, y con el
  *  emoji arreglado para que salga en color y no a trazo. */
@@ -79,7 +83,7 @@ export const nombreDeLugar = (lugar) =>
   [lugar?.emoji ? emojiVisible(lugar.emoji) : null, lugar?.nombre].filter(Boolean).join(' ');
 
 export const lugarPorId = (instantanea, id) =>
-  lugaresDe(instantanea).find((l) => l.id === id) || null;
+  todosLosLugares(instantanea).find((l) => l.id === id) || null;
 
 export const apuntesDe = (instantanea, lugarId) =>
   (instantanea?.apuntes || []).filter((a) => a.lugar_id === lugarId && estaActivo(a));

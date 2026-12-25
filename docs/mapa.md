@@ -201,7 +201,7 @@ tener que recorrer la aplicación entera cada vez.
   listarSolicitudes · resolverSolicitud · …y 28 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
-  lugaresDe · nombreDeLugar · lugarPorId · …y 13 más
+  estaArchivado · lugaresDe · archivadosDe · …y 15 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
   abrirHoja · cerrarHoja · …y 18 más
@@ -361,7 +361,8 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `tests/test_mensaje.py` §6, §7 · `tests/test_plan_semanal.py` · `tests/test_semana.py` §3
   `tests/test_visibilidad.py` §5
 - **`specs/ux.md`**
-  `api/src/avisos.js` §12.4 · `api/src/cuentas.js` §7.1 · `pwa/publico/js/almacen.js` §1
+  `api/src/avisos.js` §12.4 · `api/src/cuentas.js` §7.1
+  `api/test/sitios-archivados.test.js` §12.1 · `pwa/publico/js/almacen.js` §1
   `pwa/publico/js/app.js` · `pwa/publico/js/avisos.js` §12.2 · `pwa/publico/js/lio.js` §10.3
   `pwa/publico/js/modelo.js` §6.2, §7.1 · `pwa/publico/js/native.js` §12.4
   `pwa/publico/js/semana.js` §8, §10.2 · `pwa/publico/js/sincronizacion.js` §1
@@ -394,7 +395,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**488** en total.
+**489** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -434,6 +435,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/redaccion-regalo.test.js` — 14
 - `api/test/redaccion.test.js` — 13
 - `api/test/rutas.test.js` — 6
+- `api/test/sitios-archivados.test.js` — 1
 - `api/test/sitios.test.js` — 5
 - `api/test/solicitud-aviso.test.js` — 4
 - `api/test/solicitudes.test.js` — 17

@@ -12,7 +12,7 @@
 
 import {
   abrirHoja, acordeon, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, conVerbosAlDeslizar, el, entrada,
-  icono, vaciar,
+  filaConFlecha, icono, vaciar,
 } from '../ui.js';
 import { abrirPantalla, volver } from '../pantallas.js';
 import { marcarSeccionPlegada, seccionPlegada } from '../almacen.js';
@@ -22,8 +22,8 @@ import { compartir, toque } from '../native.js';
 import { bloqueDeComentarios } from '../comentarios.js';
 import { marcarVisto } from '../avisos.js';
 import {
-  CLASES, CLASE_POR_DEFECTO, alternarHecho, alternarVoto, apuntesDe, clasePorId,
-  cuantosApuntes, esLista, estaHecho, firmaDeApunte, haySitios, lugarPorId, lugaresDe,
+  CLASES, CLASE_POR_DEFECTO, alternarHecho, alternarVoto, apuntesDe, archivadosDe, clasePorId,
+  cuantosApuntes, esLista, estaArchivado, estaHecho, firmaDeApunte, haySitios, lugarPorId, lugaresDe,
   nombreDeLugar, pistaDeCompartirApunte, porClase, resumenDeLugar, textoDeLaLista,
   textoDelApunte, textoDelLugar, votantesDe,
 } from '../sitios.js';
@@ -107,16 +107,31 @@ function restaurarFoco(pantalla, capturado) {
 
 function pintarLaLista(pantalla, ctx) {
   const lugares = lugaresDe(ctx.vista.datos);
+  const archivados = archivadosDe(ctx.vista.datos);
 
-  if (!lugares.length) {
-    pantalla.append(el('p', {
-      class: 'vacio',
-      texto: 'Aquí van los sitios: la playa, el pueblo, el súper. Toca el «+» para el primero.',
-    }));
-    return;
+  pantalla.append(lugares.length ? filasDeLugares(lugares, ctx) : el('p', {
+    class: 'vacio',
+    texto: archivados.length
+      ? 'Ningún sitio en la lista. Se añaden con el «+».'
+      : 'Aquí van los sitios: la playa, el pueblo, el súper. Toca el «+» para el primero.',
+  }));
+  if (archivados.length) {
+    pantalla.append(el('div', { class: 'grupo' }, [
+      filaConFlecha('Archivados', () => abrirArchivados(ctx), { nota: String(archivados.length) }),
+    ]));
   }
+}
 
-  pantalla.append(el('div', { class: 'grupo' }, lugares.map((lugar) => {
+function abrirArchivados(ctx) {
+  const archivados = archivadosDe(ctx.vista.datos);
+  if (!archivados.length) return;
+  abrirPantalla('Archivados', (cuerpo) => cuerpo.append(filasDeLugares(archivados, ctx)), [], {
+    clave: 'sitios-archivados', otraVez: () => abrirArchivados(ctx),
+  });
+}
+
+function filasDeLugares(lugares, ctx) {
+  return el('div', { class: 'grupo' }, lugares.map((lugar) => {
     const sinLeer = apuntesDe(ctx.vista.datos, lugar.id)
       .filter((apunte) => tieneSinLeer(ctx, apunte)).length;
 
@@ -135,7 +150,7 @@ function pintarLaLista(pantalla, ctx) {
       // lista es de qué va cada sitio.
       el('p', { texto: resumenDeLugar(ctx.vista.datos, lugar.id) }),
     ]);
-  })));
+  }));
 }
 
 // --------------------------------------------------------- Un sitio dentro --
@@ -168,6 +183,11 @@ function abrirLugar(lugarId, ctx) {
         if (!enviado) avisar('No he podido compartirlo');
       },
     }),
+    estaArchivado(lugar) ? null : botonIcono('archivar', {
+      etiqueta: 'Archivar el sitio',
+      tono: 'discreto',
+      onclick: () => archivarLugar(lugar, ctx, true),
+    }),
     botonIcono('borrar', {
       etiqueta: 'Borrar el sitio',
       tono: 'peligro',
@@ -178,6 +198,12 @@ function abrirLugar(lugarId, ctx) {
 }
 
 function pintarUnLugar(pantalla, lugar, ctx) {
+  if (estaArchivado(lugar)) {
+    pantalla.append(el('div', { class: 'grupo' }, [
+      el('p', { class: 'pista', texto: 'Está archivado: no sale en la lista de sitios.' }),
+      el('button', { class: 'fila-nueva', type: 'button', onclick: () => archivarLugar(lugar, ctx, false) }, ['Devolver a la lista']),
+    ]));
+  }
   const grupos = porClase(ctx.vista.datos, lugar.id);
   const conAlgo = new Set(grupos.map((g) => g.clase.id));
   // Si ya tiene algo, deja de estar «en alta»: a partir de ahora es un grupo
@@ -284,10 +310,10 @@ function filaDeLista(apunte, ctx) {
   ]), [
     botonIcono('borrar', {
       etiqueta: `Quitar ${apunte.titulo}`, tono: 'peligro',
-      onclick: async () => {
+      onclick: () => confirmarBorrado(apunte.titulo, async () => {
         await retirar('apunte', apunte.id);
         toque('media');
-      },
+      }),
     }),
   ]);
 }
@@ -384,14 +410,29 @@ function filaDeApunte(apunte, ctx) {
 
 const borrarApunte = (apunte, ctx, despues = () => {}) => botonIcono('borrar', {
   etiqueta: 'Borrar el apunte', tono: 'peligro',
-  onclick: async () => {
+  onclick: () => confirmarBorrado(apunte.titulo, async () => {
     await retirar('apunte', apunte.id);
     toque('media');
     despues();
     avisar('Apunte borrado');
     ctx.refrescar();
-  },
+  }),
 });
+
+/** En Sitios nada se borra de un toque: el aspa de una lista cae justo donde
+ *  se arrastra, y lo borrado no tiene vuelta. */
+function confirmarBorrado(nombre, borrar, antes = []) {
+  abrirHoja(`Borrar «${nombre}»`, (cuerpo) => {
+    cuerpo.append(...antes, el('p', { class: 'pista', texto: 'Se borra para todos los de casa y no se puede deshacer.' }),
+      el('div', { class: 'acciones' }, [
+        el('button', {
+          class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
+          onclick: async () => { cerrarHoja(); await borrar(); },
+        }, ['Borrar']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+      ]));
+  });
+}
 
 /**
  * La fila de escribir del final de un grupo: la siguiente línea en blanco de
@@ -764,25 +805,44 @@ function abrirFormularioApunte(ctx, {
  * decide con la instantánea que tenga: si otra persona ha apuntado algo desde
  * entonces, este dispositivo cree que el sitio está vacío y no lo está.
  */
-async function borrarLugar(lugar, ctx) {
+function borrarLugar(lugar, ctx) {
   const cuantos = cuantosApuntes(ctx.vista.datos, lugar.id);
+  const archivar = estaArchivado(lugar) ? null : el('button', {
+    class: cuantos ? 'boton crecer' : 'fila-nueva', type: 'button',
+    onclick: () => { cerrarHoja(); archivarLugar(lugar, ctx, true); },
+  }, [cuantos ? 'Archivar' : 'Archivar en lugar de borrar']);
+
   if (cuantos) {
     abrirHoja('No se puede borrar todavía', (cuerpo) => {
       cuerpo.append(el('p', {
         texto: `«${lugar.nombre}» tiene ${cuantos === 1 ? '1 apunte' : `${cuantos} apuntes`}.`
-          + ' Bórralos antes de borrar el sitio.',
+          + ` ${cuantos === 1 ? 'Bórralo' : 'Bórralos'} antes de borrar el sitio`
+          + `${archivar ? ', o archívalo: sale de la lista y no se pierde nada' : ''}.`,
       }));
       cuerpo.append(el('div', { class: 'acciones' }, [
-        el('button', { class: 'boton crecer', type: 'button', onclick: cerrarHoja }, ['Entendido']),
-      ]));
+        archivar || el('button', { class: 'boton crecer', type: 'button', onclick: cerrarHoja }, ['Entendido']),
+        archivar ? el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']) : null,
+      ].filter(Boolean)));
     });
     return;
   }
 
-  await retirar('lugar', lugar.id);
+  confirmarBorrado(lugar.nombre, async () => {
+    await retirar('lugar', lugar.id);
+    toque('media');
+    volver();
+    avisar('Sitio borrado');
+    ctx.refrescar();
+  }, archivar ? [archivar] : []);
+}
+
+/** Apartarlo de la lista con lo que lleva dentro, o devolverlo a ella. No
+ *  pregunta porque se deshace desde «Archivados». */
+async function archivarLugar(lugar, ctx, si) {
+  await guardar('lugar', lugar.id, { archivado: si ? 1 : 0 });
   toque('media');
-  volver();
-  avisar('Sitio borrado');
+  if (si) volver();
+  avisar(si ? 'Sitio archivado' : 'De vuelta en la lista');
   ctx.refrescar();
 }
 

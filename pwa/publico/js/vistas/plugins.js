@@ -34,7 +34,7 @@ import {
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import { toque } from '../native.js';
 import { VERSION_APP } from '../version.js';
-import { lugaresDe, nombreDeLugar } from '../sitios.js';
+import { lugarPorId, lugaresDe, nombreDeLugar } from '../sitios.js';
 import { abrirFormularioEvento, fechaQuePropone } from './semana.js';
 import { TIPO_COMIDA } from '../compra-reglas.js';
 import { hayCompra } from '../compra.js';
@@ -1114,7 +1114,9 @@ export function abrirFormularioEscapada(ctx, { id = null, fecha = null } = {}) {
   const extra = existente?.extra || {};
   const inicio = existente ? parsearMomento(existente.inicio) : null;
   const casa = ctx.vista.personasDe('familia');
-  const lugares = lugaresDe(ctx.vista.datos);
+  // El que ya tuviera puesto se ofrece aunque se haya archivado después.
+  const suyo = extra.lugar_id ? lugarPorId(ctx.vista.datos, extra.lugar_id) : null;
+  const lugares = [...new Set([suyo, ...lugaresDe(ctx.vista.datos)].filter(Boolean))];
 
   const primerDia = existente
     ? (extra.primer_dia || iso(inicio))
