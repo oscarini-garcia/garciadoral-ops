@@ -2130,6 +2130,8 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 }
 .nota-signo[data-verbo="repetir"] { background: var(--tinta-suave); color: var(--tinta); }
 .nota-signo[data-verbo="quitar"] { background: var(--festivo-suave); color: var(--festivo); }
+.nota-signo[data-verbo="duda"] { background: var(--tinta); color: var(--grupo); }
+.cuaderno-duda { margin: 0; padding: 0 14px 10px; font-size: 17px; }
 .cuaderno-anios { display: flex; overflow-x: auto; scrollbar-width: none; }
 .cuaderno-anios button { flex: 1 0 64px; }
 .cuaderno-texto {

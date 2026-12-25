@@ -149,6 +149,17 @@ test('se leen las notas con su forma y se descarta lo demás', () => {
   ]);
 });
 
+test('lo que no se entiende llega con su pregunta, y una pregunta mal hecha se ignora', () => {
+  const [vino, quesos, gambas] = interpretarNotas([
+    '- organizar | comida | Vino tinto | Pequeño para nosotros | ¿Botella pequeña o poca cantidad? = Comprar una botella pequeña / Con poca cantidad basta',
+    '- repetir | comida | Quesos | | ¿Cuáles? = Todos', '- cambiar | comida | Cóctel de gambas | Que se coma con cuchara | ¿Cómo?',
+  ].join('\n'));
+  assert.equal(vino.detalle, 'Pequeño para nosotros');
+  assert.deepEqual(vino.duda, { pregunta: '¿Botella pequeña o poca cantidad?', opciones: ['Comprar una botella pequeña', 'Con poca cantidad basta'] });
+  assert.equal('duda' in quesos, false);
+  assert.equal('duda' in gambas, false);
+});
+
 test('repartir propone y no guarda, y a los demás no les contesta', async (t) => {
   const env = casa();
   env.DB.sqlite.prepare("INSERT OR REPLACE INTO configuracion (clave, valor) VALUES ('ia.clave', 'sk-de-prueba')").run();

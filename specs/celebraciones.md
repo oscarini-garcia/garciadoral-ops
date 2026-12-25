@@ -49,6 +49,8 @@ Topes: 80 caracteres el nombre, 120 el título, 500 el detalle y 8000 el texto d
 3. Se revisa. Tocar una nota la corrige o la quita.
 4. «Guardar» escribe las notas y el texto a la vez. Hasta entonces no se guarda nada.
 
+**Lo que no se entiende se pregunta** (2.3.0). Si una frase se puede leer de dos maneras que llevarían a hacer cosas distintas, la IA no la adivina: la nota llega con una pregunta y dos o tres respuestas. La revisión las pone delante, en «Por aclarar». La respuesta elegida pasa a ser el detalle de la nota; también se puede escribir a mano o dejar la nota como está. Contestar no es obligatorio y no gasta otra petición. La pregunta no se guarda.
+
 Lo que ya estaba apuntado con el mismo verbo y el mismo título no se vuelve a proponer. «Guardar solo el texto» funciona sin conexión, y el reparto puede hacerse después. Lo escrito y la revisión a medias se conservan si la hoja se cierra, mientras la aplicación siga abierta.
 
 ## 6. El año siguiente

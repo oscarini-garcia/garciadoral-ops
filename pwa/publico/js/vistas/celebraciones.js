@@ -210,7 +210,7 @@ export function abrirCelebracion(ctx, clave, anio) {
 }
 
 const signoDe = (verbo) => el('span', {
-  class: 'nota-signo', 'data-verbo': verbo, 'aria-hidden': 'true', texto: VERBOS.find((v) => v.id === verbo)?.signo || '·',
+  class: 'nota-signo', 'data-verbo': verbo, 'aria-hidden': 'true', texto: VERBOS.find((v) => v.id === verbo)?.signo || '?',
 });
 
 /** Una nota: su signo, de qué habla, el matiz y quién la escribió. */
@@ -354,7 +354,29 @@ async function repartir(ctx, ficha, texto, { boton, estado, area }) {
   }
 }
 
-/** Lo propuesto, por verbos. Nada se ha guardado todavía. */
+/** Una nota que la IA no ha entendido: su pregunta y lo que podría querer decir. */
+function abrirDuda(ctx, nota, { poner, corregir, cancelar }) {
+  const { duda, ...sola } = nota;
+  abrirHoja('Aclarar', (cuerpo) => {
+    const respuesta = (texto, accion) => el('button', { class: 'fila-ajuste', type: 'button', onclick: () => { toque(); accion(); } }, [el('span', { texto })]);
+    cuerpo.append(
+      el('div', { class: 'grupo' }, [
+        el('p', { class: 'grupo-titulo', texto: [nota.titulo, nota.detalle].filter(Boolean).join(' · ') }),
+        el('p', { class: 'cuaderno-duda', texto: duda.pregunta }),
+        ...duda.opciones.map((opcion) => respuesta(opcion, () => poner({ ...sola, detalle: opcion }))),
+      ]),
+      el('div', { class: 'grupo' }, [
+        respuesta('Escribirlo yo', corregir),
+        respuesta('Dejarlo como está', () => poner(sola)),
+      ]),
+      el('div', { class: 'acciones' }, [
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cancelar }, ['Volver']),
+      ]),
+    );
+  });
+}
+
+/** Lo propuesto, por verbos y con lo que no se ha entendido delante. Nada se ha guardado todavía. */
 function abrirRevision(ctx, ficha) {
   const pendiente = aMedias.get(ficha.id);
   if (!pendiente?.notas) return;
@@ -362,18 +384,33 @@ function abrirRevision(ctx, ficha) {
   const volverAqui = () => { if (notas.length) abrirRevision(ctx, ficha); else { dejarAMedias(ficha, { texto }); abrirPegar(ctx, ficha); } };
 
   abrirHoja('Revisar', (cuerpo) => {
+    const corregir = (nota) => {
+      const i = notas.indexOf(nota);
+      formularioDeNota('Corregir', nota, {
+        cancelar: volverAqui,
+        guardarla: (campos) => { notas[i] = campos; volverAqui(); },
+        quitar: () => { notas.splice(i, 1); repintarLaCima({ soloVivas: true }); volverAqui(); },
+      });
+    };
+    const dudosas = notas.filter((n) => n.duda);
     cuerpo.append(el('p', { class: 'pista', texto: 'Toca una nota para corregirla o quitarla.' }));
-    for (const verbo of porVerbo(notas)) {
+    if (dudosas.length) {
+      cuerpo.append(el('div', { class: 'grupo' }, [
+        el('p', { class: 'grupo-titulo', texto: 'Por aclarar' }),
+        el('div', { class: 'acordeon-lista' }, dudosas.map((nota) => filaDeNota({ ...nota, verbo: 'duda', detalle: nota.duda.pregunta }, () => {
+          toque();
+          abrirDuda(ctx, nota, {
+            poner: (clara) => { notas[notas.indexOf(nota)] = clara; volverAqui(); }, corregir: () => corregir(nota), cancelar: volverAqui,
+          });
+        }, ctx))),
+      ]));
+    }
+    for (const verbo of porVerbo(notas.filter((n) => !n.duda))) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         el('p', { class: 'grupo-titulo', texto: verbo.nombre }),
         el('div', { class: 'acordeon-lista' }, verbo.notas.map((nota) => filaDeNota(nota, () => {
           toque();
-          const i = notas.indexOf(nota);
-          formularioDeNota('Corregir', nota, {
-            cancelar: volverAqui,
-            guardarla: (campos) => { notas[i] = campos; volverAqui(); },
-            quitar: () => { notas.splice(i, 1); repintarLaCima({ soloVivas: true }); volverAqui(); },
-          });
+          corregir(nota);
         }, ctx))),
       ]));
     }
@@ -386,7 +423,7 @@ function abrirRevision(ctx, ficha) {
           if (!cabe(cambio)) { avisar('El texto es demasiado largo para un solo año'); return; }
           evento.currentTarget.disabled = true;
           aMedias.delete(ficha.id);
-          await guardarVarios([cambio, ...notas.map((nota) => ({
+          await guardarVarios([cambio, ...notas.map(({ duda: _sinContestar, ...nota }) => ({
             tipo: 'nota_celebracion', id: nuevoId(), campos: { ...nota, celebracion_id: actual.id, autor_id: ctx.vista.yo.id, activo: 1 },
           }))].filter(Boolean));
           toque('media');

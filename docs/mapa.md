@@ -383,7 +383,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**482** en total.
+**483** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -401,7 +401,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/adjuntos.test.js` — 5
 - `api/test/apns.test.js` — 11
 - `api/test/avisos.test.js` — 30
-- `api/test/celebraciones.test.js` — 7
+- `api/test/celebraciones.test.js` — 8
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 13
 - `api/test/cuenta.test.js` — 6

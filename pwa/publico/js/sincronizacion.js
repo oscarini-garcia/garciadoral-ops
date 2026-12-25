@@ -607,6 +607,7 @@ export async function repartirEnNotas({ nombre, anio, texto }) {
       tema: /regal/i.test(linea) ? 'regalos' : 'comida',
       titulo: linea.slice(0, 120),
       detalle: null,
+      ...(/pequeñ/i.test(linea) ? { duda: { pregunta: '¿Un envase pequeño o poca cantidad?', opciones: ['Comprar un envase pequeño', 'Con poca cantidad basta'] } } : {}),
     }));
   }
   const { notas = [] } = await peticion('/api/celebracion/repartir', {
