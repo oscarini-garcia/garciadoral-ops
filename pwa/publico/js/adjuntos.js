@@ -8,6 +8,7 @@
  * red: los bytes no van por la cola de cambios. Quitar sí va por ella.
  */
 
+import { abrirPantalla } from './pantallas.js';
 import { abrirHoja, avisar, botonIcono, cerrarHoja, el, icono } from './ui.js';
 import { quitarAdjunto, sincronizar, subirAdjunto, urlDeAdjunto } from './sincronizacion.js';
 import { esNativo, fotoNativa, hayCamaraNativa, toque } from './native.js';
@@ -277,7 +278,7 @@ async function abrirAdjunto(adjunto, ctx) {
   const imagen = el('img', { class: 'adjunto-grande', alt: adjunto.nombre || 'Foto' });
   urlDeAdjunto(adjunto.id).then((url) => { imagen.src = url; }).catch(() => avisar('No se ha podido cargar la foto'));
   const autor = ctx.vista.persona(adjunto.autor_id);
-  abrirHoja(adjunto.nombre && adjunto.nombre !== 'Foto' && !/^image\./i.test(adjunto.nombre) ? adjunto.nombre : 'Foto', (cuerpo) => {
+  abrirPantalla(adjunto.nombre && adjunto.nombre !== 'Foto' && !/^image\./i.test(adjunto.nombre) ? adjunto.nombre : 'Foto', (cuerpo) => {
     cuerpo.append(imagen);
     if (autor) cuerpo.append(el('p', { class: 'pista', texto: `La puso ${autor.apodo || autor.nombre}` }));
   }, [
@@ -296,5 +297,5 @@ async function abrirAdjunto(adjunto, ctx) {
         );
       }),
     }) : null,
-  ]);
+  ], { clave: `foto:${adjunto.id}`, otraVez: () => { if (adjuntosDe(ctx.vista.datos, adjunto.objeto_tipo, adjunto.objeto_id).some((x) => x.id === adjunto.id)) abrirAdjunto(adjunto, ctx); } });
 }

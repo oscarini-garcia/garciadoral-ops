@@ -12,6 +12,7 @@
  * únicos que pueden hacer algo al respecto.
  */
 
+import { abrirPantalla } from './pantallas.js';
 import { abrirHoja, avisar, campo, cerrarHoja, el, entrada, seleccion, vaciar } from './ui.js';
 import { listarSolicitudes, resolverSolicitud, sincronizar } from './sincronizacion.js';
 import { TAMANO_FAMILIA } from './modelo.js';
@@ -35,7 +36,7 @@ export function bloqueDeSolicitudes(ctx) {
 }
 
 export async function abrirBandeja(ctx) {
-  abrirHoja('Quién quiere entrar', (cuerpo) => {
+  abrirPantalla('Quién quiere entrar', (cuerpo) => {
     cuerpo.append(el('p', { class: 'pista', texto: 'Cargando…' }));
 
     listarSolicitudes()
@@ -52,7 +53,7 @@ export async function abrirBandeja(ctx) {
       .catch((error) => {
         vaciar(cuerpo).append(el('p', { class: 'pista', texto: error.message }));
       });
-  });
+  }, [], { clave: 'bandeja', otraVez: () => abrirBandeja(ctx) });
 }
 
 function tarjetaDeSolicitud(solicitud, ctx) {

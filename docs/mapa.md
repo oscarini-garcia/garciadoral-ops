@@ -173,6 +173,9 @@ tener que recorrer la aplicación entera cada vez.
   …y 11 más
 - **novedades.js** — Qué cambió cada versión, en el idioma de quien la usa — el registro detrás de las tarjetas…
   NOVEDADES
+- **pantallas.js** — Las pantallas que entran por la derecha, una encima de otra, y el menú del «+».
+  alCambiarLaPila · hayPantallaAbierta · abrirPantalla · volver · cerrar · vaciarPila
+  repintarLaCima · encogerTitulo · abrirMenu
 - **plugins.js** — Los plugins de la agenda: qué hay, en qué familia está cada uno y qué mandos comparten…
   PLUGINS · IDS_PLUGIN · pluginPorId · CON_CIRCULO · CON_NOMBRE · CIRCULO_POR_DEFECTO
   circuloAdmite · AVISO_CUMPLES_POR_DEFECTO · ajustesDe · nombreDePlugin · …y 27 más
@@ -190,7 +193,7 @@ tener que recorrer la aplicación entera cada vez.
   lugaresDe · nombreDeLugar · lugarPorId · …y 13 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
-  abrirHoja · cerrarHoja · …y 16 más
+  abrirHoja · cerrarHoja · …y 18 más
 - **version.js** — La versión de la aplicación, escrita donde la web puede leerla.
   VERSION_APP
 - **viajes.js** — Los viajes de cada uno, emparejados a partir de sus vuelos.
@@ -199,28 +202,27 @@ tener que recorrer la aplicación entera cada vez.
 ### `pwa/publico/js/vistas/` · Las cinco secciones de la aplicación
 
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
-  reiniciarCenas · pintarCenas · abrirNoche
+  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
-  abrirCesta · abrirCompraDeComida · alVolverAlEvento · llevaBloqueDeComida · bloqueDeComida
+  abrirCesta · abrirCompraDeComida · llevaBloqueDeComida · bloqueDeComida
 - **familia.js** — Gente: el registro de personas y la ficha de cada una.
-  reiniciarFamilia · pintarFamilia · abrirFicha · abrirFormularioPersona
+  reiniciarFamilia · nuevoEnFamilia · pintarFamilia · abrirFicha · abrirFormularioPersona
 - **hoy.js** — Hoy: la pantalla con la que abre la aplicación.
   reiniciarHoy · tituloDeHoy · pintarHoy · cuerpoDelDia · tituloDelDia · nuevoPieDeVersion
 - **plugins.js** — «Qué hay en la agenda»: la hoja de los plugins, la de cada uno, y los dos formularios que…
   abrirPlugins · actividadesDe · escapadasDe · abrirHojaDePlugin · TIPOS_DE_OTROS_PLUGINS
-  tiposVisibles · quienesVan · abrirMenuDeNuevo · abrirFormularioActividad
+  tiposVisibles · quienesVan · opcionesDeNuevo · abrirFormularioActividad
   abrirFormularioEscapada · …y 1 más
 - **regalos.js** — Regalos: las ideas, los regalos y las ocasiones.
-  reiniciarRegalos · pintarRegalos · seccionActual · marcaDeSeleccionada · personaDelCumple
-  ocasionDeEvento · abrirOcasion · abrirCumple · abrirDetalleIdea · abrirDetalleRegalo
-  …y 2 más
+  reiniciarRegalos · pintarRegalos · seccionActual · nuevoEnRegalos · marcaDeSeleccionada
+  personaDelCumple · ocasionDeEvento · abrirOcasion · abrirCumple · abrirDetalleIdea
+  …y 3 más
 - **semana.js** — La agenda: semana y mes sobre los mismos datos.
   reiniciarAgenda · volverAHoyEnAgenda · tituloDeAgenda · pintarAgenda · fechaQuePropone
   abrirLioDelDia · filaDeTurno · resumenDeTurno · abrirTurnoDeLio · bloqueDePropuesta
   …y 12 más
 - **sitios.js** — Sitios: lo que una casa sabe de un lugar y se le olvida cada año.
-  reiniciarSitios · hayFabEnSitios · tituloDeSitios · irALugar · nuevoDesdeSitios
-  pintarSitios · abrirApunte
+  reiniciarSitios · nuevoEnSitios · irALugar · pintarSitios · abrirApunte
 
 ### `herramientas/` · Utilidades de desarrollo
 
@@ -285,6 +287,10 @@ tener que recorrer la aplicación entera cada vez.
 
 Leído de las citas a `specs/` que el código lleva en sus comentarios.
 
+- **`specs/aplicacion-nativa.md`**
+  `pwa/publico/js/app.js` §5 · `pwa/publico/js/pantallas.js` §2
+  `pwa/publico/js/ui.js` §2, §3, §4 · `pwa/publico/js/vistas/familia.js` §7
+  `pwa/publico/js/vistas/semana.js` §6
 - **`specs/autenticacion.md`**
   `api/src/index.js` §7 · `api/src/portero/solicitudes.js` §2, §9
   `pwa/publico/js/acceso.js` §5, §8 · `pwa/publico/js/native.js` §8
@@ -326,11 +332,11 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `tests/test_visibilidad.py` §5
 - **`specs/ux.md`**
   `api/src/avisos.js` §12.4 · `api/src/cuentas.js` §7.1 · `pwa/publico/js/almacen.js` §1
-  `pwa/publico/js/app.js` §7.1 · `pwa/publico/js/avisos.js` §12.2
-  `pwa/publico/js/lio.js` §10.3 · `pwa/publico/js/modelo.js` §6.2, §7.1
-  `pwa/publico/js/native.js` §12.4 · `pwa/publico/js/semana.js` §8, §10.2
-  `pwa/publico/js/sincronizacion.js` §1 · `pwa/publico/js/sitios.js` §12.1
-  `pwa/publico/js/ui.js` §1, §3 · `pwa/publico/js/vistas/familia.js` §3, §7, §7.1, §11
+  `pwa/publico/js/app.js` · `pwa/publico/js/avisos.js` §12.2 · `pwa/publico/js/lio.js` §10.3
+  `pwa/publico/js/modelo.js` §6.2, §7.1 · `pwa/publico/js/native.js` §12.4
+  `pwa/publico/js/semana.js` §8, §10.2 · `pwa/publico/js/sincronizacion.js` §1
+  `pwa/publico/js/sitios.js` §12.1 · `pwa/publico/js/ui.js` §3
+  `pwa/publico/js/vistas/familia.js` §3, §7, §7.1, §11
   `pwa/publico/js/vistas/hoy.js` §6.5, §10.3, §11
   `pwa/publico/js/vistas/regalos.js` §2, §3, §6.1, §6.2, §6.3
   `pwa/publico/js/vistas/semana.js` §6.2, §10, §10.1

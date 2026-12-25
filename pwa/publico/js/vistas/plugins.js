@@ -16,7 +16,7 @@
  */
 
 import {
-  abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, icono, selectorDeFecha, selectorDeHora, vaciar,
+  abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, selectorDeFecha, selectorDeHora, vaciar,
 } from '../ui.js';
 import {
   guardar, instantanea, pegarEnlaceDeViajes, quitarEnlaceDeViajes, retirar, sincronizar,
@@ -38,6 +38,7 @@ import { lugaresDe, nombreDeLugar } from '../sitios.js';
 import { abrirFormularioEvento, fechaQuePropone } from './semana.js';
 import { TIPO_COMIDA } from '../compra-reglas.js';
 import { hayCompra } from '../compra.js';
+import { abrirPantalla } from '../pantallas.js';
 import { festivosApuntados, festivosOficiales, previsionesDe } from '../festivos.js';
 
 /** ¿Es de casa quien mira? Lío y Sitios solo existen para quien lo es. */
@@ -50,7 +51,7 @@ const deCasa = (ctx) => (ctx.vista.datos.yo?.circulo || ctx.vista.persona(ctx.vi
  * «hípica, martes»—, lleva su interruptor y abre su hoja.
  */
 export function abrirPlugins(ctx) {
-  abrirHoja('Qué hay en la agenda', (cuerpo) => {
+  abrirPantalla('Qué hay en la agenda', (cuerpo) => {
     cuerpo.append(el('p', {
       class: 'pista',
       texto: 'Lo que sale en tu semana, y de dónde viene cada cosa. Apagar uno lo quita de tu agenda en este aparato; a los demás no les cambia nada.',
@@ -62,9 +63,7 @@ export function abrirPlugins(ctx) {
       lista.append(filaDePlugin(plugin, ctx));
     }
     cuerpo.append(lista);
-  }, [
-    botonIcono('cerrar', { etiqueta: 'Cerrar', tono: 'discreto', onclick: cerrarHoja }),
-  ]);
+  }, [], { clave: 'plugins', otraVez: () => abrirPlugins(ctx) });
 }
 
 function filaDePlugin(plugin, ctx) {
@@ -143,7 +142,14 @@ export function abrirHojaDePlugin(id, ctx) {
   if (!plugin) return;
   const ajustes = ajustesDe(ctx.vista.datos, id);
 
-  abrirHoja(`${emojiVisible(ajustes.emoji)} ${ajustes.nombre}`, (cuerpo) => {
+  // El «+» de cada uno, en la misma esquina que el de las pestañas.
+  const nuevo = {
+    festivos: ['Nuevo festivo', abrirFormularioFestivo],
+    extraescolares: ['Nueva recurrente', abrirFormularioActividad],
+    finde: ['Nueva escapada', abrirFormularioEscapada],
+  }[id];
+
+  abrirPantalla(ajustes.nombre, (cuerpo) => {
     cuerpo.append(...mandosComunes(id, ctx));
     const propio = {
       lio: bloqueDeLio,
@@ -155,9 +161,7 @@ export function abrirHojaDePlugin(id, ctx) {
       finde: bloqueDeFinde,
     }[id];
     if (propio) propio(cuerpo, ctx);
-  }, [
-    botonIcono('cerrar', { etiqueta: 'Volver a la lista', tono: 'discreto', onclick: () => abrirPlugins(ctx) }),
-  ]);
+  }, [nuevo ? botonIcono('mas', { etiqueta: nuevo[0], onclick: () => nuevo[1](ctx) }) : null], { clave: `plugin:${id}`, otraVez: () => abrirHojaDePlugin(id, ctx) });
 }
 
 /**
@@ -414,7 +418,7 @@ function bloqueDeViajes(cuerpo, ctx) {
         : null,
     ]));
   }
-  cuerpo.append(el('p', { class: 'pista', texto: 'Además del aviso de arriba, cada vuelo suena al despegar y al aterrizar. Eso se enciende y se apaga en Ajustes › Avisos.' }));
+  cuerpo.append(el('p', { class: 'pista', texto: 'Además del aviso de arriba, cada vuelo suena al despegar y al aterrizar. Eso se enciende y se apaga en Ajustes › Notificaciones.' }));
   cuerpo.append(el('p', { class: 'pista', texto: 'El enlace de Flighty de cada uno. Se pega una vez y los vuelos llegan solos; cada uno pega el suyo, y quien administra puede pegar el de los demás.' }));
   cuerpo.append(lista);
 
@@ -451,8 +455,8 @@ function pedirEnlace(persona, ctx) {
           const { resumen } = await pegarEnlaceDeViajes(url, persona.id);
           await sincronizar().catch(() => {});
           avisar(resumen?.estado === 'ok' ? 'Enlace guardado y calendario leído' : 'Enlace guardado');
+          cerrarHoja();
           ctx.refrescar();
-          abrirHojaDePlugin('viajes', ctx);
         } catch (error) {
           boton.disabled = false;
           boton.textContent = 'Guardar';
@@ -462,7 +466,7 @@ function pedirEnlace(persona, ctx) {
     }, ['Guardar']);
     cuerpo.append(el('div', { class: 'acciones' }, [
       boton,
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: () => abrirHojaDePlugin('viajes', ctx) }, ['Cancelar']),
+      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
     enfocarAlAbrir(enlace);
   });
@@ -479,14 +483,14 @@ function confirmarQuitarEnlace(persona, ctx) {
             await quitarEnlaceDeViajes(persona.id);
             await sincronizar().catch(() => {});
             avisar('Enlace quitado');
+            cerrarHoja();
             ctx.refrescar();
-            abrirHojaDePlugin('viajes', ctx);
           } catch (error) {
             avisar(error.message || 'No he podido quitarlo');
           }
         },
       }, ['Quitar']),
-      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: () => abrirHojaDePlugin('viajes', ctx) }, ['Cancelar']),
+      el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
     ]));
   });
 }
@@ -578,7 +582,7 @@ function bloqueDeFestivos(cuerpo, ctx) {
   const proximos = festivosOficiales(datos).filter((f) => f.fecha >= hoyIso).slice(0, 6);
   cuerpo.append(el('p', { class: 'grupo-titulo', texto: 'Próximos' }));
   cuerpo.append(proximos.length
-    ? el('div', { class: 'festivos-lista' }, proximos.map((f) => el('p', { class: 'festivo-fila' }, [
+    ? el('div', { class: 'acordeon-lista' }, proximos.map((f) => el('p', { class: 'festivo-fila' }, [
       el('span', { class: 'festivo-fecha', texto: formatearFechaLarga(parsearMomento(f.fecha)) }),
       el('span', { texto: f.nombre }),
     ])))
@@ -602,77 +606,76 @@ function bloqueDeFestivos(cuerpo, ctx) {
           await retirar('evento', evento.id);
           avisar('Festivo quitado');
           ctx.refrescar();
-          abrirHojaDePlugin('festivos', ctx);
         },
       }, ['Quitar']),
     ]));
   }
+}
 
-  // Añadir uno: el día, cómo se llama y a quién afecta.
-  const propuesta = iso(fechaQuePropone());
-  const fecha = selectorDeFecha({ valor: propuesta > hoyIso ? propuesta : hoyIso, min: hoyIso });
-  const nombre = entrada({ placeholder: 'Libre disposición del cole', 'aria-label': 'Cómo se llama' });
-  const afectados = new Set();
-  const chips = el('div', { class: 'opciones' });
-  const deCasa = ctx.vista.personasDe('familia');
-  const pintarChips = () => {
-    vaciar(chips);
-    chips.append(el('button', {
-      class: 'opcion', type: 'button', 'aria-pressed': afectados.size ? 'false' : 'true',
-      onclick: () => { afectados.clear(); pintarChips(); },
-    }, ['Toda la casa']));
-    for (const persona of deCasa) {
+/** Añadir uno: el día, cómo se llama y a quién afecta. */
+function abrirFormularioFestivo(ctx) {
+  const hoyIso = iso(hoy());
+  abrirHoja('Nuevo festivo', (cuerpo) => {
+    const propuesta = iso(fechaQuePropone());
+    const fecha = selectorDeFecha({ valor: propuesta > hoyIso ? propuesta : hoyIso, min: hoyIso });
+    const nombre = entrada({ placeholder: 'Libre disposición del cole', 'aria-label': 'Cómo se llama' });
+    const afectados = new Set();
+    const chips = el('div', { class: 'opciones' });
+    const deCasa = ctx.vista.personasDe('familia');
+    const pintarChips = () => {
+      vaciar(chips);
       chips.append(el('button', {
-        class: 'opcion', type: 'button', 'aria-pressed': afectados.has(persona.id) ? 'true' : 'false',
-        onclick: () => {
-          if (afectados.has(persona.id)) afectados.delete(persona.id); else afectados.add(persona.id);
-          pintarChips();
-        },
-      }, [persona.apodo || persona.nombre]));
-    }
-  };
-  pintarChips();
-  cuerpo.append(
-    el('p', { class: 'grupo-titulo', texto: 'Añadir un festivo' }),
-    campo('Qué día', fecha.nodo),
-    campo('Cómo se llama', nombre),
-    el('div', { class: 'campo' }, [
-      el('label', { texto: 'A quién afecta' }),
-      chips,
-      el('p', { class: 'pista', texto: 'Un festivo de alguien solo deja sin día a sus recurrentes; uno de toda la casa, a todas.' }),
-    ]),
-    // En su sitio y no pegada al pie: debajo siguen los próximos.
-    el('div', { class: 'acciones en-su-sitio' }, [
-      el('button', {
-        class: 'boton crecer', type: 'button',
-        onclick: async () => {
-          const titulo = nombre.value.trim();
-          if (!fecha.valor) { avisar('Elige el día'); return; }
-          if (!titulo) { avisar('Ponle un nombre'); nombre.focus(); return; }
-          await guardar('evento', nuevoId(), {
-            titulo,
-            tipo_id: 'festivo',
-            plugin_id: 'festivo',
-            inicio: fecha.valor,
-            fin: null,
-            jornada_completa: 1,
-            ubicacion: '',
-            notas: '',
-            repeticion: 'ninguna',
-            categoria_id: null,
-            origen: 'manual',
-            autor_id: ctx.vista.yo.id,
-            activo: 1,
-            participantes: [...afectados].map((persona_id) => ({ persona_id, rol: 'protagonista' })),
-          });
-          toque('media');
-          avisar('Festivo añadido');
-          ctx.refrescar();
-          abrirHojaDePlugin('festivos', ctx);
-        },
-      }, ['Añadir']),
-    ]),
-  );
+        class: 'opcion', type: 'button', 'aria-pressed': afectados.size ? 'false' : 'true',
+        onclick: () => { afectados.clear(); pintarChips(); },
+      }, ['Toda la casa']));
+      for (const persona of deCasa) {
+        chips.append(el('button', {
+          class: 'opcion', type: 'button', 'aria-pressed': afectados.has(persona.id) ? 'true' : 'false',
+          onclick: () => {
+            if (afectados.has(persona.id)) afectados.delete(persona.id); else afectados.add(persona.id);
+            pintarChips();
+          },
+        }, [persona.apodo || persona.nombre]));
+      }
+    };
+    pintarChips();
+    cuerpo.append(
+      campo('Qué día', fecha.nodo),
+      campo('Cómo se llama', nombre),
+      campo('A quién afecta', chips, 'Un festivo de alguien solo deja sin día a sus recurrentes; uno de toda la casa, a todas.'),
+      el('div', { class: 'acciones' }, [
+        el('button', {
+          class: 'boton crecer', type: 'button',
+          onclick: async () => {
+            const titulo = nombre.value.trim();
+            if (!fecha.valor) { avisar('Elige el día'); return; }
+            if (!titulo) { avisar('Ponle un nombre'); nombre.focus(); return; }
+            await guardar('evento', nuevoId(), {
+              titulo,
+              tipo_id: 'festivo',
+              plugin_id: 'festivo',
+              inicio: fecha.valor,
+              fin: null,
+              jornada_completa: 1,
+              ubicacion: '',
+              notas: '',
+              repeticion: 'ninguna',
+              categoria_id: null,
+              origen: 'manual',
+              autor_id: ctx.vista.yo.id,
+              activo: 1,
+              participantes: [...afectados].map((persona_id) => ({ persona_id, rol: 'protagonista' })),
+            });
+            toque('media');
+            cerrarHoja();
+            avisar('Festivo añadido');
+            ctx.refrescar();
+          },
+        }, ['Crear']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+      ]),
+    );
+  });
 }
 
 // ------------------------------------------------------------- Puntuales --
@@ -752,12 +755,9 @@ function bloqueDeExtraescolares(cuerpo, ctx) {
       ]),
     ]));
   }
-  cuerpo.append(el('p', { class: 'grupo-titulo', texto: 'Actividades' }));
+  cuerpo.append(el('p', { class: 'grupo-titulo', texto: 'Las que hay' }));
   cuerpo.append(actividades.length ? lista : el('p', { class: 'vacio', texto: 'Ninguna todavía.' }));
-  cuerpo.append(el('div', { class: 'acciones' }, [
-    el('button', { class: 'boton crecer', type: 'button', onclick: () => abrirFormularioActividad(ctx) }, ['Nueva recurrente']),
-  ]));
-  cuerpo.append(el('p', { class: 'pista', texto: 'Cada recurrente lleva desde cuándo y hasta cuándo, sus días, su hora y quién lleva y recoge. Un día suelto se cambia desde la propia agenda.' }));
+  cuerpo.append(el('p', { class: 'pista', texto: 'Un día suelto se cambia desde la propia agenda.' }));
 }
 
 const horaDeActividad = (evento) => {
@@ -800,9 +800,6 @@ function bloqueDeFinde(cuerpo, ctx) {
   }
   cuerpo.append(el('p', { class: 'grupo-titulo', texto: 'Escapadas' }));
   cuerpo.append(escapadas.length ? lista : el('p', { class: 'vacio', texto: 'Ninguna a la vista.' }));
-  cuerpo.append(el('div', { class: 'acciones' }, [
-    el('button', { class: 'boton crecer', type: 'button', onclick: () => abrirFormularioEscapada(ctx) }, ['Nueva escapada']),
-  ]));
   cuerpo.append(el('p', { class: 'pista', texto: 'Una escapada enlaza con un sitio de Sitios: la víspera, Hoy dice cuánto queda por meter de su lista de Llevar.' }));
 }
 
@@ -818,38 +815,24 @@ export function quienesVan(evento, ctx) {
 // --------------------------------------------------------------- El «+» --
 
 /**
- * Lo que abre el «+» de la agenda (H2): una lista corta con lo que se puede
- * apuntar —un evento, una actividad, un fin de semana—, cada uno con su
- * formulario. Se paga un toque en la cena del sábado; lo que se gana es que
- * los dos plugins escritos se creen desde donde se piensa, que es la agenda.
+ * Lo que se puede apuntar en la agenda, para el menú del «+». Con el nombre que
+ * la casa le haya puesto a cada plugin, y en singular mientras no lo haya
+ * cambiado.
  */
-export function abrirMenuDeNuevo(ctx, { fecha = fechaQuePropone() } = {}) {
+export function opcionesDeNuevo(ctx, { fecha = fechaQuePropone() } = {}) {
   const datos = ctx.vista.datos;
-  const filas = [
-    { id: 'puntuales', texto: 'Evento', pista: 'una cita, una fiesta, lo que sea de un día', abrir: () => abrirFormularioEvento(ctx, { fecha }) },
-    // No es un plugin: es un evento puntual que lleva menú y compra. Va aparte
-    // porque su tipo, dentro de «Más», no lo encontraba nadie.
-    ...(hayCompra(datos) ? [{
-      id: 'comida', texto: 'Comida o cena con invitados', pista: 'con su menú y su compra', emoji: '🍽️',
-      abrir: () => abrirFormularioEvento(ctx, { fecha, tipo: TIPO_COMIDA }),
-    }] : []),
-    { id: 'extraescolares', texto: 'Recurrente', pista: 'lo que se repite cada semana, con sus días y su hora', abrir: () => abrirFormularioActividad(ctx, { fecha }) },
-    { id: 'finde', texto: 'Fin de semana', pista: 'una escapada, con su sitio y quién va', abrir: () => abrirFormularioEscapada(ctx, { fecha }) },
+  const deOrigen = { extraescolares: 'Recurrente', finde: 'Fin de semana' };
+  const dePlugin = (id, accion) => {
+    const ajustes = ajustesDe(datos, id);
+    const nombre = ajustes.nombre === 'Recurrentes' ? deOrigen[id] : ajustes.nombre || deOrigen[id];
+    return { texto: nombre, emoji: emojiVisible(ajustes.emoji), accion };
+  };
+  return [
+    { texto: 'Evento', emoji: emojiVisible(ajustesDe(datos, 'puntuales').emoji), accion: () => abrirFormularioEvento(ctx, { fecha }) },
+    hayCompra(datos) ? { texto: 'Comida o cena con invitados', emoji: '🍽️', accion: () => abrirFormularioEvento(ctx, { fecha, tipo: TIPO_COMIDA }) } : null,
+    dePlugin('extraescolares', () => abrirFormularioActividad(ctx, { fecha })),
+    dePlugin('finde', () => abrirFormularioEscapada(ctx, { fecha })),
   ];
-  abrirHoja('Nuevo', (cuerpo) => {
-    for (const fila of filas) {
-      const ajustes = fila.emoji ? { emoji: fila.emoji, nombre: fila.texto } : ajustesDe(datos, fila.id);
-      cuerpo.append(el('button', { class: 'eleccion', type: 'button', onclick: fila.abrir }, [
-        el('span', { class: 'eleccion-emoji', 'aria-hidden': 'true', texto: emojiVisible(ajustes.emoji) }),
-        el('span', { class: 'eleccion-texto' }, [
-          el('span', { class: 'eleccion-nombre', // En singular, como «Evento», salvo que alguien haya bautizado el
-          // plugin con otro nombre.
-          texto: fila.id === 'puntuales' || (fila.id === 'extraescolares' && ajustes.nombre === 'Recurrentes') ? fila.texto : ajustes.nombre }),
-          el('span', { class: 'eleccion-pista', texto: fila.pista }),
-        ]),
-      ]));
-    }
-  });
 }
 
 // ---------------------------------------------------------- La actividad --
@@ -1041,17 +1024,17 @@ export function abrirFormularioActividad(ctx, { id = null, fecha = null } = {}) 
       el('div', { class: 'campo' }, [
         el('label', { texto: 'A qué hora' }),
         filasDeHora,
-        el('p', { class: 'pista', texto: 'Cada día a la suya. Empieza y termina; el fin puede quedarse vacío.' }),
+        el('p', { class: 'pista', texto: 'Empieza y termina; el fin puede quedarse vacío.' }),
       ]),
       campo('Dónde', lugar),
       campo('En festivos', segmentado([['no', 'No hay'], ['si', 'Sí hay']], borrador.enFestivos, (valor) => { borrador.enFestivos = valor; }),
-        'Con «No hay», el día festivo sale tachado y se devuelve desde ese día con «Sí hay». Un festivo de alguien solo cuenta si la recurrente es suya.'),
-      campo('Desde', desde.nodo, 'El primer día.'),
-      campo('Hasta', hasta.nodo, 'El último. Sin fin, sigue cada semana.'),
+        'Con «No hay», ese día sale tachado y se puede devolver.'),
+      campo('Desde', desde.nodo),
+      campo('Hasta', hasta.nodo),
       el('div', { class: 'campo' }, [
         el('label', { texto: 'Quién lleva y quién recoge' }),
         reparto,
-        el('p', { class: 'pista', texto: 'Toca una casilla para elegir: alguien de casa, u otro con su nombre. Un día suelto se cambia desde la agenda.' }),
+        el('p', { class: 'pista', texto: 'Un día suelto se cambia desde la agenda.' }),
       ]),
     );
 
@@ -1180,9 +1163,8 @@ export function abrirFormularioEscapada(ctx, { id = null, fecha = null } = {}) {
       valor: existente && !existente.jornada_completa ? `${String(inicio.getHours()).padStart(2, '0')}:${String(inicio.getMinutes()).padStart(2, '0')}` : '',
       vacio: 'Sin hora',
     });
-    const filaHora = el('div', { class: 'campo', hidden: !vispera.checked }, [
+    const filaHora = el('div', { class: 'campo campo-fila', hidden: !vispera.checked }, [
       el('label', { texto: 'A qué hora salimos' }), horaSalida.nodo,
-      el('p', { class: 'pista', texto: 'Puede quedarse vacía.' }),
     ]);
     vispera.addEventListener('change', () => { filaHora.hidden = !vispera.checked; });
 
@@ -1202,8 +1184,8 @@ export function abrirFormularioEscapada(ctx, { id = null, fecha = null } = {}) {
 
     cuerpo.append(
       campo('Adónde', titulo, 'Con el emoji delante, como el nombre de un sitio.'),
-      lugares.length ? campo('Sitio de Sitios', sitio, 'Enlazado, la víspera Hoy dice cuánto queda por meter de su lista de Llevar.') : null,
-      campo('Cuándo', desde.nodo, 'El primer día allí.'),
+      lugares.length ? campo('Sitio de Sitios', sitio, 'La víspera se dice cuánto queda por meter de su lista.') : null,
+      campo('Cuándo', desde.nodo),
       campo('Hasta', hasta.nodo),
       el('label', { class: 'conmutador' }, [vispera, 'Salimos la víspera']),
       filaHora,

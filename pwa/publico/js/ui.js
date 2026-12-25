@@ -132,6 +132,8 @@ const ICONOS = {
   campana: '<path d="M18 9.4a6 6 0 1 0-12 0c0 4.4-1.6 6.1-1.6 6.1h15.2S18 13.8 18 9.4z"/>'
     + '<path d="M10.2 18.6a2.1 2.1 0 0 0 3.6 0"/>',
   bombilla: '<path d="M9 16.6a6.4 6.4 0 1 1 6 0v1.8H9z"/><path d="M10.3 21.3h3.4"/>',
+  sobre: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.2"/><path d="m3.8 7.6 8.2 5.6 8.2-5.6"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
   persona: '<circle cx="12" cy="8.1" r="3.6"/><path d="M4.9 20.3a7.2 7.2 0 0 1 14.2 0"/>',
   // La bocina en trapecio, boca a la derecha, con una sola onda de sonido: a
   // los diecisiete puntos a los que se dibuja, una segunda onda se apelmaza
@@ -191,56 +193,105 @@ const scrim = () => document.getElementById('scrim');
 let cerrarActual = null;
 
 /**
- * Presentación modal para las tareas puntuales, según la convención de la
- * plataforma (specs/ux.md §1). Devuelve el nodo de contenido.
+ * La hoja que sube desde abajo, y solo para **crear, editar y confirmar**. Lo
+ * que se mira se abre como pantalla (`pantallas.js`), que entra por la derecha
+ * y se vuelve de ella (specs/aplicacion-nativa.md §2 y §3).
  *
- * `acciones` son botones de icono que se colocan a la altura del título, que es
- * donde se buscan: un pie de hoja no se ve hasta que se baja del todo.
+ * Lleva siempre la misma barra: la salida a la izquierda, el título en medio y
+ * el verbo a la derecha. Nadie la construye a mano: los formularios siguen
+ * terminando en su fila de `.acciones`, y aquí se suben a la barra «Cancelar» y
+ * el verbo —los mismos nodos, así que conservan lo que hacen, si están
+ * desactivados y el texto que les cambie—. Una confirmación no tiene campos y
+ * se queda con sus botones abajo, donde se lee la pregunta antes de contestar.
+ *
+ * `acciones` son verbos sueltos —borrar, compartir— y van al final, con su
+ * nombre escrito: en la barra ya no caben sin apretar el título.
  */
 export function abrirHoja(titulo, construir, acciones = []) {
   cerrarHoja();
+  // Un aviso de antes taparía el verbo de la hoja nueva.
+  document.getElementById('avisos')?.replaceChildren();
   const contenedor = vaciar(hoja());
-  contenedor.append(el('div', { class: 'hoja-asa' }));
 
+  const izquierda = el('div', { class: 'barra-lado' });
+  const derecha = el('div', { class: 'barra-lado barra-derecha' });
   // `hojaTitulo` es el nombre accesible del diálogo: `index.html` lo declara en
   // `aria-labelledby`, y sin él un lector de pantalla anuncia «diálogo» a secas.
-  const utiles = [].concat(acciones).filter(Boolean);
-  if (titulo && utiles.length) {
-    contenedor.append(el('div', { class: 'hoja-cabecera' }, [
-      el('h2', { id: 'hojaTitulo', texto: titulo }),
-      el('div', { class: 'hoja-acciones' }, utiles),
-    ]));
-  } else if (titulo) {
-    contenedor.append(el('h2', { id: 'hojaTitulo', texto: titulo }));
-  }
+  const barra = el('div', { class: 'barra hoja-barra' }, [
+    izquierda,
+    el('h2', { id: 'hojaTitulo', class: 'barra-titulo', texto: titulo || '' }),
+    derecha,
+  ]);
 
   const cuerpo = el('div', { class: 'hoja-seccion' });
-  contenedor.append(cuerpo);
+  contenedor.append(barra, el('div', { class: 'hoja-desplazable' }, [cuerpo]));
   construir(cuerpo);
+
+  subirVerbos(cuerpo, izquierda, derecha);
+  if (!izquierda.childElementCount) {
+    izquierda.append(el('button', { class: 'barra-verbo', type: 'button', onclick: cerrarHoja }, ['Cerrar']));
+  }
+
+  const verbos = [].concat(acciones).filter(Boolean);
+  if (verbos.length) cuerpo.append(el('div', { class: 'filas-verbo' }, verbos.map(conSuNombre)));
+  agruparCampos(cuerpo);
 
   contenedor.hidden = false;
   scrim().hidden = false;
   // Con una hoja abierta, las confirmaciones bajan al pie: ahí la banda de las
-  // pestañas está tapada y la hoja la deja libre a propósito, así que es el
-  // único sitio de la pantalla donde una pastilla no se pone encima de nada.
+  // pestañas está tapada, así que es el único sitio de la pantalla donde una
+  // pastilla no se pone encima de nada.
   document.body.classList.add('con-hoja');
   cerrarActual = cerrarHoja;
   scrim().onclick = cerrarHoja;
   document.addEventListener('keydown', alPulsarEscape);
 
-  const primero = contenedor.querySelector('input, select, textarea, button');
+  const primero = cuerpo.querySelector('input, select, textarea, button');
   if (primero && !('ontouchstart' in window)) primero.focus();
   return cuerpo;
 }
 
+/** Sube a la barra «Cancelar» y el verbo de un formulario. */
+function subirVerbos(cuerpo, izquierda, derecha) {
+  const fila = [...cuerpo.children].filter((n) => n.matches('.acciones:not(.en-su-sitio)')).pop();
+  if (!fila) return;
+  const salida = [...fila.children].find((n) => /^(Cancelar|Volver)$/.test(n.textContent.trim()));
+  const conCampos = cuerpo.querySelector('.campo, input, textarea');
+  if (!conCampos && !salida) return;
+
+  if (salida) {
+    salida.className = 'barra-verbo';
+    izquierda.append(salida);
+  }
+  if (conCampos) {
+    const verbo = [...fila.children].find((n) => n.matches('button:not([data-tono="peligro"]):not([data-tono="discreto"])'));
+    if (verbo) {
+      verbo.className = 'barra-verbo barra-verbo-principal';
+      derecha.append(verbo);
+    }
+  }
+  if (!fila.childElementCount) fila.remove();
+}
+
+/** Un verbo de icono, con su nombre al lado: al pie de una hoja hay sitio. */
+function conSuNombre(boton) {
+  const nombre = boton.getAttribute('aria-label');
+  if (nombre && !boton.textContent.trim()) boton.append(el('span', { texto: nombre }));
+  boton.className = 'fila-verbo';
+  return boton;
+}
+
 function alPulsarEscape(evento) {
-  if (evento.key === 'Escape') cerrarHoja();
+  if (evento.key !== 'Escape') return;
+  if (volverDeAparte) volverDeAparte();
+  else cerrarHoja();
 }
 
 export function cerrarHoja() {
   hoja().hidden = true;
   scrim().hidden = true;
   document.body.classList.remove('con-hoja');
+  if (volverDeAparte && hoja().contains(aparteActual)) { volverDeAparte = null; aparteActual = null; }
   vaciar(hoja());
   document.removeEventListener('keydown', alPulsarEscape);
   cerrarActual = null;
@@ -374,6 +425,18 @@ export function deslizarVertical(nodo, alDeslizar) {
 }
 
 /**
+ * Una fila que entra en otra pantalla: su moneda si la lleva, su nombre, lo que
+ * se sabe sin entrar y «›», que lo pone el CSS para que esté en todas igual.
+ */
+export function filaConFlecha(titulo, abrir, { icono: dibujo = null, nota = null, viva = false } = {}) {
+  return el('button', { class: 'fila-ajuste', type: 'button', onclick: abrir }, [
+    dibujo ? el('span', { class: 'acordeon-moneda', 'aria-hidden': 'true' }, [icono(dibujo)]) : null,
+    el('span', { class: 'fila-ajuste-nombre', texto: titulo }),
+    nota ? el('span', { class: 'fila-ajuste-nota', 'data-viva': viva ? 'si' : null, texto: nota }) : null,
+  ]);
+}
+
+/**
  * Los verbos de una tarjeta, escondidos detrás de ella.
  *
  * Se arrastra la tarjeta hacia la izquierda y aparecen debajo; se suelta y la
@@ -436,6 +499,8 @@ export function conVerbosAlDeslizar(tarjeta, verbos) {
 
   cara.addEventListener('pointerdown', (evento) => {
     if (!evento.isPrimary) return;
+    // El gesto de la fila manda sobre el de pasar de semana o de mes.
+    evento.stopPropagation();
     origen = { x: evento.clientX, y: evento.clientY, base: abierta ? -ancho() : 0 };
     arrastrando = false;
     cara.style.transition = 'none';
@@ -530,6 +595,8 @@ export function dobleToque(nodo, accion, { ventana = 400 } = {}) {
 // ------------------------------------------------------------------ Avisos --
 
 export function avisar(texto) {
+  // De uno en uno: tres seguidos tapaban media lista.
+  document.getElementById('avisos').replaceChildren();
   const burbuja = el('div', { class: 'aviso-burbuja', texto });
   document.getElementById('avisos').append(burbuja);
   setTimeout(() => burbuja.remove(), 2600);
@@ -804,37 +871,142 @@ export function selectorDeFecha({ valor = '', min = null, vacio = null, alCambia
 let numeroDeCampo = 0;
 
 /**
- * «Más: …», la misma línea en todos los formularios
- * (`specs/propuesta-formularios-fechas-regalos.html`, A1).
+ * Lo secundario de un formulario, en su propio grupo.
  *
- * Lo esencial va arriba y lo demás detrás de esta línea, que dice qué hay
- * dentro para que nadie tenga que abrirla a ciegas. Despliega y se va: volver
- * a plegar no ahorra nada, porque lo de debajo son campos. Al editar se abre
- * ya desplegado, porque quien corrige viene a por un campo concreto.
- *
- * Devuelve `{ boton, cuerpo }`: el botón va donde se quiera la línea y los
- * campos se meten en `cuerpo`.
+ * Estuvo plegado detrás de una línea «Más: …» mientras cada campo ocupaba cien
+ * puntos. Con un campo por fila cabe todo, y esconderlo solo obligaba a acordarse
+ * de que estaba ahí. Se conserva la forma —`{ boton, cuerpo }`— porque el botón
+ * es también el sitio donde un formulario intercala lo que depende de otro campo.
  */
-export function masOpciones(resumen, { abierto = false } = {}) {
-  const cuerpo = el('div', { class: 'hoja-seccion', hidden: !abierto });
-  const boton = el('button', {
-    class: 'mas-opciones', type: 'button', hidden: abierto,
-    onclick: () => { cuerpo.hidden = false; boton.remove(); },
-  }, [`Más: ${resumen}`, el('span', { 'aria-hidden': 'true', texto: ' ›' })]);
-  return { boton, cuerpo };
+export function masOpciones() {
+  return { boton: el('span', { class: 'mas-opciones', hidden: true }), cuerpo: el('div', { class: 'hoja-seccion' }) };
 }
 
+/**
+ * Un campo, en una fila: el nombre a la izquierda y el valor a la derecha.
+ *
+ * La forma la decide el control, para que ningún formulario tenga que elegirla
+ * (specs/aplicacion-nativa.md §4): lo que se escribe, una fecha, una hora o un
+ * desplegable se tocan en la propia fila; un juego de opciones —gente, etiquetas,
+ * estados— enseña lo elegido y se abre aparte, dentro de la misma hoja; y un
+ * texto largo o un conmutador van debajo de su nombre, a lo ancho.
+ */
 export function campo(etiqueta, control, pista) {
-  const esControl = /^(INPUT|SELECT|TEXTAREA)$/.test(control?.tagName || '');
+  const etiquetaDe = control?.tagName || '';
+  const esControl = /^(INPUT|SELECT|TEXTAREA)$/.test(etiquetaDe);
   if (esControl && !control.id) {
     numeroDeCampo += 1;
     control.id = `campo-${numeroDeCampo}`;
   }
-  return el('div', { class: 'campo' }, [
+  // Una fila vacía no dice que ahí se escribe: lo dice el marcador.
+  if (etiquetaDe === 'INPUT' && !control.placeholder) control.placeholder = 'Escribe…';
+  const nota = pista ? el('p', { class: 'pista', texto: pista }) : null;
+  if (control?.classList?.contains('opciones')) return campoAparte(etiqueta, control, nota);
+
+  const enFila = etiquetaDe === 'INPUT' || etiquetaDe === 'SELECT' || control?.classList?.contains('fecha-propia')
+    || control?.classList?.contains('paso');
+  return el('div', { class: enFila ? 'campo campo-fila' : 'campo' }, [
     el('label', { texto: etiqueta, for: esControl ? control.id : undefined }),
     control,
-    pista ? el('p', { class: 'pista', texto: pista }) : null,
+    nota,
   ]);
+}
+
+/** El campo cuya elección se abre aparte: una fila con lo elegido y «›». */
+function campoAparte(etiqueta, control, nota) {
+  const resumen = el('span', { class: 'campo-valor' });
+  const taller = el('div', { class: 'campo-taller' }, [control, nota]);
+  const guarda = el('div', { class: 'campo-guarda', hidden: true }, [taller]);
+
+  const elegidos = () => [...taller.querySelectorAll('[aria-pressed="true"]')];
+  const resumir = () => {
+    const nombres = elegidos().map((n) => n.textContent.replace(/×$/, '').trim()).filter(Boolean);
+    resumen.textContent = nombres.length ? nombres.join(', ') : 'Sin elegir';
+    resumen.dataset.vacio = nombres.length ? 'no' : 'si';
+  };
+  // Lo elegido cambia desde dentro y también desde fuera —otro campo que lo
+  // ajusta—, así que se mira el control y no se espera a que nadie avise.
+  new MutationObserver(resumir).observe(taller, {
+    subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed'],
+  });
+  resumir();
+
+  // En una elección única, tocar otra es haber terminado: se vuelve solo. Se
+  // reconoce porque había una y sigue habiendo una, pero distinta; en una lista
+  // de varias, cada toque suma o quita.
+  let antes = '';
+  taller.addEventListener('click', () => {
+    const ahora = elegidos().map((n) => n.textContent).join('|');
+    const unica = taller.querySelector('[data-unica]') || (antes && !antes.includes('|'));
+    if (ahora !== antes && ahora && !ahora.includes('|') && unica && volverDeAparte) setTimeout(volverDeAparte, 170);
+    antes = ahora;
+  });
+
+  return el('div', { class: 'campo campo-fila campo-aparte' }, [
+    el('button', {
+      class: 'campo-abrir', type: 'button',
+      onclick: (evento) => {
+        antes = elegidos().map((n) => n.textContent).join('|');
+        abrirAparte(etiqueta, taller, guarda, evento.currentTarget);
+      },
+    }, [el('span', { class: 'campo-nombre', texto: etiqueta }), resumen, el('span', { class: 'flecha', 'aria-hidden': 'true', texto: '›' })]),
+    guarda,
+  ]);
+}
+
+let volverDeAparte = null;
+let aparteActual = null;
+
+/**
+ * Lleva `nodo` a un panel que entra por la derecha dentro de la hoja o de la
+ * pantalla donde está su fila, y al volver lo devuelve a `sitio`. Es el mismo
+ * control y no una copia: lo que tenga escrito o a medias sigue ahí.
+ */
+function abrirAparte(titulo, nodo, sitio, desde) {
+  const marco = desde.closest('.hoja, .capa');
+  if (!marco || volverDeAparte) return;
+  const panel = el('div', { class: 'aparte' }, [
+    el('div', { class: 'barra hoja-barra' }, [
+      el('div', { class: 'barra-lado' }, [
+        el('button', { class: 'barra-verbo barra-volver', type: 'button', onclick: () => volverDeAparte?.() }, [icono('izquierda'), 'Volver']),
+      ]),
+      el('h2', { class: 'barra-titulo', texto: titulo }),
+      el('div', { class: 'barra-lado barra-derecha' }),
+    ]),
+    el('div', { class: 'hoja-desplazable' }, [nodo]),
+  ]);
+  marco.append(panel);
+  marco.classList.add('con-aparte');
+  requestAnimationFrame(() => requestAnimationFrame(() => { panel.dataset.dentro = 'si'; }));
+  aparteActual = panel;
+
+  volverDeAparte = () => {
+    volverDeAparte = null;
+    aparteActual = null;
+    marco.classList.remove('con-aparte');
+    panel.dataset.dentro = 'no';
+    const recoger = () => { sitio.append(nodo); panel.remove(); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) recoger();
+    else setTimeout(recoger, 260);
+    desde.focus({ preventScroll: true });
+  };
+}
+
+/** Los campos seguidos se dibujan como un solo grupo redondeado. */
+export function agruparCampos(contenedor) {
+  for (const primero of [...contenedor.querySelectorAll('.campo')]) {
+    const padre = primero.parentElement;
+    if (!padre || padre.matches('.campos, .fecha-doble, .fila-nombre-swatch, .compra-medida, .buscador')) continue;
+    if (primero.closest('.campo-guarda, .subcabecera')) continue;
+    const grupo = el('div', { class: 'campos' });
+    padre.insertBefore(grupo, primero);
+    let nodo = primero;
+    while (nodo?.classList?.contains('campo')) {
+      const siguiente = nodo.nextElementSibling;
+      grupo.append(nodo);
+      nodo = siguiente;
+    }
+  }
 }
 
 /**

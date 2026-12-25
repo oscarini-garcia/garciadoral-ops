@@ -70,66 +70,47 @@
 
 <!-- Aplicación -->
 <div id="aplicacion" class="aplicacion" hidden>
-  <header class="cabecera">
-    <div class="cabecera-fila">
-      <!-- Lo rellena cada pestaña al pintarse; la agenda lo deja vacío, y
-           entonces se oculta. -->
-      <h1 id="tituloPantalla" class="titulo-pantalla"></h1>
-      <!-- El sobre, que **solo existe cuando hay algo**. Por eso no lleva punto
-           encima ni número: que aparezca es el aviso. Y es un sobre y no una
-           campana: la campana promete un ruido, y lo que suena en el teléfono
-           son los avisos remotos (§12.4), que son otra pieza — descartar uno
-           allí no descarta nada aquí, y el sobre cuenta estados, no sucesos.
-
-           Va a la izquierda de Ajustes y no en la esquina, aunque sea el que
-           aparece y desaparece: si el fijo fuera el de dentro, cada vez que
-           llegara algo Ajustes daría un salto lateral. Un control permanente no
-           se mueve porque haya llegado un aviso.
-
-           Donde estaba el punto de la sincronización, que se fue a Ajustes: su
-           estado se mira cuando se sospecha de él, no cien veces al mes. Lo que
-           sí se asoma, y solo cuando pasa, es la pastilla de la demostración y
-           la línea de que algo lleva un rato sin subir. -->
-      <span id="pastillaDemo" class="pastilla-demo" hidden>Demostración</span>
-      <button id="botonAvisos" class="icono-cabecera" type="button" aria-label="Avisos" title="Avisos" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none"
-             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
-        </svg>
-      </button>
-      <!-- La cesta de la compra, entre el sobre y Ajustes: está siempre para
-           quien vive en casa y no existe para quien no. -->
-      <button id="botonCesta" class="icono-cabecera" type="button" aria-label="La compra" title="La compra" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true" width="21" height="21" fill="none"
-             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3.5 10h17l-1.6 8.4a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6L3.5 10Z"/><path d="m8 10 3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3"/>
-        </svg>
-        <span id="numeroCesta" class="cesta-numero" aria-hidden="true" hidden></span>
-      </button>
-      <!-- Ajustes, arriba a la derecha. Estuvo un tiempo de sexto botón en la
-           barra de abajo, por el pulgar; vuelve aquí porque es la esquina donde
-           esta casa lo busca, la misma en la que lo pone `meeting-ops-air`.
-
-           Y va en la esquina del todo, no antes del sobre: es lo único de esta
-           fila que está siempre, así que es lo único que puede tener un sitio
-           fijo. No es una pestaña —abre una hoja y la barra se queda como
-           estaba—, y por eso nunca toma `aria-current`. -->
-      <button id="botonAjustes" class="icono-cabecera" type="button" aria-label="Ajustes" title="Ajustes">
-        <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none"
-             stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3.1"/>
-          <path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-1 1.47V21a2 2 0 1 1-4 0v-.11a1.6 1.6 0 0 0-1.05-1.47 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-1H3a2 2 0 1 1 0-4h.11a1.6 1.6 0 0 0 1.47-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.77.32H9a1.6 1.6 0 0 0 1-1.47V3a2 2 0 1 1 4 0v.11a1.6 1.6 0 0 0 1 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.32 1.77V9a1.6 1.6 0 0 0 1.47 1H21a2 2 0 1 1 0 4h-.11a1.6 1.6 0 0 0-1.47 1z"/>
-        </svg>
-      </button>
+  <!-- La raíz es la pestaña; la pila, las pantallas que entran por la derecha
+       encima de ella (js/pantallas.js). Las dos viven aquí y no a pantalla
+       completa para que la barra de abajo quede siempre fuera y a mano. -->
+  <div class="escena">
+    <div id="raiz" class="capa capa-raiz">
+      <header id="barra" class="barra">
+        <div class="barra-lado">
+          <!-- Quién mira, y por aquí se entra en Ajustes. Lleva encima lo que
+               espera respuesta, que se lee en la primera fila de dentro: era un
+               sobre aparte que aparecía y desaparecía moviendo a los demás. -->
+          <button id="botonAjustes" class="yo" type="button" aria-label="Ajustes" title="Ajustes">
+            <span id="inicialYo" aria-hidden="true"></span>
+            <span id="numeroAvisos" class="cuenta" aria-hidden="true" hidden></span>
+          </button>
+          <span id="pastillaDemo" class="pastilla-demo" hidden>Demostración</span>
+        </div>
+        <p id="tituloBarra" class="barra-titulo" aria-hidden="true"></p>
+        <div class="barra-lado barra-derecha">
+          <!-- La cesta de la compra está siempre para quien vive en casa y no
+               existe para quien no. -->
+          <button id="botonCesta" class="icono-barra" type="button" aria-label="La compra" title="La compra" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 10h17l-1.6 8.4a2 2 0 0 1-2 1.6H7.1a2 2 0 0 1-2-1.6L3.5 10Z"/><path d="m8 10 3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3"/>
+            </svg>
+            <span id="numeroCesta" class="cuenta" aria-hidden="true" hidden></span>
+          </button>
+          <!-- Añadir, en la esquina y en las cinco pestañas. -->
+          <button id="botonNuevo" class="icono-barra" type="button" aria-label="Añadir" title="Añadir">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </header>
+      <div id="desplazador" class="desplazador">
+        <h1 id="tituloPantalla" class="titulo-pantalla"></h1>
+        <div id="subcabecera" class="subcabecera"></div>
+        <main id="pantalla" class="pantalla" tabindex="-1"></main>
+      </div>
     </div>
-    <div id="subcabecera" class="subcabecera"></div>
-  </header>
-
-  <main id="pantalla" class="pantalla" tabindex="-1"></main>
-
-  <button id="fab" class="fab" type="button" aria-label="Crear">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-  </button>
+    <div id="pila" class="pila"></div>
+  </div>
 
   <nav class="tabbar" aria-label="Secciones">
     <!-- Dibujados y no escritos: antes eran caracteres de la tabla Unicode

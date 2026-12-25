@@ -1,22 +1,20 @@
 /**
  * Sitios: lo que una casa sabe de un lugar y se le olvida cada año.
  *
- * Dos alturas dentro de la misma pestaña —la lista de sitios y un sitio
- * abierto— y no una hoja para lo segundo. Un sitio no es un detalle que se mira
- * de pasada: es la lista que se lee antes de salir de casa, con cuatro grupos
- * dentro, y una hoja modal encima de otra pantalla no es donde se hace eso.
- *
- * El apunte sí es una hoja, porque a un apunte se entra a decir algo —votarlo,
- * leer lo que se ha hablado— y se vuelve enseguida a la lista.
+ * La pestaña es la lista de sitios, y cada sitio es una pantalla: es la lista que
+ * se lee antes de salir de casa, con cuatro grupos dentro. Un apunte es otra
+ * pantalla encima, porque a un apunte se entra a decir algo —votarlo, leer lo
+ * que se ha hablado— y se vuelve enseguida al sitio.
  *
  * La forma está en `specs/ux.md` §12.1 y el porqué, con las opciones que se
  * descartaron en cada decisión, en `specs/propuesta-sitios.html`.
  */
 
 import {
-  abrirHoja, acordeon, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, el, entrada,
+  abrirHoja, acordeon, avisar, botonIcono, campo, carruselDePropuestas, cerrarHoja, conVerbosAlDeslizar, el, entrada,
   icono, vaciar,
 } from '../ui.js';
+import { abrirPantalla, volver } from '../pantallas.js';
 import { marcarSeccionPlegada, seccionPlegada } from '../almacen.js';
 import { apuntarEnSitio, guardar, retirar, sugerirEmojiDeSitio } from '../sincronizacion.js';
 import { emojiVisible, estaActivo, nuevoId, partirEmoji, redaccionDisponible } from '../modelo.js';
@@ -30,13 +28,9 @@ import {
   textoDelApunte, textoDelLugar, votantesDe,
 } from '../sitios.js';
 
-/** El sitio que se está mirando, o `null` si se está en la lista. Vive aquí y
- *  no en la instantánea: es dónde está uno, no un dato del hogar. */
-let lugarAbierto = null;
-
 /** Qué clase sin nada todavía tiene su fila de escribir desplegada, dentro de
- *  un sitio — `null` si ninguna. Vive aquí por lo mismo que `lugarAbierto`: es
- *  dónde está uno, no un dato del hogar. */
+ *  un sitio — `null` si ninguna. Vive aquí y no en la instantánea: es dónde
+ *  está uno, no un dato del hogar. */
 let claseEnAlta = null;
 
 /** Qué fila de escribir se enfoca en el próximo pintado — de un solo uso, para
@@ -45,71 +39,22 @@ let claseEnAlta = null;
 let enfocarClase = null;
 
 export function reiniciarSitios() {
-  lugarAbierto = null;
   claseEnAlta = null;
   enfocarClase = null;
 }
 
-/**
- * Si el flotante tiene algo que hacer en Sitios ahora mismo.
- *
- * En la lista, sigue creando un sitio. Dentro de uno, ya no: eso lo hacen las
- * filas de escribir de cada sección, y un flotante que abriera además la hoja
- * de siempre sería un segundo camino a lo mismo.
- */
-export const hayFabEnSitios = () => !lugarAbierto;
+/** Lo que ofrece el «+» en Sitios. */
+export const nuevoEnSitios = (ctx) => (haySitios(ctx.vista.datos)
+  ? [{ texto: 'Un sitio', accion: () => abrirFormularioLugar(ctx) }] : []);
 
-/**
- * El título de la pestaña, que dentro de un sitio son migas.
- *
- * «Sitios › Bolonia», con «Sitios» tocable para volver. La navegación vive en la
- * línea del título y no en un «‹ Sitios» debajo, porque es la misma cosa dicha
- * dos veces: dónde estás y de dónde vienes se leen juntos o no se leen.
- *
- * El sitio se queda con el tamaño del título y «Sitios» va pequeño y en tinta,
- * que es lo que hace que se lea como un camino y no como dos rótulos: lo grande
- * es dónde estás, y lo pequeño, por dónde has llegado.
- */
-export function tituloDeSitios(ctx) {
-  const lugar = lugarAbierto ? lugarPorId(ctx?.vista?.datos, lugarAbierto) : null;
-  if (!lugar) return 'Sitios';
-
-  return el('span', { class: 'migas' }, [
-    el('button', {
-      class: 'miga', type: 'button',
-      onclick: () => { lugarAbierto = null; ctx.refrescar(); },
-    }, ['Sitios']),
-    el('span', { class: 'miga-flecha', 'aria-hidden': 'true', texto: '›' }),
-    el('span', { texto: nombreDeLugar(lugar) }),
-  ]);
-}
-
-/**
- * Abrir un sitio desde otra pestaña —la escapada de la agenda, la banda de la
- * víspera en Hoy—: se deja puesto cuál y se cambia a Sitios, que lo pinta.
- */
+/** Entra en un sitio, desde la lista o desde otra pestaña —la escapada de la
+ *  agenda, la banda de la víspera—. */
 export function irALugar(lugarId, ctx) {
-  lugarAbierto = lugarId;
   claseEnAlta = null;
-  if (ctx?.irA) ctx.irA('sitios');
-  else ctx?.refrescar?.();
-}
-
-/** Lo que hace el botón flotante, que depende de la altura. */
-export function nuevoDesdeSitios(ctx) {
-  if (lugarAbierto) return abrirFormularioApunte(ctx, { lugarId: lugarAbierto });
-  return abrirFormularioLugar(ctx);
+  abrirLugar(lugarId, ctx);
 }
 
 export function pintarSitios(pantalla, subcabecera, ctx) {
-  // Lo que se estuviera escribiendo en una fila, antes de que `vaciar` se lo
-  // lleve por delante: guardar un apunte ya no espera a nada antes de volver
-  // a pintar, así que un redibujado puede llegar con la fila todavía en uso
-  // —a media palabra de la siguiente cosa—, y no solo cuando lo dispara el
-  // apunte que se acaba de guardar: el turno de otro, un voto ajeno, lo que
-  // sea, tampoco debe poder robarle el teclado a quien está escribiendo.
-  const enCurso = capturarEscritura(pantalla);
-
   vaciar(subcabecera);
   vaciar(pantalla);
 
@@ -121,23 +66,16 @@ export function pintarSitios(pantalla, subcabecera, ctx) {
     return;
   }
 
-  // Un sitio que se borra desde otro dispositivo mientras se está dentro deja de
-  // existir: se vuelve a la lista en vez de pintar una pantalla de nada.
-  if (lugarAbierto && !lugarPorId(ctx.vista.datos, lugarAbierto)) lugarAbierto = null;
-
-  if (lugarAbierto) pintarUnLugar(pantalla, subcabecera, ctx);
-  else pintarLaLista(pantalla, ctx);
-
-  restaurarFoco(pantalla, enCurso);
+  pintarLaLista(pantalla, ctx);
 }
 
 /** Qué fila de escribir tiene el foco ahora mismo y qué lleva escrito, para
  *  que un redibujado no se lo lleve por delante. `null` si el foco no está en
  *  ninguna. */
-function capturarEscritura(pantalla) {
+function capturarEscritura(lugarId) {
   const activo = document.activeElement;
   const fila = activo?.closest?.('.fila-escribir');
-  if (!fila || !pantalla.contains(fila)) return null;
+  if (!fila || fila.dataset.lugar !== lugarId) return null;
   return { clase: fila.dataset.clase, valor: activo.value, cursor: activo.selectionStart };
 }
 
@@ -184,7 +122,7 @@ function pintarLaLista(pantalla, ctx) {
 
     return el('button', {
       class: 'tarjeta', type: 'button',
-      onclick: () => { lugarAbierto = lugar.id; ctx.refrescar(); },
+      onclick: () => irALugar(lugar.id, ctx),
     }, [
       el('div', { class: 'tarjeta-fila' }, [
         el('h3', { texto: nombreDeLugar(lugar) }),
@@ -202,12 +140,17 @@ function pintarLaLista(pantalla, ctx) {
 
 // --------------------------------------------------------- Un sitio dentro --
 
-function pintarUnLugar(pantalla, subcabecera, ctx) {
-  const lugar = lugarPorId(ctx.vista.datos, lugarAbierto);
-
-  // La salida no vive aquí: está en las migas del título, que es donde se lee
-  // de dónde vienes. Aquí quedan solo los verbos del sitio.
-  subcabecera.append(el('div', { class: 'subcabecera-verbos' }, [
+/**
+ * Un sitio, en su pantalla. Es «viva»: se escribe en ella sobre la marcha, así
+ * que se repinta con cada cambio de los datos y conserva la fila que se esté
+ * usando, a media palabra incluida. El turno de otro o un voto ajeno no pueden
+ * robarle el teclado a quien está escribiendo.
+ */
+function abrirLugar(lugarId, ctx) {
+  const lugar = lugarPorId(ctx.vista.datos, lugarId);
+  if (!lugar) return;
+  const enCurso = capturarEscritura(lugarId);
+  const cuerpo = abrirPantalla(nombreDeLugar(lugar), (dentro) => pintarUnLugar(dentro, lugar, ctx), [
     botonIcono('editar', {
       etiqueta: 'Editar el sitio',
       tono: 'discreto',
@@ -230,8 +173,11 @@ function pintarUnLugar(pantalla, subcabecera, ctx) {
       tono: 'peligro',
       onclick: () => borrarLugar(lugar, ctx),
     }),
-  ]));
+  ], { clave: `sitio:${lugarId}`, otraVez: () => abrirLugar(lugarId, ctx), viva: true });
+  restaurarFoco(cuerpo, enCurso);
+}
 
+function pintarUnLugar(pantalla, lugar, ctx) {
   const grupos = porClase(ctx.vista.datos, lugar.id);
   const conAlgo = new Set(grupos.map((g) => g.clase.id));
   // Si ya tiene algo, deja de estar «en alta»: a partir de ahora es un grupo
@@ -294,7 +240,7 @@ function pintarUnLugar(pantalla, subcabecera, ctx) {
       }, [`+ ${clase.nombre}`]))));
   }
 
-  // El foco se devuelve desde `pintarSitios`, después de llamar a esta
+  // El foco se devuelve desde `abrirLugar`, después de llamar a esta
   // función: `restaurarFoco` es quien decide a qué fila, con qué llevaba
   // escrito si la había, y sin desplazar la pantalla para conseguirlo.
 }
@@ -333,15 +279,16 @@ function filaDeLista(apunte, ctx) {
     firma ? el('span', { class: 'llevar-firma', texto: firma }) : null,
   ]);
 
-  return el('div', { class: 'llevar', 'data-hecho': hecho ? 'si' : null }, [
+  return conVerbosAlDeslizar(el('div', { class: 'llevar', 'data-hecho': hecho ? 'si' : null }, [
     el('div', { class: 'llevar-cuerpo' }, [casilla, texto]),
-    el('button', {
-      class: 'llevar-quitar', type: 'button', 'aria-label': `Quitar ${apunte.titulo}`,
+  ]), [
+    botonIcono('borrar', {
+      etiqueta: `Quitar ${apunte.titulo}`, tono: 'peligro',
       onclick: async () => {
         await retirar('apunte', apunte.id);
         toque('media');
       },
-    }, ['×']),
+    }),
   ]);
 }
 
@@ -406,7 +353,7 @@ function filaDeApunte(apunte, ctx) {
     el('span', { texto: votantes.length ? votantes.map((id) => inicialesDe(ctx, id)).join('·') : '—' }),
   ]);
 
-  return el('div', { class: 'apunte' }, [
+  return conVerbosAlDeslizar(el('div', { class: 'apunte' }, [
     el('button', {
       class: 'apunte-cuerpo', type: 'button',
       onclick: () => abrirApunte(apunte.id, ctx),
@@ -426,8 +373,25 @@ function filaDeApunte(apunte, ctx) {
         : null,
     ]),
     voto,
+  ]), [
+    botonIcono('editar', {
+      etiqueta: `Editar ${apunte.titulo}`, tono: 'discreto',
+      onclick: () => abrirFormularioApunte(ctx, { id: apunte.id, lugarId: apunte.lugar_id }),
+    }),
+    borrarApunte(apunte, ctx),
   ]);
 }
+
+const borrarApunte = (apunte, ctx, despues = () => {}) => botonIcono('borrar', {
+  etiqueta: 'Borrar el apunte', tono: 'peligro',
+  onclick: async () => {
+    await retirar('apunte', apunte.id);
+    toque('media');
+    despues();
+    avisar('Apunte borrado');
+    ctx.refrescar();
+  },
+});
 
 /**
  * La fila de escribir del final de un grupo: la siguiente línea en blanco de
@@ -488,7 +452,7 @@ function filaEscribir(clase, lugarId, ctx) {
     }, [icono('editar')]));
   }
 
-  return el('div', { class: 'fila-escribir', 'data-clase': clase.id }, [
+  return el('div', { class: 'fila-escribir', 'data-clase': clase.id, 'data-lugar': lugarId }, [
     input,
     el('div', { class: 'fila-escribir-verbos' }, verbos),
   ]);
@@ -533,7 +497,7 @@ export function abrirApunte(apunteId, ctx) {
   const vistoHasta = ctx.vista.vistoHasta('apunte', apunte.id);
   marcarVisto(ctx, 'apunte', apunte.id);
 
-  abrirHoja(apunte.titulo, (cuerpo) => {
+  abrirPantalla(apunte.titulo, (cuerpo) => {
     cuerpo.append(el('p', {
       class: 'pista',
       texto: [
@@ -557,7 +521,6 @@ export function abrirApunte(apunteId, ctx) {
           toque();
           await alternarVoto(ctx.vista.datos, apunte.id, ctx.vista.yo.id);
           ctx.refrescar();
-          abrirApunte(apunte.id, ctx);
         },
       }, [
         el('span', { class: 'voto-pulgar', 'aria-hidden': 'true', texto: '👍' }),
@@ -588,18 +551,8 @@ export function abrirApunte(apunteId, ctx) {
         if (!enviado) avisar('No he podido compartirlo');
       },
     }),
-    botonIcono('borrar', {
-      etiqueta: 'Borrar el apunte',
-      tono: 'peligro',
-      onclick: async () => {
-        await retirar('apunte', apunte.id);
-        toque('media');
-        cerrarHoja();
-        avisar('Apunte borrado');
-        ctx.refrescar();
-      },
-    }),
-  ]);
+    borrarApunte(apunte, ctx, volver),
+  ], { clave: `apunte:${apunte.id}`, otraVez: () => abrirApunte(apunteId, ctx) });
 }
 
 /** «A Marta y a ti os apetece». Escrito, porque en la hoja cabe. */
@@ -678,13 +631,9 @@ function abrirFormularioLugar(ctx, { id = null } = {}) {
     nombre.addEventListener('input', actualizarRedondel);
     actualizarRedondel();
 
-    cuerpo.append(el('div', { class: 'fila-nombre-swatch' }, [
-      redondel,
-      campo(
-        'Nombre', nombre,
-        'Empiézalo por un emoji y será lo que lo distinga de un vistazo en la lista.',
-      ),
-    ]));
+    const campoNombre = campo('Nombre', nombre, 'Con un emoji delante se distingue de un vistazo en la lista.');
+    campoNombre.prepend(redondel);
+    cuerpo.append(campoNombre);
     cuerpo.append(carrusel.nodo);
 
     cuerpo.append(el('div', { class: 'acciones' }, [
@@ -708,8 +657,8 @@ function abrirFormularioLugar(ctx, { id = null } = {}) {
           // Un sitio recién creado se abre: lo que uno quiere después de
           // nombrarlo es apuntar la primera cosa, y ese es el sitio donde
           // las filas de escribir ya están esperando.
-          if (!id) lugarAbierto = nuevo;
           ctx.refrescar();
+          if (!id) irALugar(nuevo, ctx);
         },
       }, [id ? 'Guardar' : 'Crear']),
       el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
@@ -832,7 +781,7 @@ async function borrarLugar(lugar, ctx) {
 
   await retirar('lugar', lugar.id);
   toque('media');
-  lugarAbierto = null;
+  volver();
   avisar('Sitio borrado');
   ctx.refrescar();
 }
