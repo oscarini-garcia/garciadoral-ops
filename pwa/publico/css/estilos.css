@@ -1806,6 +1806,7 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 }
 .compra-para:focus { background: var(--hueco); }
 .compra-hacer { margin-top: 8px; }
+.grupo + .compra-hacer { margin-top: 12px; }
 .acordeon-lista > .compra-repaso { border-radius: 0; }
 .compra-antigua { margin-top: 12px; }
 .compra-antigua + .comida-verbos { margin-top: 10px; }
