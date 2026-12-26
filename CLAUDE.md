@@ -27,6 +27,15 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Hacer la compra de una comida (2.17.0).** Decidido como A1 · B1 · C1 · D2 en
+  `specs/propuesta-compra-desde-la-comida.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §5. `verboDeCompra` y `hacerLaCompra`
+  (`vistas/compra.js`) sustituyen a «Repasar los ingredientes». Qué platos entran
+  lo dice `seCompra` y para cuántos `paraDelPlato`, las dos en las reglas de dos
+  copias; lo elegido va en `plato.se_compra` y `plato.para` (migración `0043`).
+  **«Lo trae…» ya no deja fuera lo que trae alguien de casa**, y la cantidad del
+  menú sí entra en la cuenta: corrige lo que digan la 2.7.0 y la 1.102.0. Queda:
+  probarlo en el teléfono con las comidas de verdad.
 - **Con el teclado abierto (2.16.1).** iOS no encoge la página, la sube: la
   cabecera se iba y la barra de pestañas quedaba sobre las teclas. `teclado.js`
   ciñe `.aplicacion` a lo que se ve y pone `data-teclado` en la raíz, que esconde

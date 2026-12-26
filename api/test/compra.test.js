@@ -149,7 +149,7 @@ test('borrar la comida se lleva su compra de la vista, y corregir los ingredient
 
 // ----------------------------------------------------------------- La IA --
 
-test('el encargo de ingredientes no lleva la dieta de casa, ni lo que trae otro', () => {
+test('el encargo de ingredientes no lleva la dieta de casa, ni platos que no se piden', () => {
   const instantanea = {
     personas: [], eventos: [{ id: 'ev', titulo: 'Cena', extra: { comensales: 10 } }],
     cenas_casa: { cocina: 'Horno', dieta: 'Poca grasa', dieta_ninas: 'Sin picante' },
@@ -160,7 +160,7 @@ test('el encargo de ingredientes no lleva la dieta de casa, ni lo que trae otro'
       { id: 'c', evento_id: 'otro', nombre: 'Gazpacho' },
     ],
   };
-  const material = componerMaterialDeIngredientes(instantanea, 'ev', ['a', 'b', 'c']);
+  const material = componerMaterialDeIngredientes(instantanea, 'ev', ['a', 'c']);
   const texto = material.lineas.join('\n');
   assert.match(texto, /Son 10 personas/);
   assert.match(texto, /para 4 personas: Pasta; Carne/);
@@ -341,6 +341,22 @@ test('quién trae un plato es gente, una familia o la casa, y no un texto suelto
 
   await editar([]);
   assert.deepEqual(fila(), { lo_trae: null, lo_traen: null });
+});
+
+test('desde Claude se elige qué platos se compran y para cuántos', async () => {
+  const env = casa();
+  await cambiar(env, 'p-ana',
+    ['evento', 'ev', { titulo: 'Cena', inicio: `${dentroDe(5)}T21:00:00`, tipo_id: 'comida', extra: { comensales: 8 } }],
+    ['plato', 'pl', { evento_id: 'ev', nombre: 'Sopa', parte: 'entrante', lo_trae: 'Pepa', activo: 1 }]);
+  const usar = await claude(env, 'p-ana');
+  const fila = () => ({ ...env.DB.sqlite.prepare("SELECT se_compra, para FROM plato WHERE id = 'pl'").get() });
+  assert.doesNotMatch((await usar('ver_menu')).texto, /Se compra para/);
+  await usar('editar_plato', { ref: 'plato:pl', lo_compramos: true, para: 5 });
+  assert.deepEqual(fila(), { se_compra: 1, para: 5 });
+  assert.match((await usar('ver_menu')).texto, /Se compra para 5/);
+  assert.ok((await usar('editar_plato', { ref: 'plato:pl', para: 500 })).error);
+  await usar('editar_plato', { ref: 'plato:pl', lo_trae: [], para: 0 });
+  assert.deepEqual(fila(), { se_compra: null, para: null }, 'si cambia quién lo trae, vuelve la regla');
 });
 
 test('con dos comidas posibles se pregunta, y los comensales son de una comida', async () => {

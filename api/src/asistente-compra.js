@@ -18,8 +18,8 @@ import { Rechazo } from './portero/errores.js';
 import {
   LA_CASA, PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
   articulosDe, claveDeNombre, comensalesDe, comidasConCompra, deFamilia, esComida, estaComprado, ingredientesDelPlato,
-  limpiarIngrediente, lineaIgual, menuDe, nombresDeQuienTrae, numeroDe, partirArticulo, pendientes, platosDe, porPlato, porSeccion,
-  quienLoTrae, seccionDe,
+  limpiarIngrediente, lineaIgual, menuDe, nombresDeQuienTrae, numeroDe, paraDelPlato, partirArticulo, pendientes, platosDe, porPlato, porSeccion,
+  quienLoTrae, seCompra, seccionDe,
   textoDeArticulo, textoDeCantidad, unidadDe,
 } from './compra-reglas.js';
 import {
@@ -471,7 +471,11 @@ async function verMenu(argumentos, { leer, lector, hoy }) {
   for (const plato of menu) {
     lineas.push(`${nombreDeParte(plato.parte)}: ${lineaDePlato(instantanea, plato)}`);
     if (plato.nota) lineas.push(`  Nota: ${plato.nota}`);
-    if (plato.lo_trae) continue;
+    if (!seCompra(instantanea, plato)) {
+      if (!plato.lo_trae) lineas.push('  No se compra.');
+      continue;
+    }
+    if (comensales) lineas.push(`  Se compra para ${Math.round(paraDelPlato(plato, instantanea.recetas, comensales))}.`);
     const sabidos = ingredientesDelPlato(plato, instantanea.recetas);
     const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
     if (sabidos) {
@@ -520,6 +524,18 @@ function quienesTraen(instantanea, argumento, lector) {
     : { lo_traen: null, lo_trae: null };
 }
 
+/** Si el plato entra en la compra y para cuántos, tal como se han dicho. */
+function comoSeCompra(argumentos) {
+  const campos = {};
+  if (typeof argumentos.lo_compramos === 'boolean') campos.se_compra = argumentos.lo_compramos ? 1 : 0;
+  if (llega(argumentos, 'para')) {
+    const para = Number(argumentos.para);
+    if (!Number.isInteger(para) || para < 0 || para > 200) throw new Rechazo('«para» es un número de personas, de 1 a 200; 0 para volver a los comensales.');
+    campos.para = para || null;
+  }
+  return campos;
+}
+
 async function apuntarPlato(argumentos, contexto) {
   const { leer, lector, hoy } = contexto;
   soloDeCasa(lector, 'La compra');
@@ -540,6 +556,7 @@ async function apuntarPlato(argumentos, contexto) {
     campos: {
       evento_id: evento.id, nombre, parte, orden, receta_id: receta?.id || null,
       ...quienesTraen(instantanea, argumentos.lo_trae, lector),
+      ...comoSeCompra(argumentos),
       cantidad: textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null,
       nota: textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null,
       autor_id: lector.id, activo: 1,
@@ -554,7 +571,7 @@ async function editarPlato(argumentos, contexto) {
   soloDeCasa(lector, 'La compra');
   const instantanea = await leer();
   const { fila: plato, id } = deTipo(porRef(instantanea, argumentos.ref), 'plato');
-  sinNadaQueCambiar(argumentos, ['nombre', 'parte', 'orden', 'receta', 'lo_trae', 'cantidad', 'nota']);
+  sinNadaQueCambiar(argumentos, ['nombre', 'parte', 'orden', 'receta', 'lo_trae', 'cantidad', 'nota', 'lo_compramos', 'para']);
 
   const campos = {};
   if (llega(argumentos, 'nombre')) {
@@ -569,7 +586,12 @@ async function editarPlato(argumentos, contexto) {
     if (argumentos.receta && !receta) throw new Rechazo(`No hay ninguna receta «${argumentos.receta}» en el recetario.`);
     campos.receta_id = receta?.id || null;
   }
-  if (llega(argumentos, 'lo_trae')) Object.assign(campos, quienesTraen(instantanea, argumentos.lo_trae, lector));
+  if (llega(argumentos, 'lo_trae')) {
+    Object.assign(campos, quienesTraen(instantanea, argumentos.lo_trae, lector));
+    // Si cambia quién lo trae, lo elegido para el de antes ya no vale.
+    if (campos.lo_trae !== (plato.lo_trae || null)) campos.se_compra = null;
+  }
+  Object.assign(campos, comoSeCompra(argumentos));
   if (llega(argumentos, 'cantidad')) campos.cantidad = textoDe(argumentos.cantidad, 'cantidad', TOPE_DE_CUANTO) || null;
   if (llega(argumentos, 'nota')) campos.nota = textoDe(argumentos.nota, 'nota', TOPE_DE_NOTA_DE_PLATO) || null;
   let otros = [];
@@ -585,7 +607,7 @@ async function editarPlato(argumentos, contexto) {
   const suyos = pendientes(articulosDe(despues, plato.evento_id)).filter((a) => platosDe(a).includes(id));
   return [
     ...(await asiQueda(contexto, 'plato', id)),
-    campos.lo_trae && suyos.length
+    suyos.length && seCompra(instantanea, plato) && !seCompra(despues, { ...plato, ...campos })
       ? `Ojo: en la compra siguen ${suyos.length === 1 ? 'un artículo suyo' : `${suyos.length} artículos suyos`} por comprar: ${suyos.map((a) => lineaDeArticulo(despues, a)).join('; ')}. `
         + 'Pregunta si se quitan.'
       : null,
@@ -694,6 +716,11 @@ async function apuntarReceta(argumentos, contexto) {
 const LISTA = '«general», o una comida con invitados por su título, su día AAAA-MM-DD o su referencia evento:…';
 const enumerado = (lista) => ({ type: 'string', enum: lista.map((x) => x.id) });
 const cantidadEn = (descripcion) => ({ type: ['number', 'null'], exclusiveMinimum: 0, description: descripcion });
+
+const COMO_SE_COMPRA = {
+  lo_compramos: { type: 'boolean', description: 'Si entra en la compra de la comida. Sin decirlo, entra lo que no trae nadie o trae alguien de casa.' },
+  para: { type: 'integer', minimum: 0, maximum: 200, description: 'Para cuántos se compra este plato, si no es para todos; 0 para volver a los comensales.' },
+};
 
 export function herramientasDeCompra(con) {
   return [
@@ -833,7 +860,7 @@ export function herramientasDeCompra(con) {
       nombre: 'apuntar_plato',
       titulo: 'Añadir un plato al menú',
       descripcion: 'Añade un plato al menú de una comida con invitados. Si se llama como una receta del recetario, se enlaza '
-        + 'con ella. Con «lo_trae», lo trae otra persona y no se compra nada para él. No añade ingredientes a la compra: eso '
+        + 'con ella. Con «lo_trae», si quien lo trae no es de casa no se compra nada para él, salvo que lo diga «lo_compramos». No añade ingredientes a la compra: eso '
         + 'es apuntar_compra. La comida se crea antes con apuntar_evento, tipo comida. Solo para quien vive en casa.',
       entrada: {
         type: 'object',
@@ -846,6 +873,7 @@ export function herramientasDeCompra(con) {
           lo_trae: nombres('Quién lo trae, si no se hace en casa: nombres de Gente, una familia entera («los Ruiz») o «la casa», que es la casa donde se come.'),
           cantidad: cadena('Cuánto hay, como se diría: «2 kg», «3 bandejas». No añade nada a la compra.'),
           nota: cadena('Lo que haya que recordar de este plato.'),
+          ...COMO_SE_COMPRA,
         },
         required: ['comida', 'nombre'],
         additionalProperties: false,
@@ -857,7 +885,7 @@ export function herramientasDeCompra(con) {
       nombre: 'editar_plato',
       titulo: 'Cambiar un plato del menú',
       descripcion: 'Cambia un plato del menú de una comida: el nombre, la parte, el puesto, la receta enlazada, quién lo '
-        + 'trae, cuánto hay o su nota. Solo se toca lo que se pasa. Para quitarlo del menú, borrar. Solo para quien vive en casa.',
+        + 'trae, cuánto hay, su nota, si entra en la compra o para cuántos. Solo se toca lo que se pasa. Para quitarlo del menú, borrar. Solo para quien vive en casa.',
       entrada: {
         type: 'object',
         properties: {
@@ -869,6 +897,7 @@ export function herramientasDeCompra(con) {
           lo_trae: nombres('Quién lo trae, como en apuntar_plato y sustituyendo a los que hubiera; lista vacía si se hace en casa.'),
           cantidad: cadena('Cuánto hay; vacío para quitarlo.'),
           nota: cadena('La nota entera; vacía para quitarla.'),
+          ...COMO_SE_COMPRA,
         },
         required: ['ref'],
         additionalProperties: false,

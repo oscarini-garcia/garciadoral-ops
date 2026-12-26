@@ -257,12 +257,13 @@ export function ingredientesDelPlato(plato, recetas) {
 /**
  * Lo que hace falta para una comida: los ingredientes de todos los platos,
  * ajustados a los comensales y sumados por nombre y clase de unidad.
- * `platos` son `{ id, raciones, ingredientes }`.
+ * `platos` son `{ id, raciones, ingredientes }`, y `para` si no es para todos.
  */
 export function necesidades(platos, comensales) {
   const lineas = new Map();
   for (const plato of platos) {
-    const factor = plato.raciones > 0 && comensales > 0 ? comensales / plato.raciones : 1;
+    const para = plato.para || comensales;
+    const factor = plato.raciones > 0 && para > 0 ? para / plato.raciones : 1;
     for (const ingrediente of plato.ingredientes) {
       const clave = claveDe(ingrediente);
       const linea = lineas.get(clave) || {
@@ -328,6 +329,86 @@ export function repasar(hacen, articulos, sinDatos = []) {
   const sobran = vivos.filter((a) => !estaComprado(a) && a.origen === 'propuesta' && !cubiertas.has(a.id)
     && !platosDe(a).some((id) => sinDatos.includes(id)));
   return { anadir, cambiar, sobran };
+}
+
+// ------------------------------------------------ Qué se compra y para cuántos --
+
+/** ¿Entra este plato en la compra? Lo elegido al hacerla manda; sin elegir, lo
+ *  que no trae nadie y lo que trae alguien de casa. */
+export function seCompra(datos, plato) {
+  if (plato.se_compra !== null && plato.se_compra !== undefined) return Boolean(plato.se_compra);
+  const ids = losQueTraen(plato);
+  if (!ids.length) return !plato.lo_trae;
+  const deCasa = (id) => (datos.personas || []).some((p) => p.id === id && p.circulo === 'familia');
+  return ids.some((id) => {
+    if (!id.startsWith('familia:')) return deCasa(id);
+    const suyos = (datos.familia_miembros || []).filter((m) => activa(m) && deFamilia(m.familia_id) === id);
+    return suyos.length > 0 && suyos.every((m) => deCasa(m.persona_id));
+  });
+}
+
+const NUMERO = '(\\d+(?:[.,]\\d+)?)';
+const POR_PIEZAS = new RegExp(`^${NUMERO}(?:\\s+\\p{L}+)?\\s+de\\s+(?:un[oa]s\\s+)?${NUMERO}\\s*(\\p{L}+)\\s*(.*)$`, 'u');
+const DE_UNA_VEZ = new RegExp(`^${NUMERO}\\s*(\\p{L}+)?\\s*(.*)$`, 'u');
+
+/** Lo que dice el menú, por partes: «5 kg de patata, 2 fuentes», «3 de unos
+ *  2,5 kg». `personas` si lo que cuenta son raciones. */
+function medidasDelMenu(texto) {
+  return String(texto || '').replace(/\([^)]*\)/g, ' ').split(/,\s+|\s+y\s+/).map((parte) => {
+    const limpia = parte.replace(/\s+/g, ' ').trim();
+    const piezas = POR_PIEZAS.exec(limpia);
+    if (piezas && EN_BASE[unidadDe(piezas[3])]) {
+      return { cantidad: numeroDe(piezas[1]) * numeroDe(piezas[2]), unidad: unidadDe(piezas[3]), nombre: piezas[4] };
+    }
+    const una = DE_UNA_VEZ.exec(limpia);
+    if (!una) return null;
+    const cantidad = numeroDe(una[1]);
+    if (/^(raciones|racion|ración|personas|comensales)$/i.test(una[2] || '')) return { personas: cantidad };
+    const unidad = unidadDe(una[2]);
+    return unidad ? { cantidad, unidad, nombre: una[3] } : { cantidad, unidad: 'ud', nombre: `${una[2] || ''} ${una[3]}` };
+  }).filter((m) => m && (m.personas > 0 || m.cantidad > 0));
+}
+
+const palabrasDe = (texto) => claveDeNombre(texto).split(' ').filter((p) => p.length > 2 && p !== 'para');
+
+/** Para cuántos sale una receta con la cantidad que dice el menú, o `null` si no
+ *  hay con qué compararla: «4 kg» de gambas, si la receta lleva 1 kg para 8, son 32. */
+function segunElMenu(plato, { raciones, ingredientes }) {
+  const suNombre = palabrasDe(plato.nombre);
+  for (const medida of medidasDelMenu(plato.cantidad)) {
+    if (medida.personas) return medida.personas;
+    const nombre = palabrasDe(String(medida.nombre).replace(/^\s*de\s+/i, ''));
+    const clase = claseDe(medida.cantidad, medida.unidad);
+    const [igual] = ingredientes.filter((i) => {
+      if (!(i.cantidad > 0) || claseDe(i.cantidad, i.unidad) !== clase) return false;
+      const suyas = palabrasDe(i.nombre);
+      if (nombre.length) return nombre.every((p) => suyas.includes(p));
+      // «6», sin decir de qué, solo vale si el ingrediente es el plato mismo.
+      return EN_BASE[medida.unidad] ? suNombre.some((p) => suyas.includes(p)) : suyas[0] === suNombre[0];
+    }).sort((a, b) => enBase(b.cantidad, b.unidad) - enBase(a.cantidad, a.unidad));
+    if (igual) return raciones * (enBase(medida.cantidad, medida.unidad) / enBase(igual.cantidad, igual.unidad));
+  }
+  return null;
+}
+
+/**
+ * Para cuántos se compra un plato: lo corregido a mano, lo que sale de la
+ * cantidad del menú o los comensales. Puede no ser entero, para que la compra
+ * dé la cantidad exacta del menú; en pantalla se redondea.
+ *
+ * `sabidos` son sus ingredientes si vienen de otro sitio, como la IA.
+ */
+export function paraDelPlato(plato, recetas, comensales, sabidos = ingredientesDelPlato(plato, recetas)) {
+  if (Number(plato.para) > 0) return Number(plato.para);
+  let con = sabidos;
+  if (!con) {
+    const receta = plato.receta_id ? (recetas || []).find((r) => r.id === plato.receta_id) : null;
+    con = {
+      raciones: Number(receta?.raciones) || null,
+      ingredientes: String(receta?.ingredientes || '').split('\n').map((l) => partirArticulo(l.replace(/^\s*[-•*]\s*/, ''))),
+    };
+  }
+  return segunElMenu(plato, { ...con, raciones: con.raciones || comensales }) || comensales;
 }
 
 // -------------------------------------------------------------- La lista --

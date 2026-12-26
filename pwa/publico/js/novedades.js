@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.17.0',
+    fecha: '2026-12-26',
+    titulo: 'Hacer la compra de una comida',
+    lineas: [
+      '«Hacer la compra» está en la cesta y arriba en cada comida con invitados.',
+      'Eliges qué platos compráis y para cuántos. Lo que traéis los de casa ya cuenta.',
+      'Si el menú dice «4 kg», la compra pide 4 kg. Y si cambian el menú o los comensales, avisa.',
+    ],
+  },
+  {
     version: '2.16.1',
     fecha: '2026-12-26',
     titulo: 'Sitio para escribir',
