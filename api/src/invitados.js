@@ -19,7 +19,7 @@ import { LA_CASA, comensalesDe, deFamilia, losQueTraen, menuDe } from './compra-
  *  guion al final de una dirección, y base64url puede acabar en uno. */
 const FORMA = /^([0-9a-f]{32})\.([0-9a-f]{32})$/;
 const ANOTAR_CADA_MS = 10 * 60 * 1000;
-/** Para quien viene y no está en Gente. */
+/** El general: el mismo para cualquiera, y no señala nada. */
 export const PARA_TODOS = 'todos';
 const ENCABEZAN = ['padre', 'madre', 'pareja'];
 
@@ -82,15 +82,11 @@ export function enSeguido(nombres) {
 const vivosDe = async (db, eventoId) => (await db
   .prepare('SELECT * FROM enlace_evento WHERE evento_id = ? AND activo = 1').bind(eventoId).all()).results;
 
-/** Una línea por invitado, con su enlace si ya lo tiene. */
+/** El general y una línea por invitado, con su enlace si ya lo tiene. */
 export async function invitadosDe(db, { web, secreto }, registro, evento) {
   const vivos = await vivosDe(db, evento.id);
-  const grupos = gruposDelEvento(registro, evento).filter((g) => g.para !== LA_CASA)
-    .map((g) => ({ para: g.para, nombre: enSeguido(nombresDe(g.personas)) }));
-  const sinNombre = (comensalesDe(evento) || 0) > (evento.participantes || []).length;
-  if (!grupos.length || sinNombre || vivos.some((v) => v.para === PARA_TODOS)) {
-    grupos.push({ para: PARA_TODOS, nombre: grupos.length ? 'Los demás' : 'Los invitados' });
-  }
+  const grupos = [{ para: PARA_TODOS, nombre: 'Todos' }, ...gruposDelEvento(registro, evento).filter((g) => g.para !== LA_CASA)
+    .map((g) => ({ para: g.para, nombre: enSeguido(nombresDe(g.personas)) }))];
   return Promise.all(grupos.map(async (g) => {
     const fila = vivos.find((v) => v.para === g.para);
     return { ...g, url: fila ? await direccionDe(web, secreto, fila) : null, usado_en: fila?.usado_en || null };

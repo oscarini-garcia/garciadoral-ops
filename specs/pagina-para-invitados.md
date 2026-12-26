@@ -23,7 +23,8 @@ La página pide lo último cada vez que se vuelve a ella. La vista previa del me
 
 ## 3. Los enlaces
 
-- **Uno por invitado.** Cada familia que viene comparte el suyo, y quien no está en ninguna tiene el propio. Los de casa no tienen. Si no hay nadie elegido en «Quién viene», o hay comensales sin nombre, aparece además uno para los demás, que no señala nada.
+- **Uno por invitado.** Cada familia que viene comparte el suyo, y quien no está en ninguna tiene el propio. Los de casa no tienen. Sirve para señalar lo que trae.
+- **Y uno para todos** (2.18.2), siempre el primero: el mismo para cualquiera, por ejemplo en un grupo de mensajes. No lleva nombre ni «Qué traes», y no se cierra porque alguien deje de venir.
 - **Desde el evento**, en la fila «Página para invitados»; en una comida, debajo de «Compra». Dice «Activa» si hay algún enlace. Dentro se envía a cada uno, se mira cómo la ve, se sabe si la ha abierto y se quita, de uno en uno o todos.
 - **Solo los de casa** que ven el evento pueden crearlos, enviarlos y quitarlos.
 - **Hasta cuándo:** todo el día siguiente al último del evento. Después solo dice que ya pasó.
