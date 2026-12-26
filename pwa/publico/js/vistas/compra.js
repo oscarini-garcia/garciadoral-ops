@@ -396,12 +396,7 @@ export function bloqueDeComida(evento, ctx) {
     const comoFue = filaDeComoFue(ctx, fresco);
     if (comoFue) nodo.append(comoFue);
     nodo.append(el('div', { class: 'grupo' }, [
-      el('div', { class: 'fila-ajuste fila-quieta' }, [
-        el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(fresco),
-      ]),
-      filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, evento.id); }, {
-        nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
-      }),
+      filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, evento.id); }, { nota: notaDeQuienViene(ctx, fresco) }),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : 'Sin hacer' }),
       filaDePagina(fresco, ctx),
       filaDeOtrosAnios(ctx, fresco),
@@ -422,20 +417,10 @@ export function bloqueDeComida(evento, ctx) {
   return nodo;
 }
 
-const conComensales = (evento, comensales) => {
-  const { comensales: _antes, ...resto } = evento.extra || {};
-  return { extra: comensales ? { ...resto, comensales } : resto };
-};
-
-/** «− 8 +»: con cuántos se cuenta, corregible desde la propia hoja. */
-function pasoDeComensales(evento) {
-  const ahora = comensalesDe(evento);
-  const poner = (n) => { toque(); guardar('evento', evento.id, conComensales(evento, n)); };
-  return el('div', { class: 'paso comida-paso' }, [
-    el('button', { type: 'button', 'aria-label': 'Uno menos', disabled: !ahora || ahora <= 1, onclick: () => poner(ahora - 1) }, ['−']),
-    el('span', { class: 'comida-cuantos', 'aria-live': 'polite', texto: ahora ? String(ahora) : '—' }),
-    el('button', { type: 'button', 'aria-label': 'Uno más', onclick: () => poner(ahora ? ahora + 1 : 2) }, ['+']),
-  ]);
+/** Cuántos son, contando a quien viene sin nombre. Se cambia dentro. */
+function notaDeQuienViene(ctx, evento) {
+  const son = comensalesDe(evento) || ctx.vista.participantes(evento).length;
+  return son ? `${son} ${son === 1 ? 'comensal' : 'comensales'}` : 'Elegir';
 }
 
 function filaDePlato(plato, ctx) {
@@ -695,9 +680,7 @@ function hacerLaCompra(ctx, eventoId) {
       const sinSaber = new Set(platosSinIngredientes(datos, eventoId).map((p) => p.id));
       vaciar(nodo).append(
         el('div', { class: 'grupo' }, [
-          el('div', { class: 'fila-ajuste fila-quieta' }, [
-            el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(evento),
-          ]),
+          filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, eventoId); }, { nota: notaDeQuienViene(ctx, evento) }),
         ]),
         el('p', { class: 'pista', texto: 'Marca los platos que compráis. A la derecha, para cuántos es cada uno.' }),
         el('div', { class: 'grupo compra-grupo' }, [
@@ -713,7 +696,13 @@ function hacerLaCompra(ctx, eventoId) {
         onclick: async () => {
           document.activeElement?.blur();
           await guardando;
-          if (!comensalesDe(eventoPorId(ctx, eventoId))) { avisar('Di antes cuántos sois'); return; }
+          const evento = eventoPorId(ctx, eventoId);
+          if (!comensalesDe(evento)) {
+            // Con gente elegida y sin cifra, son los que tienen nombre.
+            const conNombre = ctx.vista.participantes(evento).length;
+            if (!conNombre) { avisar('Di antes quién viene'); return; }
+            await guardar('evento', eventoId, { extra: { ...(evento.extra || {}), comensales: conNombre } });
+          }
           toque();
           abrirRepaso(ctx, eventoId);
         },
