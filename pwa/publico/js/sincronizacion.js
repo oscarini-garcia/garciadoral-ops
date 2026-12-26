@@ -12,9 +12,10 @@
  */
 
 import {
-  encolarCambios, guardarInstantanea, leerCola, leerInstantanea, vaciarCola,
+  clavesDeBytes, guardarBytes, guardarConCambios, guardarDocumento, guardarInstantanea, guardarSubida, leerBytes,
+  leerCola, leerDocumento, leerInstantanea, leerSubidas, quitarBytes, quitarSubida, vaciarCola,
 } from './almacen.js';
-import { ahora, estaActivo } from './modelo.js';
+import { ahora, estaActivo, nuevoId } from './modelo.js';
 
 const PLURAL = {
   persona: 'personas',
@@ -67,6 +68,10 @@ let fallosSeguidos = 0;
 let reintento = null;
 const ESPERAS_DE_REINTENTO = [3000, 10000, 30000, 60000];
 const PLAZO_DE_PETICION = 45000;
+const PLAZO_DE_SUBIDA = 120000;
+/** Agotadas las esperas, y solo si queda algo por subir: con mala cobertura el
+ *  teléfono no avisa de que la red ha vuelto, porque nunca dijo que se fuera. */
+const ESPERA_CON_PENDIENTES = 300000;
 
 export const instantanea = () => instantaneaActual;
 export const estado = () => estadoActual;
@@ -151,6 +156,14 @@ export async function iniciar({ base, token, demostracion = false, inicial = nul
   configuracion = { base, token, demostracion };
 
   instantaneaActual = inicial || (await leerInstantanea());
+  if (!demostracion) {
+    // Cuándo fue la última buena y cuánto espera en este teléfono: sin red es
+    // lo único que se puede contar, y antes se perdía al cerrar.
+    estadoActual = { ...estadoActual, ultima: (await leerDocumento('ultima')) || null };
+    await contarPendientes();
+    // Que el navegador no borre lo guardado si anda justo de sitio.
+    navigator.storage?.persist?.().catch(() => {});
+  }
   if (instantaneaActual) anunciar();
 
   if (demostracion) {
@@ -191,6 +204,8 @@ export function detener() {
   porSubir = 0;
   configuracion = { base: '', token: '', demostracion: false };
   instantaneaActual = null;
+  for (const url of urlsDeAdjuntos.values()) if (url.startsWith('blob:')) URL.revokeObjectURL(url);
+  urlsDeAdjuntos.clear();
   estadoActual = { estado: navigator.onLine ? 'al-dia' : 'sin-conexion', ultima: null, rechazados: [] };
   suscriptores.clear();
 }
@@ -202,30 +217,12 @@ export function detener() {
  * Devuelve la instantánea ya actualizada, de modo que quien llama puede pintar
  * sin esperar a nada.
  *
- * Lo que se espera aquí es solo la mitad local —memoria y la instantánea en
- * IndexedDB, que es lo que hace falta para que la interfaz ya se pueda dar
- * por buena—. Encolar el cambio y avisar a la red siguen su curso solos, en
- * segundo plano: es la mitad que de verdad puede tardar si hay que hablar con
- * el servidor, y nadie necesita esperarla para saber que su cambio ya es el
- * que se ve. Antes se esperaba a las dos, y quien escribía varias cosas
- * seguidas —la fila de escribir de un sitio— pagaba esa espera de más en
- * cada una.
+ * Lo que se espera aquí es solo la mitad local: la instantánea y la cola, en
+ * una sola transacción de IndexedDB. Hablar con el servidor sigue su curso en
+ * segundo plano, que es lo que de verdad puede tardar, y nadie necesita
+ * esperarlo para saber que su cambio ya es el que se ve.
  */
-export async function guardar(tipo, id, campos) {
-  const cambio = { tipo, id, campos, actualizado_en: ahora() };
-  aplicarEnLocal(cambio);
-  derivarEnLocal();
-  await guardarInstantanea(instantaneaActual);
-  anunciar();
-
-  if (!configuracion.demostracion) {
-    encolarCambios([cambio])
-      .then(() => sincronizar())
-      .catch((error) => console.warn('no se ha podido encolar el cambio', error));
-  }
-
-  return instantaneaActual;
-}
+export const guardar = (tipo, id, campos) => guardarVarios([{ tipo, id, campos }]);
 
 /** Varios cambios que son un solo gesto —aceptar un repaso, quitar lo
  *  comprado—: se guardan juntos y la pantalla se repinta una vez. */
@@ -235,12 +232,10 @@ export async function guardarVarios(cambios) {
   const conMarca = cambios.map((cambio) => ({ ...cambio, actualizado_en: marca }));
   conMarca.forEach(aplicarEnLocal);
   derivarEnLocal();
-  await guardarInstantanea(instantaneaActual);
+  if (configuracion.demostracion) await guardarInstantanea(instantaneaActual);
+  else await guardarConCambios(instantaneaActual, conMarca);
   anunciar();
-
-  if (!configuracion.demostracion) {
-    encolarCambios(conMarca).then(() => sincronizar()).catch((error) => console.warn('no se han podido encolar los cambios', error));
-  }
+  if (!configuracion.demostracion) sincronizar();
   return instantaneaActual;
 }
 
@@ -349,6 +344,9 @@ function idDeAparato() {
 }
 
 async function peticion(camino, opciones = {}) {
+  // Lo que se pide al momento —la IA, Ajustes— enseña este mensaje tal cual; el
+  // del navegador viene en inglés y no dice que lo que falta es la red.
+  if (!navigator.onLine) throw new Error('No hay conexión: esto necesita red');
   const respuesta = await fetch(`${configuracion.base}${camino}`, {
     ...opciones,
     headers: {
@@ -501,56 +499,188 @@ export async function proponerCenas(fechas, { hay = '', descartadas = [] } = {})
 
 // ------------------------------------------------------------ Adjuntos --
 
-/** Los bytes ya pedidos, como URL de objeto, para no volver a pedirlos. En la
+/** Los bytes ya leídos, como URL de objeto, para no volver a leerlos. En la
  *  demostración son también el único sitio donde viven. */
 const urlsDeAdjuntos = new Map();
 
+const blobDe = (base64, tipo) => new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: tipo });
+
+/** La ficha con la que se pinta un adjunto que aún no ha subido. */
+const fichaPendiente = ({ id, creado_en: creadoEn, campos, autor_id: autorId }) => ({
+  id, objeto_tipo: campos.objeto_tipo, objeto_id: campos.objeto_id, nombre: campos.nombre,
+  tipo_mime: campos.tipo_mime, ancho: campos.ancho, alto: campos.alto,
+  autor_id: autorId, activo: true, creado_en: creadoEn, pendiente: true,
+});
+
+/** La respuesta del servidor no trae lo que aún no ha subido: se le añade. */
+function ponerFichasPendientes(subidas) {
+  const lista = instantaneaActual.adjuntos || [];
+  const ya = new Set(lista.map((a) => a.id));
+  instantaneaActual.adjuntos = [...lista, ...subidas.filter((s) => !ya.has(s.id)).map(fichaPendiente)];
+}
+
+async function contarPendientes() {
+  porSubir = (await leerCola()).length + (await leerSubidas()).length;
+  estadoActual = { ...estadoActual, porSubir };
+  return porSubir;
+}
+
+/** Cuánto se perdería al borrar lo de este teléfono. */
+export const cuantosPendientes = () => (configuracion.demostracion ? 0 : contarPendientes());
+
 /**
- * Sube un adjunto a una idea o un regalo. A diferencia del resto, no va por la
- * cola: los bytes no caben en ella, y sin red no hay a dónde subirlos. La ficha
- * que devuelve el Worker se pone ya en la instantánea, para que se vea sin
- * esperar a la siguiente sincronización.
+ * Adjunta algo a una idea o un regalo. Se guarda en el teléfono y se ve en el
+ * acto; los bytes suben después, detrás de la cola de cambios, con red o cuando
+ * vuelva. El identificador se pone aquí para que repetir una subida que sí
+ * llegó no la duplique.
  */
 export async function subirAdjunto(campos) {
-  let ficha;
+  const subida = { id: nuevoId(), creado_en: ahora(), autor_id: instantaneaActual?.yo?.id, campos };
+  const ficha = fichaPendiente(subida);
   if (configuracion.demostracion) {
-    ficha = {
-      id: `demo-${Date.now()}`, objeto_tipo: campos.objeto_tipo, objeto_id: campos.objeto_id,
-      nombre: campos.nombre, tipo_mime: campos.tipo_mime, ancho: campos.ancho, alto: campos.alto,
-      autor_id: instantaneaActual?.yo?.id, activo: true, creado_en: ahora(),
-    };
+    delete ficha.pendiente;
     urlsDeAdjuntos.set(`${ficha.id}:0`, `data:${campos.tipo_mime};base64,${campos.datos}`);
     if (campos.miniatura) urlsDeAdjuntos.set(`${ficha.id}:1`, `data:image/jpeg;base64,${campos.miniatura}`);
   } else {
-    if (!navigator.onLine) throw new Error('hace falta conexión para adjuntar');
-    ({ adjunto: ficha } = await peticion('/api/adjunto', { method: 'POST', body: JSON.stringify(campos) }));
+    await guardarBytes(`${ficha.id}:0`, blobDe(campos.datos, campos.tipo_mime));
+    if (campos.miniatura) await guardarBytes(`${ficha.id}:1`, blobDe(campos.miniatura, 'image/jpeg'));
+    await guardarSubida(subida);
   }
-  instantaneaActual.adjuntos = [...(instantaneaActual.adjuntos || []), ficha];
+  // Puede haber entrado ya con una sincronización que terminara entre medias.
+  if (!(instantaneaActual.adjuntos || []).some((a) => a.id === ficha.id)) {
+    instantaneaActual.adjuntos = [...(instantaneaActual.adjuntos || []), ficha];
+  }
   await guardarInstantanea(instantaneaActual);
   anunciar();
+  sincronizar();
   return ficha;
+}
+
+/** Un «no» que no va a cambiar por repetirlo: la idea ya no está, no cabe. */
+const esDefinitivo = (error) => error.estado >= 400 && error.estado < 500 && ![408, 429].includes(error.estado);
+
+/** Sube los adjuntos que esperan, de uno en uno. Dice si ha ido bien. */
+async function subirPendientes() {
+  const subidas = await leerSubidas();
+  if (!subidas.length) return true;
+  const rechazados = [];
+  try {
+    for (const { id, campos } of subidas) {
+      // Un cambio nuevo pasa delante: pesa poco, y una foto puede tardar.
+      if (otraVuelta) break;
+      // Y uno que se quitó mientras subía el anterior ya no se manda.
+      if (!(await leerSubidas()).some((s) => s.id === id)) continue;
+      let ficha = null;
+      try {
+        ({ adjunto: ficha } = await conPlazo(
+          peticion('/api/adjunto', { method: 'POST', body: JSON.stringify({ id, ...campos }) }), PLAZO_DE_SUBIDA,
+        ));
+      } catch (error) {
+        if (!esDefinitivo(error)) throw error;
+        rechazados.push({ id, tipo: 'adjunto', aplicado: false, motivo: error.message });
+      }
+      // Se cerró la sesión mientras viajaba: aquí ya no queda nada de quien era.
+      if (!instantaneaActual) return false;
+      const seQuito = !(await leerSubidas()).some((s) => s.id === id);
+      await quitarSubida(id);
+      porSubir = Math.max(0, porSubir - 1);
+      instantaneaActual.adjuntos = (instantaneaActual.adjuntos || []).filter((a) => a.id !== id);
+      if (ficha && seQuito) {
+        // Se quitó mientras subía: ya está en el servidor, y hay que quitarlo allí.
+        await guardarConCambios(instantaneaActual, [{ tipo: 'adjunto', id: ficha.id, campos: { activo: 0 }, actualizado_en: ahora() }]);
+        otraVuelta = true;
+      } else {
+        if (ficha) instantaneaActual.adjuntos.push(ficha);
+        await guardarInstantanea(instantaneaActual);
+      }
+      anunciar();
+    }
+    fijarEstado(otraVuelta ? 'sincronizando' : 'al-dia', undefined, rechazados);
+    return true;
+  } catch (error) {
+    await contarPendientes();
+    if (error.sesionCaducada) fijarEstado('sesion-caducada');
+    else fijarEstado(navigator.onLine ? 'error' : 'sin-conexion', undefined, rechazados, motivoDe(error));
+    return false;
+  }
+}
+
+async function pedirBytes(id, miniatura) {
+  if (!navigator.onLine) throw new Error('no hay conexión');
+  const respuesta = await fetch(`${configuracion.base}/api/adjunto?id=${encodeURIComponent(id)}${miniatura ? '&miniatura=1' : ''}`, {
+    headers: { Authorization: `Bearer ${configuracion.token}` },
+  });
+  if (!respuesta.ok) throw new Error(`la API respondió ${respuesta.status}`);
+  return respuesta.blob();
 }
 
 /**
  * La URL con la que pintar un adjunto, o su miniatura. Una etiqueta `<img>` no
  * puede mandar la credencial, así que los bytes se piden aquí y se pintan como
- * URL de objeto.
+ * URL de objeto. Lo visto se queda en el teléfono, y vuelve a verse sin red.
  */
 export async function urlDeAdjunto(id, { miniatura = false } = {}) {
   const clave = `${id}:${miniatura ? 1 : 0}`;
   if (urlsDeAdjuntos.has(clave)) return urlsDeAdjuntos.get(clave);
   if (configuracion.demostracion) return urlsDeAdjuntos.get(`${id}:0`) || null;
-  const respuesta = await fetch(`${configuracion.base}/api/adjunto?id=${encodeURIComponent(id)}${miniatura ? '&miniatura=1' : ''}`, {
-    headers: { Authorization: `Bearer ${configuracion.token}` },
-  });
-  if (!respuesta.ok) throw new Error(`la API respondió ${respuesta.status}`);
-  const url = URL.createObjectURL(await respuesta.blob());
-  urlsDeAdjuntos.set(clave, url);
-  return url;
+  let blob = await leerBytes(clave).catch(() => null);
+  if (!blob) {
+    blob = await pedirBytes(id, miniatura);
+    await conservarBytes(clave, blob);
+  }
+  if (!urlsDeAdjuntos.has(clave)) urlsDeAdjuntos.set(clave, URL.createObjectURL(blob));
+  return urlsDeAdjuntos.get(clave);
 }
 
-/** Quita un adjunto: por la cola, como cualquier otro borrado. */
-export const quitarAdjunto = (id) => guardar('adjunto', id, { activo: 0 });
+/** Guarda los bytes solo si el adjunto sigue siendo de quien mira: mientras se
+ *  bajaban puede haber dejado de verlo, o haber cerrado la sesión. */
+async function conservarBytes(clave, blob) {
+  const id = clave.slice(0, -2);
+  if (!(instantaneaActual?.adjuntos || []).some((a) => a.id === id)) return;
+  await guardarBytes(clave, blob).catch(() => { /* sin sitio: se volverá a pedir */ });
+}
+
+let guardandoMiniaturas = false;
+
+/**
+ * Deja en el teléfono las miniaturas de todo lo que se ve, para que las ideas
+ * tengan foto sin red, y **borra los bytes de lo que ya no llega**: quien deja
+ * de ver una idea no puede quedarse con su foto. Las fotos enteras solo se
+ * guardan al abrirlas.
+ */
+async function guardarMiniaturas() {
+  if (guardandoMiniaturas) return;
+  guardandoMiniaturas = true;
+  try {
+    const visibles = new Map((instantaneaActual?.adjuntos || []).filter((a) => estaActivo(a)).map((a) => [a.id, a]));
+    const claves = await clavesDeBytes();
+    const sobran = claves.filter((clave) => !visibles.has(clave.slice(0, -2)));
+    if (sobran.length) await quitarBytes(sobran);
+    const tengo = new Set(claves);
+    for (const { id, tipo_mime: tipo, pendiente } of visibles.values()) {
+      if (pendiente || tipo === 'application/pdf' || tengo.has(`${id}:1`)) continue;
+      if (!navigator.onLine || !configuracion.token) return;
+      await conservarBytes(`${id}:1`, await conPlazo(pedirBytes(id, true)));
+    }
+  } catch (error) {
+    console.warn('miniaturas sin guardar:', error);
+  } finally {
+    guardandoMiniaturas = false;
+  }
+}
+
+/** Quita un adjunto: por la cola, como cualquier otro borrado. El que aún no ha
+ *  subido se quita del teléfono y ya está. */
+export async function quitarAdjunto(id) {
+  const pendiente = (instantaneaActual.adjuntos || []).find((a) => a.id === id)?.pendiente;
+  if (!pendiente) return guardar('adjunto', id, { activo: 0 });
+  await quitarSubida(id);
+  instantaneaActual.adjuntos = instantaneaActual.adjuntos.filter((a) => a.id !== id);
+  await guardarInstantanea(instantaneaActual);
+  await contarPendientes();
+  anunciar();
+  return instantaneaActual;
+}
 
 /**
  * Los ingredientes y los pasos de una receta del recetario, escritos por la IA
@@ -778,7 +908,10 @@ async function darVueltas() {
   do {
     otraVuelta = false;
     bien = await unaVuelta();
+    // Los adjuntos, detrás de los cambios: una foto necesita que su idea ya esté.
+    if (bien && !otraVuelta) bien = await subirPendientes();
   } while (bien && otraVuelta);
+  if (bien) guardarMiniaturas();
   if (bien) fallosSeguidos = 0;
   else if (estadoActual.estado === 'error') reintentarLuego();
   return instantaneaActual;
@@ -787,28 +920,32 @@ async function darVueltas() {
 /** Un fallo se reintenta solo, cada vez más tarde y unas pocas veces. Después
  *  esperan la red, volver a la aplicación o el siguiente cambio. */
 function reintentarLuego() {
-  const espera = ESPERAS_DE_REINTENTO[fallosSeguidos];
-  fallosSeguidos += 1;
+  const espera = ESPERAS_DE_REINTENTO[fallosSeguidos] ?? (porSubir ? ESPERA_CON_PENDIENTES : undefined);
   if (espera === undefined) { fallosSeguidos = 0; return; }
+  fallosSeguidos += 1;
   reintento = setTimeout(() => { sincronizar(); }, espera);
 }
 
 /** Una petición que no contesta no puede dejar la sincronización ocupada para
  *  siempre: iOS suspende la aplicación con la petición a medias. Repetir un lote
  *  que sí llegó no duplica nada. */
-function conPlazo(promesa) {
+function conPlazo(promesa, plazo = PLAZO_DE_PETICION) {
   let reloj;
   return Promise.race([
     promesa,
     new Promise((_, rechazar) => {
-      reloj = setTimeout(() => rechazar(new Error('la API tarda demasiado en contestar')), PLAZO_DE_PETICION);
+      reloj = setTimeout(() => rechazar(new Error('la API tarda demasiado en contestar')), plazo);
     }),
   ]).finally(() => clearTimeout(reloj));
 }
 
 /** Sube un lote, o pide lo nuevo si no hay nada que subir. Dice si ha ido bien. */
 async function unaVuelta() {
-  if (!navigator.onLine) { fijarEstado('sin-conexion'); return false; }
+  if (!navigator.onLine) {
+    await contarPendientes();
+    fijarEstado('sin-conexion');
+    return false;
+  }
 
   try {
     const cola = await leerCola();
@@ -842,9 +979,13 @@ async function unaVuelta() {
     const resto = await leerCola();
     for (const { orden, ...cambio } of resto) aplicarEnLocal(cambio);
     if (resto.length) { derivarEnLocal(); otraVuelta = true; }
-    porSubir = resto.length;
+    const subidas = await leerSubidas();
+    ponerFichasPendientes(subidas);
+    porSubir = resto.length + subidas.length;
     await guardarInstantanea(instantaneaActual);
-    fijarEstado(otraVuelta ? 'sincronizando' : 'al-dia', new Date().toISOString(), noAplicados);
+    const ultima = new Date().toISOString();
+    await guardarDocumento('ultima', ultima);
+    fijarEstado(otraVuelta || subidas.length ? 'sincronizando' : 'al-dia', ultima, noAplicados);
     return true;
   } catch (error) {
     if (error.sesionCaducada) {

@@ -18,7 +18,7 @@
  */
 export const NOVEDADES = [
   {
-    version: '2.12.0',
+    version: '2.13.0',
     fecha: '2026-12-26',
     titulo: 'Celebraciones, en la barra de abajo',
     soloCuaderno: true,
@@ -27,6 +27,18 @@ export const NOVEDADES = [
       'Cuando una pasa, «¿Cómo fue?» sale en el listado y en la propia comida: plato a plato, con un comentario si quieres.',
       'Los comentarios no tienen que ser de un plato, y un texto pegado o dictado se reparte en notas como antes.',
       'Las notas largas de una comida ya no ocupan su pantalla: están al editarla.',
+    ],
+  },
+  {
+    version: '2.12.0',
+    fecha: '2026-12-26',
+    titulo: 'Más cosas sin conexión',
+    lineas: [
+      'Las fotos y los PDF se pueden adjuntar sin cobertura: se ven en el acto, con el borde discontinuo, y suben solos después.',
+      'Las miniaturas y las fotos que ya has abierto se ven también sin red.',
+      'Sin conexión, las cenas se proponen del recetario y compartir va tal cual, sin esperar a la IA.',
+      'Ajustes dice cuántos cambios quedan por subir, y cerrar la sesión avisa si se fuera a perder alguno.',
+      'La aplicación abre antes con mala cobertura.',
     ],
   },
   {

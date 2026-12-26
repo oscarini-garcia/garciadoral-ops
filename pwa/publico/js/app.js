@@ -24,7 +24,7 @@ import {
 import { borrarSesion, guardarSesion, leerSesion, olvidarTodo } from './almacen.js';
 import { crearVista, nuevoId } from './modelo.js';
 import {
-  crearEnlaceDeClaude, darDeAltaLosAvisos, darDeBajaLosAvisos, detener, estado, guardar, guardarAjustesDeIa,
+  crearEnlaceDeClaude, cuantosPendientes, darDeAltaLosAvisos, darDeBajaLosAvisos, detener, estado, guardar, guardarAjustesDeIa,
   iniciar, instantanea, leerAjustesDeIa, leerEnlaceDeClaude, probarRedaccion, quitarEnlaceDeClaude,
   refrescarViajes, retirar, sincronizar, suscribir,
 } from './sincronizacion.js';
@@ -302,7 +302,8 @@ function prepararInterfaz() {
     if (situacion.rechazados?.length && situacion.rechazados !== ultimosRechazos) {
       ultimosRechazos = situacion.rechazados;
       const cuantos = situacion.rechazados.length;
-      avisar(cuantos === 1 ? 'Un cambio no se ha podido guardar' : `${cuantos} cambios no se han podido guardar`);
+      const { motivo } = situacion.rechazados[0];
+      avisar(cuantos === 1 ? `Un cambio no se ha podido guardar${motivo ? `: ${motivo}` : ''}` : `${cuantos} cambios no se han podido guardar`);
     }
 
     if (!datos) return;
@@ -945,7 +946,7 @@ function abrirAjustes() {
       dentro.append(el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
-          onclick: () => salir(),
+          onclick: () => pedirSalir(),
         }, [demostracion ? 'Salir de la demostración' : 'Cerrar sesión']),
       ]));
 
@@ -1631,6 +1632,28 @@ async function ejecutarBaja(boton) {
   }
 }
 
+/** Cerrar la sesión borra también lo que aún no ha subido: si hay algo, se dice
+ *  antes, que sin red es cuando pasa y cuando no se ve. */
+async function pedirSalir() {
+  const quedan = await cuantosPendientes();
+  if (!quedan) { await salir(); return; }
+  abrirHoja('¿Cerrar la sesión?', (cuerpo) => {
+    cuerpo.append(
+      el('p', {
+        class: 'pista',
+        texto: `${quedan === 1 ? 'Hay un cambio' : `Hay ${quedan} cambios`} sin subir en este teléfono. Al cerrar la sesión se ${quedan === 1 ? 'pierde' : 'pierden'}.`,
+      }),
+      el('div', { class: 'acciones' }, [
+        el('button', {
+          class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
+          onclick: () => { cerrarHoja(); salir(); },
+        }, ['Cerrar sesión']),
+        el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button', onclick: cerrarHoja }, ['Cancelar']),
+      ]),
+    );
+  });
+}
+
 /**
  * Cierra la sesión y devuelve a la pantalla de acceso.
  *
@@ -1728,6 +1751,11 @@ function bloqueDeSincronizacion(dentro) {
     linea.textContent = situacion.ultima
       ? `Última actualización: ${formatearHace(situacion.ultima)}.`
       : 'Todavía no se ha podido actualizar.';
+    if (situacion.porSubir) {
+      linea.textContent += situacion.porSubir === 1
+        ? ' Queda 1 cambio guardado en este teléfono, que se subirá solo.'
+        : ` Quedan ${situacion.porSubir} cambios guardados en este teléfono, que se subirán solos.`;
+    }
   };
 
   /**
@@ -1841,7 +1869,8 @@ function bloqueDeSincronizacion(dentro) {
     // con la misma credencial muerta, y cada una añade su propio renglón rojo
     // diciendo lo mismo con otras palabras. Quien está mirando ya va camino de
     // la pantalla de acceso, que es lo que ha hecho el suscriptor del estado.
-    if (situacion.estado === 'sesion-caducada') {
+    // Y sin conexión tampoco: lo que falta necesita la misma red que no hay.
+    if (['sesion-caducada', 'sin-conexion'].includes(situacion.estado)) {
       ocupado = false;
       boton.disabled = false;
       boton.textContent = 'Comprobar ahora';

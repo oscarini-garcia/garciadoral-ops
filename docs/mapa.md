@@ -48,7 +48,7 @@ tener que recorrer la aplicación entera cada vez.
 
 - **adjuntos.js** — Adjuntos de una idea o de un regalo: fotos y algún PDF, guardados en D1.
   ADJUNTABLES · TIPOS_ADMITIDOS · TOPE_DE_ADJUNTO · TOPE_DE_MINIATURA · TOPE_POR_OBJETO
-  FICHA · bytesDeBase64 · prepararAdjunto · adjuntosVisibles · bytesDe
+  FICHA · idDelTelefono · bytesDeBase64 · prepararAdjunto · adjuntosVisibles · …y 1 más
 - **apns.js** — El transporte hasta el teléfono: APNs con autenticación por token.
   hayApnsConfigurado · tokenDeProveedor · olvidarTokenDeProveedor · enviarAviso
 - **asistente-celebraciones.js** — El cuaderno de celebraciones desde Claude: leer lo de otros años, dictar notas y…
@@ -140,8 +140,8 @@ tener que recorrer la aplicación entera cada vez.
 - **aeropuertos.js** — De código de aeropuerto a ciudad.
   AEROPUERTOS · ciudadDeAeropuerto
 - **almacen.js** — Almacén local.
-  guardarDocumento · leerDocumento · guardarInstantanea · leerInstantanea · encolarCambios
-  leerCola · vaciarCola · olvidarTodo · guardarSesion · leerSesion · …y 9 más
+  guardarDocumento · leerDocumento · guardarInstantanea · leerInstantanea · guardarConCambios
+  leerCola · vaciarCola · guardarSubida · leerSubidas · quitarSubida · …y 16 más
 - **app.js** — Arranque y navegación.
   TEXTO_SINCRONIZACION
 - **avisos.js** — Lo que espera a quien mira, venga del módulo que venga.
@@ -198,7 +198,7 @@ tener que recorrer la aplicación entera cada vez.
   codigoDeAutorizacion · eliminarLaCuenta
 - **sincronizacion.js** — Motor de sincronización: interfaz optimista sobre una cola persistente.
   instantanea · estado · suscribir · iniciar · detener · guardar · guardarVarios · retirar
-  listarSolicitudes · resolverSolicitud · …y 28 más
+  listarSolicitudes · resolverSolicitud · …y 29 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
@@ -344,8 +344,8 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `scripts/agenda/semana.py` §8 · `scripts/callmebot.py` §6 · `scripts/despachar.py`
   `tests/test_despachar.py` §5, §8
 - **`specs/especificacion.md`**
-  `api/src/comentables.js` §5.3 · `pwa/publico/js/native.js` §3.5
-  `scripts/agenda/modelo.py` §7
+  `api/src/comentables.js` §5.3 · `api/test/adjuntos-subida.test.js` §9
+  `pwa/publico/js/native.js` §3.5 · `scripts/agenda/modelo.py` §7
 - **`specs/familias.md`**
   `api/src/filtrado.js` §2 · `api/src/repositorio.js` §2 · `api/test/familias.test.js` §2
   `pwa/publico/js/familias.js` §2, §3, §4 · `pwa/publico/js/vistas/familia.js` §3
@@ -402,7 +402,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**496** en total.
+**499** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -414,9 +414,10 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `tests/test_plan_semanal.py` — 11
 - `tests/test_plugins.py` — 11
 - `tests/test_semana.py` — 13
-- `tests/test_service_worker.py` — 2
+- `tests/test_service_worker.py` — 3
 - `tests/test_version.py` — 1
 - `tests/test_visibilidad.py` — 15
+- `api/test/adjuntos-subida.test.js` — 2
 - `api/test/adjuntos.test.js` — 5
 - `api/test/apns.test.js` — 11
 - `api/test/avisos.test.js` — 30

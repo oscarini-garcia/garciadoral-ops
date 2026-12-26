@@ -285,6 +285,10 @@ La aplicación opera bajo un modelo local-first: toda lectura y escritura se rea
 
 Dos consecuencias derivadas. Cuando alguien pasa a ser destinatario de un elemento que ya tenía sincronizado, ese elemento debe eliminarse de su almacén local en la siguiente conexión. Y el aviso del apartado 3.6 debe generarse en el dispositivo a partir de una condición estática, nunca de un recuento recibido del servidor, que constituiría por sí mismo el dato que se pretende ocultar.
 
+**Qué funciona sin red.** Consultar y escribir en todos los módulos, incluidos los adjuntos: una foto o un PDF se guarda en el dispositivo con su identificador definitivo, se ve en el acto y sube detrás de la cola de cambios. Las miniaturas de lo que se ve se conservan siempre, y las fotos enteras y los PDF, una vez abiertos; los bytes de un adjunto que deja de corresponder a quien mira se borran en la siguiente sincronización, igual que su ficha. Las tipografías y la demostración viajan con la aplicación, y la dirección de la API se recuerda entre aperturas.
+
+**Qué necesita red.** Lo que resuelve el servidor en el momento: entrar con Apple, las propuestas y textos de la IA, la bandeja de solicitudes, el alta de los avisos remotos, los enlaces de Flighty y de Claude y la búsqueda de versiones nuevas. Cada una lo dice al pedirla. Donde hay una alternativa local se usa: las cenas salen del recetario y compartir va tal cual.
+
 La resolución de conflictos opera por campo, con criterio de última escritura. En los campos de coordinación —responsable de compra y estado del regalo— se conserva la versión descartada y se señala para revisión, dado que un conflicto en ese punto suele indicar que dos personas están actuando sobre el mismo regalo.
 
 ---

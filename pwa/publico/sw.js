@@ -14,7 +14,11 @@
 // Los módulos y los estilos se sirven de la caché antes que de la red, así que
 // un cambio en ellos no llega a quien ya tiene la aplicación abierta hasta que
 // esta constante cambia: es lo que reinstala el armazón y borra el anterior.
-const VERSION = 'agenda-v137';
+const VERSION = 'agenda-v138';
+
+// Lo que se espera a la red al abrir antes de enseñar lo guardado. Con mala
+// cobertura la petición no falla: se queda colgada, y la pantalla en blanco.
+const PLAZO_DE_NAVEGACION = 3000;
 
 const ARMAZON = [
   '/',
@@ -28,6 +32,12 @@ const ARMAZON = [
   '/soporte',
   '/manifest.webmanifest',
   '/css/estilos.css',
+  '/css/fuentes.css',
+  '/fuentes/ibm-plex-mono-400.woff2',
+  '/fuentes/ibm-plex-mono-500.woff2',
+  '/fuentes/instrument-sans.woff2',
+  '/fuentes/newsreader.woff2',
+  '/demo/registro-demo.json',
   '/js/acceso.js',
   '/js/adjuntos.js',
   '/js/aeropuertos.js',
@@ -107,17 +117,20 @@ self.addEventListener('fetch', (evento) => {
   // abriera sin conexión.
   if (evento.request.mode === 'navigate') {
     const esArmazon = url.pathname === '/' || url.pathname === '/index.html';
+    const guardada = () => caches.match(esArmazon ? '/index.html' : evento.request);
+    const red = fetch(evento.request).then((respuesta) => {
+      if (respuesta.ok) {
+        const copia = respuesta.clone();
+        caches.open(VERSION).then((cache) => cache.put(esArmazon ? '/index.html' : evento.request, copia));
+      }
+      return respuesta;
+    });
+    // Pasado el plazo vale la copia, si la hay; si no, se sigue esperando.
+    const plazo = new Promise((resolver) => { setTimeout(resolver, PLAZO_DE_NAVEGACION); })
+      .then(guardada).then((cacheada) => cacheada || red);
     evento.respondWith(
-      fetch(evento.request)
-        .then((respuesta) => {
-          if (respuesta.ok) {
-            const copia = respuesta.clone();
-            caches.open(VERSION).then((cache) => cache.put(esArmazon ? '/index.html' : evento.request, copia));
-          }
-          return respuesta;
-        })
-        .catch(() => caches.match(esArmazon ? '/index.html' : evento.request)
-          .then((cacheada) => cacheada || caches.match('/index.html'))),
+      Promise.race([red, plazo])
+        .catch(() => guardada().then((cacheada) => cacheada || caches.match('/index.html'))),
     );
     return;
   }

@@ -87,7 +87,7 @@ import { cuentas } from './cuentas.js';
 import { hayRevocacionConfigurada, revocarEnApple } from './portero/revocacion.js';
 import { derivarEstados } from './derivar.js';
 import { componerInstantanea } from './filtrado.js';
-import { bytesDe, prepararAdjunto } from './adjuntos.js';
+import { FICHA, bytesDe, idDelTelefono, prepararAdjunto } from './adjuntos.js';
 import { empujar, empujarSolicitud } from './avisos.js';
 import { hayApnsConfigurado } from './apns.js';
 import { servirMcp } from './mcp/protocolo.js';
@@ -986,12 +986,20 @@ async function subirAdjunto(peticion, env) {
   const cuerpo = await peticion.json().catch(() => null);
   if (!cuerpo) return json({ error: 'falta el adjunto' }, 400);
 
+  // Una subida repetida: ya está, y se contesta lo mismo que la primera vez.
+  const id = idDelTelefono(cuerpo);
+  if (id) {
+    const ya = await env.DB.prepare(`SELECT ${FICHA} FROM adjunto WHERE id = ?`).bind(id).first();
+    if (ya && ya.autor_id !== lector.id) throw new Rechazo('ese adjunto ya existe');
+    if (ya) return json({ adjunto: { ...ya, activo: Boolean(ya.activo) } });
+  }
+
   const registro = await leerRegistro(env.DB);
   const visibles = componerInstantanea(registro, lector);
   const yaHay = (registro.adjuntos || [])
     .filter((a) => a.objeto_tipo === cuerpo.objeto_tipo && a.objeto_id === cuerpo.objeto_id).length;
   const fila = prepararAdjunto(cuerpo, lector, visibles, {
-    id: crypto.randomUUID(), ahora: new Date().toISOString(), yaHay,
+    id: id || crypto.randomUUID(), ahora: new Date().toISOString(), yaHay,
   });
   await env.DB
     .prepare(`INSERT INTO adjunto (id, objeto_tipo, objeto_id, nombre, tipo_mime, tamano, ancho, alto,

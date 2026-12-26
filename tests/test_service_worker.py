@@ -62,6 +62,20 @@ class Armazon(unittest.TestCase):
             "hay módulos fuera de ARMAZON en sw.js",
         )
 
+    def test_lo_que_piden_las_paginas_esta_en_el_armazon(self):
+        """Estilos, tipografías y demostración: también hacen falta sin red, y
+        ninguna página puede depender de un servidor ajeno para pintarse."""
+        cacheados = set(armazon())
+        publico = RAIZ / "pwa" / "publico"
+        piden = {"/demo/registro-demo.json"}
+        for hoja in (publico / "css").glob("*.css"):
+            piden.add(f"/css/{hoja.name}")
+            piden.update(re.findall(r"url\('(/[^']+)'\)", hoja.read_text(encoding="utf-8")))
+        self.assertEqual(sorted(piden - cacheados), [], "faltan en ARMAZON en sw.js")
+        for pagina in publico.glob("*.html"):
+            ajenas = re.findall(r'<link[^>]+href="https?://[^"]+"', pagina.read_text(encoding="utf-8"))
+            self.assertEqual(ajenas, [], f"{pagina.name} pide estilos fuera")
+
 
 if __name__ == "__main__":
     unittest.main()

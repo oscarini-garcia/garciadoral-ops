@@ -299,7 +299,8 @@ function botonDeCompartir(ctx, opciones) {
     tono: opciones.tono || null,
     onclick: () => {
       toque();
-      if (!redaccionDisponible(ctx.vista.datos)) { compartirTexto(opciones.titulo, opciones.texto()); return; }
+      // Sin red no se ofrece la que escribe un modelo: va tal cual.
+      if (!redaccionDisponible(ctx.vista.datos) || !navigator.onLine) { compartirTexto(opciones.titulo, opciones.texto()); return; }
       abrirEleccionDeCompartir(opciones);
     },
   });
