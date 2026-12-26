@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El evento, en un enlace</title>
+<meta name="claude:search" content="Ronda de opciones con cinco preguntas sobre una página web de solo lectura para enseñar un evento a quien no tiene la aplicación: cómo se ve, qué enseña, quién puede abrirla, cuánto dura y desde dónde se envía. Se toca para elegir y se envía la decisión a Claude o se copia.">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  html { color-scheme: light dark; }
+  .par { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .solo { display: block; max-width: 250px; margin: 0 auto; }
+  .tel { display: flex; flex-direction: column; position: relative; min-height: 236px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-hard); border-radius: 14px; padding: 8px; font-size: 12px; line-height: 1.35; }
+  .nav { display: flex; justify-content: space-between; gap: 6px; color: var(--ac); padding: 2px 2px 8px; }
+  .nav b { color: var(--ink); }
+  .gr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 7px; }
+  .fi { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  .fi:first-child { border-top: 0; }
+  .fi > span { flex: none; max-width: 72%; } .fi i { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-style: normal; color: var(--sub); text-align: right; }
+  .fi.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+  .gt { display: block; font-size: 16px; font-weight: 650; padding: 0 2px 7px; }
+  .sub { display: block; color: var(--sub); padding: 2px 2px 5px; }
+  .velo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lift); border-top: 1px solid var(--line-hard); border-radius: 14px 14px 0 0; padding: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 8px; }
+  .chip { border: 1px solid var(--line-hard); border-radius: 99px; padding: 3px 8px; }
+  .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink); }
+  .pie { display: block; margin-top: 7px; color: var(--sub); font-size: 13px; }
+  .obody, .mock { display: block; }
+  .nav > * { white-space: nowrap; }
+  .nav { font-size: 11px; } @media (max-width: 420px) { .tel { padding: 6px; } .nav { font-size: 9.5px; gap: 3px; } }
+  .hoja .nav { font-size: 10px; gap: 3px; }
+  #bloque { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  @media (max-width: 420px) { .optrow { flex-wrap: wrap; } .mock { padding: 8px; } }
+  .cambia { background: color-mix(in srgb, var(--ac) 24%, transparent); border-radius: 4px; padding: 0 3px; }
+  .lin { display: block; padding: 2px 8px; overflow-wrap: anywhere; } .lin:last-child { padding-bottom: 7px; }
+  .tit { padding: 5px 8px 1px; } .lin s { color: var(--sub); }
+
+  .opc { opacity: .55; }
+  .sig { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--line); font-size: 10px; }
+  .sig.on { background: var(--ac); color: var(--ac-ink); }
+  .tres { display: flex; gap: 4px; flex: none; }
+  .ac, .dos.ac { color: var(--ac); }
+  .seg2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 8px; padding: 2px; margin-bottom: 7px; text-align: center; }
+  .seg2 > span { padding: 3px; border-radius: 6px; } .seg2 .on { background: var(--card); }
+  .dos { display: block; color: var(--sub); font-size: 11px; }
+  .pq { display: block; color: var(--sub); font-size: 11px; padding: 3px 4px; }
+  .barra6 { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 0 6px; font-size: 11px; line-height: 1.3; text-align: center; color: var(--sub); max-width: 390px; margin: 0 auto; }
+  .barra6 span { min-width: 0; white-space: nowrap; } .barra6 svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; }
+  .barra6 .on { color: var(--ac); }
+  @media (max-width: 420px) { .barra6 { margin: 0 -4px; font-size: 10px; } }
+
+  .fi i:has(.mm) { flex: none; overflow: visible; }
+  .ca { background: color-mix(in srgb, var(--ac) 18%, transparent); border-radius: 4px; }
+  .fi.ca { border-radius: 0; }
+  .yo, .ia { display: block; width: fit-content; max-width: 88%; border-radius: 11px; padding: 5px 9px; margin: 0 0 6px; }
+  .yo { background: var(--ac); color: var(--ac-ink); margin-left: auto; }
+  .ia { background: var(--card); border: 1px solid var(--line); }
+  .pie2 { display: block; margin-top: auto; padding-top: 6px; }
+  .esc { display: flex; justify-content: space-between; border: 1px solid var(--line-hard); border-radius: 99px; background: var(--card); padding: 5px 10px; color: var(--sub); }
+  .esc b { color: var(--ac); }
+  .mm { display: inline-flex; gap: 7px; align-items: center; color: var(--ink); }
+  .mm u { text-decoration: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--line); color: var(--ac); }
+  .chips.j { flex-wrap: nowrap; overflow: hidden; padding-bottom: 6px; } .chips.j .chip { flex: none; }
+  .tel s { color: var(--sub); }
+  .fi.hoy2 > span { max-width: 80%; }
+  .done { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: grid; place-content: center; gap: 14px; justify-items: center; text-align: center; padding: 24px; overflow: auto; }
+  .done[hidden] { display: none; }
+  .done h2 { font-size: 24px; margin: 0; }
+  .done p { margin: 0; color: var(--sub); max-width: 38ch; }
+  .done pre { margin: 0; max-width: min(560px, 100%); white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 13.5px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  .done button { background: none; border: 0; color: var(--ac); font: inherit; min-height: 44px; padding: 0 14px; cursor: pointer; }
+
+  :root { --mk: #a8560a; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mk: #f2ad55; } } :root[data-theme="dark"] { --mk: #f2ad55; }
+  .n { color: var(--mk); font-weight: 600; } .n2 { color: #8d63d6; font-weight: 600; } .nf { background: color-mix(in srgb, var(--mk) 24%, transparent); border-radius: 3px; } .ns { color: color-mix(in srgb, var(--mk) 62%, var(--sub)); }
+  .tel s { color: var(--sub); opacity: .85; } .t { display: block; padding: 1px 2px; overflow-wrap: anywhere; } .t b { font-weight: 650; }
+  .h { display: block; color: var(--sub); font-size: 11px; padding: 6px 2px 2px; } .d { display: block; color: var(--sub); font-size: 11px; padding: 0 2px 2px; }
+  .escribe { display: block; border: 1.5px solid var(--ac); border-radius: 6px; padding: 2px 5px; margin: 1px -2px; background: var(--card); }
+  .yo.u1 { background: var(--mk); color: var(--bg); } .yo.u2 { background: #8d63d6; color: #fff; } .tel { min-height: 262px; }
+
+  /* Moving previews: an element is on screen from step data-from until step
+     data-to; .swap stacks a before and an after in the same place. */
+  .swap { display: grid; } .swap > * { grid-area: 1 / 1; }
+  [data-from], [data-to] { transition: opacity .35s ease, transform .35s ease; }
+  .off { opacity: 0; transform: translateY(4px); }
+  .play { background: none; border: 0; padding: 0 0 4px; color: var(--sub); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; min-height: 36px; }
+  .copy.second { background: none; color: var(--ac); padding-inline: 6px; }
+  @media (prefers-reduced-motion: reduce) { [data-from], [data-to] { transition: none; } }
+
+  .web { color: var(--sub); background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 2px 9px; margin-bottom: 8px; font-size: 10.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .solo { max-width: 280px; } .q[data-q="B"] .tel, .q[data-q="C"] .tel, .q[data-q="E"] .tel { min-height: 0; }
+  .q[data-q="E"] .tel.alto { min-height: 250px; }
+  .cen { text-align: center; padding: 22px 0 16px; } .cen .gt { font-size: 21px; }
+  .bot { display: block; text-align: center; background: var(--ac); color: var(--ac-ink); border-radius: 9px; padding: 7px; margin-bottom: 7px; }
+  .cif { display: flex; justify-content: center; gap: 6px; padding: 4px 0 10px; } .cif u { text-decoration: none; width: 27px; height: 32px; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line-hard); border-radius: 7px; font-size: 15px; }
+  .qh { display: block; color: var(--sub); font-size: 11px; margin: 0 2px 5px; min-height: 30px; }
+</style></head><body>
+<div class="wrap"><h1>El evento, en un enlace</h1><p class="stand">Sí, se puede: <em>«un link al evento, con una versión web, para que desde otro móvil alguien pueda ver lo que hay»</em>, solo de lectura.</p><p class="stand">Elijas lo que elijas: vale para cualquier evento que hayáis escrito vosotros, y el menú sale si es una comida. <b>Nunca salen</b> regalos, comentarios, la lista de la compra ni el cuaderno de celebraciones. El enlace se puede quitar en cualquier momento.</p><p class="stand">Los dibujos llevan datos de ejemplo.</p><button class="play" id="play" type="button" hidden></button>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · La página</p><p class="qtitle">¿Cómo se ve al abrir el enlace?</p><p class="qwhy">Se abre en cualquier móvil, sin instalar nada ni entrar con cuenta.</p>
+<div class="opts"><button class="opt" type="button" data-t="A1" aria-pressed="false"><span class="optrow"><span class="tok">A1</span><span class="oname">Todo en una columna</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel "><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="gt">🍽️ Cena con amigos</span><span class="sub">Sábado 16 de Enero · 21:00<br>En casa · Calle Mayor, 1</span><span class="h">Quién viene · 8</span><span class="gr "><span class="fi"><span>Marta, Luis y Nora</span><i></i></span><span class="fi"><span>Pablo e Inés</span><i></i></span><span class="fi"><span>Los de casa</span><i></i></span></span><span class="h">Menú</span><span class="gr "><span class="fi"><span>Jamón</span><i>casa</i></span><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Gratinado</span><i>casa</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span></span></span></span></span><span class="obody">Cuándo, dónde, quién viene y el menú, en ese orden. <b>Se lee entera sin tocar nada</b> y sirve igual para un evento sin menú. A cambio, cada uno busca su nombre para saber qué trae.</span></button>
+<button class="opt" type="button" data-t="A2" aria-pressed="false"><span class="optrow"><span class="tok">A2</span><span class="oname">Primero, qué trae cada uno</span></span><span class="mock"><span class="solo"><span class="tel "><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="gt">🍽️ Cena con amigos</span><span class="sub">Sábado 16 de Enero · 21:00<br>En casa · Calle Mayor, 1</span><span class="h">Marta, Luis y Nora traen</span><span class="gr "><span class="fi"><span>Tarta</span><i>para 8</i></span></span><span class="h">Pablo e Inés traen</span><span class="gr "><span class="fi"><span>Ensalada</span><i>para 8</i></span></span><span class="h">En casa ponemos</span><span class="gr "><span class="fi"><span>Jamón</span><i>400 g</i></span><span class="fi"><span>Gratinado</span><i>2 kg</i></span></span><span class="pq">Somos 8</span></span></span></span><span class="obody">Agrupada por invitados. <b>Contesta «¿qué llevo yo?» de un vistazo</b>. El menú pierde su orden, de aperitivo a postre, y en un evento sin platos no aporta nada.</span></button>
+<button class="opt" type="button" data-t="A3" aria-pressed="false"><span class="optrow"><span class="tok">A3</span><span class="oname">Como una invitación</span></span><span class="mock"><span class="par"><span><span class="tel"><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="cen"><span class="d">Os esperamos</span><span class="gt">Cena con amigos</span><span class="t">Sábado 16 de Enero</span><span class="t">21:00</span><span class="d">Calle Mayor, 1</span></span><span class="bot">Ver el menú</span><span class="pq" style="text-align:center">Quién viene</span></span></span><span><span class="tel"><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="nav"><span>‹ Volver</span><b>Menú</b><span></span></span><span class="gr "><span class="fi"><span>Jamón</span><i>casa</i></span><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Gratinado</span><i>casa</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span></span></span></span></span></span><span class="obody">La más cuidada para enviar. <b>El menú y la gente quedan a un toque</b>, así que quien vuelve a consultarla da un paso más cada vez.</span></button>
+<button class="opt none" type="button" data-t="A0" aria-pressed="false"><span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a A</summary><textarea id="notaA" data-n="A" aria-label="Nota a A" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="B" data-multi="true"><p class="qhead">Pregunta B · Qué enseña</p><p class="qtitle">¿Qué puede ver quien la abra?</p><p class="qwhy">El título, la fecha, la hora y el sitio van siempre. Puedes elegir varias.</p>
+<div class="opts"><button class="opt" type="button" data-t="B1" aria-pressed="false"><span class="optrow"><span class="tok">B1</span><span class="oname">Quién viene</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel "><span class="h">Quién viene · 8</span><span class="gr "><span class="fi"><span>Marta, Luis y Nora</span><i></i></span><span class="fi"><span>Pablo e Inés</span><i></i></span></span></span></span></span><span class="obody">Solo nombres de pila. <b>Todos ven con quién se van a encontrar</b>, también los que quizá no lo sabían.</span></button>
+<button class="opt" type="button" data-t="B2" aria-pressed="false"><span class="optrow"><span class="tok">B2</span><span class="oname">El menú y quién trae cada plato</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel "><span class="h">Menú</span><span class="gr "><span class="fi"><span>Ensalada</span><i>lo trae Pablo</i></span><span class="fi"><span>Gratinado</span><i>casa</i></span><span class="fi"><span>Tarta</span><i>la trae Marta</i></span></span></span></span></span><span class="obody">Evita que dos traigan lo mismo. Es lo que más se consulta desde fuera.</span></button>
+<button class="opt" type="button" data-t="B3" aria-pressed="false"><span class="optrow"><span class="tok">B3</span><span class="oname">Cuánto de cada plato</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel "><span class="h">Menú</span><span class="gr "><span class="fi"><span>Ensalada</span><i>2 fuentes</i></span><span class="fi"><span>Gratinado</span><i>2 kg</i></span><span class="fi"><span>Tarta</span><i>para 8</i></span></span></span></span></span><span class="obody">La cantidad escrita en el plato. Útil para quien lo trae; para los demás es un dato de más.</span></button>
+<button class="opt" type="button" data-t="B4" aria-pressed="false"><span class="optrow"><span class="tok">B4</span><span class="oname">Las recetas</span></span><span class="mock"><span class="solo"><span class="tel "><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t">450 ml de leche</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span></span></span></span><span class="obody">Se toca el plato y se lee cómo se hace. <b>Las notas de la receta no saldrían</b>. Alarga la página y a la mayoría no le hace falta.</span></button>
+<button class="opt" type="button" data-t="B5" aria-pressed="false"><span class="optrow"><span class="tok">B5</span><span class="oname">Las notas del evento y de los platos</span></span><span class="mock"><span class="solo"><span class="tel "><span class="h">Notas</span><span class="t">Se aparca bien en la calle de atrás.</span><span class="h">Tarta</span><span class="t">Sacar de la nevera una hora antes.</span></span></span></span><span class="obody">Sirve para el aparcamiento o la hora de llegar. <b>Hoy se escriben solo para casa</b>, así que habría que releerlas antes de enviar cada enlace.</span></button>
+<button class="opt none" type="button" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a B</summary><textarea id="notaB" data-n="B" aria-label="Nota a B" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="C"><p class="qhead">Pregunta C · Quién la abre</p><p class="qtitle">¿Basta con tener el enlace?</p><p class="qwhy">La página puede llevar vuestra dirección y nombres. En las tres, el enlace no se puede adivinar y los buscadores no lo recogen.</p>
+<div class="opts"><button class="opt" type="button" data-t="C1" aria-pressed="false"><span class="optrow"><span class="tok">C1</span><span class="oname">Sí, con el enlace basta</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel "><span class="yo">Cena con amigos<br>Sábado 16, 21:00<br>garciadoral-ops…/e/k7Qx…</span><span class="pq">Se toca y se ve. Nada más.</span></span></span></span><span class="obody">Uno para todos, y se manda al grupo. <b>Quien lo reenvía, lo comparte</b>; si pasa, se quita y se envía otro.</span></button>
+<button class="opt" type="button" data-t="C2" aria-pressed="false"><span class="optrow"><span class="tok">C2</span><span class="oname">El enlace y una clave corta</span></span><span class="mock"><span class="solo"><span class="tel "><span class="yo">garciadoral-ops…/e/k7Qx…<br>La clave es 4821</span><span class="t" style="text-align:center">Escribe la clave</span><span class="cif"><u>4</u><u>8</u><u>2</u><u></u></span></span></span></span><span class="obody">Un reenvío suelto no abre nada. <b>Protege poco si la clave va en el mismo mensaje</b>, y alguien siempre la pregunta.</span></button>
+<button class="opt" type="button" data-t="C3" aria-pressed="false"><span class="optrow"><span class="tok">C3</span><span class="oname">Un enlace por invitado</span></span><span class="mock"><span class="solo"><span class="tel "><span class="yo">Marta: …/e/k7Qx…</span><span class="yo">Pablo: …/e/m2Rd…</span><span class="gr "><span class="fi"><span>Hola, Marta</span><i>traes la tarta</i></span></span></span></span></span><span class="obody">La página sabe quién la abre y señala lo suyo. <b>Es la mejor base si más adelante pueden contestar</b>, y se quita uno sin tocar los demás. Hay que enviarlos de uno en uno.</span></button>
+<button class="opt none" type="button" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a C</summary><textarea id="notaC" data-n="C" aria-label="Nota a C" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="D"><p class="qhead">Pregunta D · Cuánto dura</p><p class="qtitle">¿Y si cambias algo, o cuando ya ha pasado?</p><p class="qwhy">El ejemplo se mueve: añades croquetas y luego pasa la cena.</p>
+<div class="opts"><button class="opt" type="button" data-t="D1" aria-pressed="false"><span class="optrow"><span class="tok">D1</span><span class="oname">Al día, y se apaga sola</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="par"><span><span class="qh">En la aplicación</span><span class="tel"><span class="gt">🍽️ Cena con amigos</span><span class="sub">Sábado 16 de Enero · 21:00</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span><span class="fi ca" data-from="1"><span>Croquetas</span><i>casa</i></span></span><span class="pie2 swap"><span class="pq" data-to="0">Hoy</span><span class="pq" data-from="1" data-to="2">Cambias el menú</span><span class="pq" data-from="3">Una semana después de la cena</span></span></span></span><span><span class="qh">El enlace, en el otro móvil</span><span class="tel"><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="swap"><span data-to="2"><span class="gt">🍽️ Cena con amigos</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span><span class="fi ca" data-from="2"><span>Croquetas</span><i>casa</i></span></span></span><span class="cen" data-from="3"><span class="t"><b>Esta cena ya pasó</b></span><span class="d">El enlace ya no enseña nada.</span></span></span></span></span></span></span><span class="obody">Enseña siempre lo último y <b>deja de funcionar al día siguiente del evento</b>, sin acordarse de nada. No queda como recuerdo para los invitados.</span></button>
+<button class="opt" type="button" data-t="D2" aria-pressed="false"><span class="optrow"><span class="tok">D2</span><span class="oname">Al día, hasta que la quites</span></span><span class="mock"><span class="par"><span><span class="qh">En la aplicación</span><span class="tel"><span class="gt">🍽️ Cena con amigos</span><span class="sub">Sábado 16 de Enero · 21:00</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span><span class="fi ca" data-from="1"><span>Croquetas</span><i>casa</i></span></span><span class="pie2 swap"><span class="pq" data-to="0">Hoy</span><span class="pq" data-from="1" data-to="2">Cambias el menú</span><span class="pq" data-from="3">Una semana después de la cena</span></span></span></span><span><span class="qh">El enlace, en el otro móvil</span><span class="tel"><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="gt">🍽️ Cena con amigos</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span><span class="fi ca" data-from="2"><span>Croquetas</span><i>casa</i></span></span></span></span></span></span><span class="obody">Se puede volver a mirar meses después. <b>Los enlaces antiguos se acumulan abiertos</b>, con la dirección y los nombres.</span></button>
+<button class="opt" type="button" data-t="D3" aria-pressed="false"><span class="optrow"><span class="tok">D3</span><span class="oname">Como estaba al enviarla</span></span><span class="mock"><span class="par"><span><span class="qh">En la aplicación</span><span class="tel"><span class="gt">🍽️ Cena con amigos</span><span class="sub">Sábado 16 de Enero · 21:00</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span><span class="fi ca" data-from="1"><span>Croquetas</span><i>casa</i></span></span><span class="pie2 swap"><span class="pq" data-to="0">Hoy</span><span class="pq" data-from="1" data-to="2">Cambias el menú</span><span class="pq" data-from="3">Una semana después de la cena</span></span></span></span><span><span class="qh">El enlace, en el otro móvil</span><span class="tel"><span class="web">garciadoral-ops…/e/k7Qx…</span><span class="gt">🍽️ Cena con amigos</span><span class="gr"><span class="fi"><span>Ensalada</span><i>Pablo</i></span><span class="fi"><span>Tarta</span><i>Marta</i></span></span><span class="pq">Como estaba al enviarlo</span></span></span></span></span><span class="obody">Nadie ve un cambio a medias. <b>Si cambia el menú o la hora, la página miente</b> hasta que envíes otra.</span></button>
+<button class="opt none" type="button" data-t="D0" aria-pressed="false"><span class="optrow"><span class="tok">D0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a D</summary><textarea id="notaD" data-n="D" aria-label="Nota a D" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="E"><p class="qhead">Pregunta E · Desde dónde</p><p class="qtitle">¿Dónde se crea y se envía?</p><p class="qwhy">En las tres se termina en la hoja de compartir del teléfono.</p>
+<div class="opts"><button class="opt" type="button" data-t="E1" aria-pressed="false"><span class="optrow"><span class="tok">E1</span><span class="oname">Una fila en el evento</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="par"><span><span class="tel alto"><span class="nav"><span>‹ Agenda</span><b>Cena</b><span>Editar</span></span><span class="gr "><span class="fi"><span>Comensales</span><i>8</i></span><span class="fi"><span>Menú</span><i>4 platos</i></span><span class="fi"><span>Compra</span><i>12</i></span></span><span class="gr"><span class="fi on"><span>Página</span><i>activa ›</i></span></span></span></span><span><span class="tel alto"><span class="nav"><span>‹ Volver</span><b>Página</b><span></span></span><span class="gr "><span class="fi"><span>Activa hasta el 17</span><i></i></span></span><span class="bot">Enviar el enlace</span><span class="gr "><span class="fi"><span>Ver como la ven</span><i>›</i></span><span class="fi"><span>Quitar el enlace</span><i></i></span></span></span></span></span></span><span class="obody">La fila «Página». Se ve si está activa, <b>y ahí mismo se envía, se comprueba cómo la ven y se quita</b>. Una fila más en la pantalla del evento.</span></button>
+<button class="opt" type="button" data-t="E2" aria-pressed="false"><span class="optrow"><span class="tok">E2</span><span class="oname">Dentro de «Compartir»</span></span><span class="mock"><span class="par"><span><span class="tel alto"><span class="nav"><span>‹ Agenda</span><b>Cena</b><span>⇪</span></span><span class="gr "><span class="fi"><span>Comensales</span><i>8</i></span><span class="fi"><span>Menú</span><i>4 platos</i></span><span class="fi"><span>Compra</span><i>12</i></span></span></span></span><span><span class="tel alto"><span class="nav"><span>‹ Agenda</span><b>Cena</b><span>⇪</span></span><span class="gr "><span class="fi"><span>Comensales</span><i>8</i></span></span><span class="velo"></span><span class="hoja"><span class="nav"><span></span><b>Compartir</b><span></span></span><span class="gr "><span class="fi"><span>Tal cual</span><i>texto</i></span><span class="fi"><span>En dos frases</span><i>IA</i></span></span><span class="gr"><span class="fi on"><span>Un enlace</span><i>al día</i></span></span></span></span></span></span></span><span class="obody">Está donde ya se comparte, junto a las otras dos maneras. <b>No se ve si hay un enlace abierto</b>, y quitarlo pide volver a entrar ahí.</span></button>
+<button class="opt" type="button" data-t="E3" aria-pressed="false"><span class="optrow"><span class="tok">E3</span><span class="oname">Siempre, al compartir un evento</span></span><span class="mock"><span class="par"><span><span class="tel alto"><span class="nav"><span>‹ Agenda</span><b>Cena</b><span>⇪</span></span><span class="gr "><span class="fi"><span>Comensales</span><i>8</i></span><span class="fi"><span>Menú</span><i>4 platos</i></span><span class="fi"><span>Compra</span><i>12</i></span></span></span></span><span><span class="tel alto"><span class="pq">Lo que llega al compartir</span><span class="yo">🍽️ Cena con amigos<br>Sábado 16 de Enero · 21:00<br>Calle Mayor, 1<br><br>Todo: …/e/k7Qx…</span></span></span></span></span><span class="obody">No hay nada que elegir: el texto de ahora lleva el enlace al final. <b>Se abre una página aunque solo quisieras mandar la hora</b>; por eso no la recomiendo.</span></button>
+<button class="opt none" type="button" data-t="E0" aria-pressed="false"><span class="optrow"><span class="tok">E0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a E</summary><textarea id="notaE" data-n="E" aria-label="Nota a E" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+</div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy" type="button">Copiar</button>
+    <button class="copy" id="send" type="button" hidden>Enviar a Claude</button></div></div>
+<div class="done" id="done" role="status" tabindex="-1" hidden>
+  <h2></h2>
+  <p></p>
+  <pre id="doneblock"></pre>
+  <button id="reopen" type="button">Volver a las opciones</button>
+</div>
+<script>
+  const KEY = "options.evento-en-un-enlace";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — falta: " + missing.join(", ") : "")
+      : "Toca una opción de cada pregunta.";
+    copy.disabled = send.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  // ---- Sending the decision ----
+  // A page cannot close its own viewer, but it can hand the decision straight to
+  // the conversation as a comment for Claude. Copying stays as the fallback.
+  const done = document.getElementById("done");
+  const send = document.getElementById("send");
+  const shell = document.querySelectorAll(".wrap, .bar");
+  function finish(title, why, text) {
+    done.querySelector("h2").textContent = title;
+    done.querySelector("p").textContent = why;
+    document.getElementById("doneblock").textContent = text;
+    shell.forEach((n) => { n.inert = true; });
+    done.hidden = false;
+    done.focus();
+  }
+  document.getElementById("reopen").addEventListener("click", () => {
+    done.hidden = true;
+    shell.forEach((n) => { n.inert = false; });
+    (send.hidden ? copy : send).focus();
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    if (ok) finish("Copiado", "Pégalo en la conversación.", text);
+    else finish("Selecciónalo y cópialo", "Pégalo en la conversación.", text);
+  });
+
+  let comments = null;
+  (async () => {
+    try {
+      comments = await window.claude?.use("comments");
+      if (!comments || (await comments.canSendToClaude()) !== "available") return;
+      send.hidden = false;
+      copy.classList.add("second");
+    } catch {}
+  })();
+  send.addEventListener("click", async () => {
+    const text = block();
+    send.disabled = true;
+    send.textContent = "Enviando…";
+    try {
+      await comments.sendToClaude({ anchor: await comments.anchorFor(document.querySelector("h1")), text });
+      finish("Enviada", "La decisión ya está en la conversación. No hay que pegar nada.", text);
+    } catch {
+      // It may or may not have gone out: never resend on its own.
+      finish("No se ha podido confirmar el envío", "Copia esto y pégalo en la conversación.", text);
+    }
+    send.textContent = "Enviar a Claude";
+    paint();
+  });
+
+  // ---- Moving previews ----
+  const play = document.getElementById("play");
+  const mocks = [...document.querySelectorAll(".mock")].map((m) => {
+    const parts = [...m.querySelectorAll("[data-from], [data-to]")];
+    return { parts, last: Math.max(0, ...parts.map((p) => Math.max(+p.dataset.from || 0, p.dataset.to ? +p.dataset.to + 1 : 0))) };
+  }).filter((m) => m.parts.length);
+  let step = 0;
+  // The last step stays two beats longer, so the result can be read.
+  const show = () => mocks.forEach(({ parts, last }) => {
+    const now = Math.min(step % (last + 3), last);
+    parts.forEach((p) => p.classList.toggle("off", now < (+p.dataset.from || 0) || now > +(p.dataset.to ?? 99)));
+  });
+  let clock = null;
+  const run = (on) => {
+    clearInterval(clock);
+    clock = on ? setInterval(() => { step += 1; show(); }, 1300) : null;
+    if (!on) { step = -1; mocks.forEach(({ parts, last }) => parts.forEach((p) => p.classList.toggle("off", last < (+p.dataset.from || 0) || last > +(p.dataset.to ?? 99)))); }
+    play.textContent = on ? "Parar los ejemplos" : "Animar los ejemplos";
+  };
+  play.hidden = !mocks.length;
+  play.addEventListener("click", () => { const on = !clock; if (on) { step = 0; show(); } run(on); });
+  if (mocks.length) { show(); run(!matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+  paint();
+</script></body></html>
