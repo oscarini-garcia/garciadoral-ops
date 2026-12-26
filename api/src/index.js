@@ -1130,7 +1130,7 @@ async function proponerIngredientes(peticion, env, ctx) {
   });
 }
 
-async function calcularIngredientes({ evento_id: eventoId = '', platos: pedidos = [] }, lector, env) {
+async function calcularIngredientes({ evento_id: eventoId = '', platos: pedidos = [], tal_cual: talCual = false }, lector, env) {
   if (!(await cabeUnaMas(env.DB, lector.id))) {
     throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
   }
@@ -1138,7 +1138,7 @@ async function calcularIngredientes({ evento_id: eventoId = '', platos: pedidos 
 
   const registro = await leerRegistro(env.DB);
   const material = componerMaterialDeIngredientes(
-    componerInstantanea(registro, lector), String(eventoId), pedidos.map(String),
+    componerInstantanea(registro, lector), String(eventoId), pedidos.map(String), { talCual: Boolean(talCual) },
   );
   if (!material.platos.length) return json({ error: 'esos platos no están en tu agenda' }, 403);
 

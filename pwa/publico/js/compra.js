@@ -11,7 +11,7 @@
 
 import {
   TOPE_DE_NOMBRE, articulosDe, claveDeNombre, comensalesDe, esBasico, estaComprado, ingredientesDelPlato,
-  lineaIgual, menuDe, necesidades, paraDelPlato, partirArticulo, platosDe, repasar, seCompra, seccionDe,
+  lineaIgual, menuDe, necesidades, paraDelPlato, partirArticulo, platosDe, racionesDe, repasar, seCompra, seccionDe,
 } from './compra-reglas.js';
 import { estaActivo, nuevoId } from './modelo.js';
 
@@ -95,6 +95,13 @@ export const compraAntigua = (datos, evento) => Boolean(evento.extra?.compra_de)
 export const platosSinIngredientes = (datos, eventoId) => platosQueSeCompran(datos, eventoId)
   .filter((p) => !ingredientesDelPlato(p, datos.recetas));
 
+/** Para cuántos vienen las cantidades de la IA: las de una receta escrita, tal
+ *  como están en ella; las que se inventa, para los de la comida. */
+const racionesDeLaIA = (datos, plato, comensales) => {
+  const receta = (datos.recetas || []).find((r) => r.id === plato.receta_id);
+  return (receta?.ingredientes && racionesDe(datos, receta)) || comensales;
+};
+
 /**
  * El repaso de una comida: qué falta por añadir, qué cambia y qué sobra.
  *
@@ -108,11 +115,11 @@ export function componerRepaso(datos, evento, propuestos = new Map()) {
   const platos = [];
   for (const plato of platosQueSeCompran(datos, evento.id)) {
     const sabidos = ingredientesDelPlato(plato, datos.recetas)
-      || (propuestos.has(plato.id) ? { raciones: comensales, ingredientes: propuestos.get(plato.id) } : null);
+      || (propuestos.has(plato.id) ? { raciones: racionesDeLaIA(datos, plato, comensales), ingredientes: propuestos.get(plato.id) } : null);
     if (sabidos) {
       platos.push({
         id: plato.id, ...sabidos, raciones: sabidos.raciones || comensales,
-        para: paraDelPlato(plato, datos.recetas, comensales, sabidos),
+        para: paraDelPlato(plato, datos, comensales, sabidos),
       });
     }
     else sinDatos.push(plato);
@@ -152,7 +159,6 @@ export function alAceptarElRepaso(datos, evento, { propuestos = new Map(), linea
   const comensales = comensalesDe(evento);
   const nuevas = new Map();
   const recetas = (datos.recetas || []).filter((r) => estaActivo(r));
-  const deCasa = (datos.personas || []).filter((p) => p.circulo === 'familia').length;
 
   for (const plato of menuDe(datos, evento.id)) {
     const ingredientes = propuestos.get(plato.id);
@@ -161,16 +167,17 @@ export function alAceptarElRepaso(datos, evento, { propuestos = new Map(), linea
     const clave = claveDeNombre(plato.nombre);
     const receta = recetas.find((r) => r.id === plato.receta_id) || recetas.find((r) => claveDeNombre(r.nombre) === clave);
     if (receta) {
-      // Un texto escrito para 8 sigue siendo para 8: lo que se lleva a su medida
-      // son las cantidades que la IA ha dado para los de esta comida.
-      const suyas = Number(receta.raciones) || deCasa || comensales;
+      // Un texto escrito para 8 sigue siendo para 8. Si la IA no lo ha tenido
+      // delante, sus cantidades son para esta comida y se llevan a esa medida.
+      const suyas = racionesDe(datos, receta) || comensales;
+      const deLaIA = racionesDeLaIA(datos, plato, comensales);
       cambios.push({
         tipo: 'receta', id: receta.id,
         campos: receta.ingredientes
           ? {
             raciones: suyas,
             ingredientes_datos: ingredientes.map((i) => (i.cantidad
-              ? { ...i, cantidad: Number(((i.cantidad * suyas) / comensales).toFixed(4)) } : i)),
+              ? { ...i, cantidad: Number(((i.cantidad * suyas) / deLaIA).toFixed(4)) } : i)),
           }
           : { ...calculado, ingredientes: ingredientes.map(enTexto).join('\n') },
       });

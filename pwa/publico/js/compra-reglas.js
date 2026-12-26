@@ -348,17 +348,23 @@ export function seCompra(datos, plato) {
 }
 
 const NUMERO = '(\\d+(?:[.,]\\d+)?)';
-const POR_PIEZAS = new RegExp(`^${NUMERO}(?:\\s+\\p{L}+)?\\s+de\\s+(?:un[oa]s\\s+)?${NUMERO}\\s*(\\p{L}+)\\s*(.*)$`, 'u');
+const POR_PIEZAS = new RegExp(`^${NUMERO}(?:\\s+(\\p{L}+))?\\s+de\\s+(?:un[oa]s\\s+)?${NUMERO}\\s*(\\p{L}+)\\s*(.*)$`, 'u');
 const DE_UNA_VEZ = new RegExp(`^${NUMERO}\\s*(\\p{L}+)?\\s*(.*)$`, 'u');
 
-/** Lo que dice el menú, por partes: «5 kg de patata, 2 fuentes», «3 de unos
- *  2,5 kg». `personas` si lo que cuenta son raciones. */
+/** Lo que dice el menú, por partes: «5 kg de patata, 2 fuentes». «3 de unos
+ *  2,5 kg» son 7,5 kg y también 3 piezas, según cómo lo cuente la receta.
+ *  `personas` si lo que cuenta son raciones. */
 function medidasDelMenu(texto) {
-  return String(texto || '').replace(/\([^)]*\)/g, ' ').split(/,\s+|\s+y\s+/).map((parte) => {
+  return String(texto || '').replace(/\([^)]*\)/g, ' ').split(/,\s+|\s+y\s+/).flatMap((parte) => {
     const limpia = parte.replace(/\s+/g, ' ').trim();
     const piezas = POR_PIEZAS.exec(limpia);
-    if (piezas && EN_BASE[unidadDe(piezas[3])]) {
-      return { cantidad: numeroDe(piezas[1]) * numeroDe(piezas[2]), unidad: unidadDe(piezas[3]), nombre: piezas[4] };
+    if (piezas && EN_BASE[unidadDe(piezas[4])]) {
+      const [, cuantas, palabra, , , nombre] = piezas;
+      return [
+        { cantidad: numeroDe(cuantas) * numeroDe(piezas[3]), unidad: unidadDe(piezas[4]), nombre },
+        // «2 cajas de 2 kg» son cajas: solo casa si la receta también las cuenta.
+        { cantidad: numeroDe(cuantas), unidad: 'ud', nombre: /^(piezas?|unidades)$/i.test(palabra || '') ? nombre : `${palabra || ''} ${nombre}` },
+      ];
     }
     const una = DE_UNA_VEZ.exec(limpia);
     if (!una) return null;
@@ -391,24 +397,37 @@ function segunElMenu(plato, { raciones, ingredientes }) {
   return null;
 }
 
+/** Una línea escrita de una receta: «2 piernas de cordero» o, como las apunta
+ *  Claude, «Piernas de cordero, 2 (deshuesadas)». */
+function partirLinea(linea) {
+  const limpia = linea.replace(/^\s*[-•*]\s*/, '').replace(/\([^)]*\)/g, ' ').trim();
+  const directa = partirArticulo(limpia);
+  const [, nombre, cuanto] = /^(\D.*?)[,:]\s+(\d.*)$/.exec(limpia) || [];
+  return directa.cantidad || !nombre ? directa : partirArticulo(`${cuanto} ${nombre}`);
+}
+
+/** Para cuántos es una receta: lo que dice ella y, si no lo dice, los de casa. */
+export const racionesDe = (datos, receta) => Number(receta?.raciones)
+  || (datos.personas || []).filter((p) => p.circulo === 'familia').length || null;
+
 /**
  * Para cuántos se compra un plato: lo corregido a mano, lo que sale de la
  * cantidad del menú o los comensales. Puede no ser entero, para que la compra
  * dé la cantidad exacta del menú; en pantalla se redondea.
  *
- * `sabidos` son sus ingredientes si vienen de otro sitio, como la IA.
+ * Se compara antes con lo escrito en la receta que con sus ingredientes ya
+ * calculados. `sabidos` son estos si vienen de otro sitio, como la IA.
  */
-export function paraDelPlato(plato, recetas, comensales, sabidos = ingredientesDelPlato(plato, recetas)) {
+export function paraDelPlato(plato, datos, comensales, sabidos = ingredientesDelPlato(plato, datos.recetas)) {
   if (Number(plato.para) > 0) return Number(plato.para);
-  let con = sabidos;
-  if (!con) {
-    const receta = plato.receta_id ? (recetas || []).find((r) => r.id === plato.receta_id) : null;
-    con = {
-      raciones: Number(receta?.raciones) || null,
-      ingredientes: String(receta?.ingredientes || '').split('\n').map((l) => partirArticulo(l.replace(/^\s*[-•*]\s*/, ''))),
-    };
-  }
-  return segunElMenu(plato, { ...con, raciones: con.raciones || comensales }) || comensales;
+  const receta = plato.receta_id ? (datos.recetas || []).find((r) => r.id === plato.receta_id) : null;
+  const escrita = {
+    raciones: racionesDe(datos, receta) || comensales,
+    ingredientes: String(receta?.ingredientes || '').split('\n').map(partirLinea),
+  };
+  return segunElMenu(plato, escrita)
+    || (sabidos && segunElMenu(plato, { ...sabidos, raciones: sabidos.raciones || comensales }))
+    || comensales;
 }
 
 // -------------------------------------------------------------- La lista --
