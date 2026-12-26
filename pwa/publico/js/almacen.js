@@ -10,7 +10,7 @@
  */
 
 const BASE = 'agenda-familiar';
-const VERSION = 1;
+const VERSION = 2;
 
 let conexion = null;
 
@@ -24,9 +24,17 @@ function abrir() {
       if (!bd.objectStoreNames.contains('cola')) {
         bd.createObjectStore('cola', { keyPath: 'orden', autoIncrement: true });
       }
+      // Las fotos y los PDF: los que esperan a subir y los bytes ya bajados.
+      if (!bd.objectStoreNames.contains('subidas')) bd.createObjectStore('subidas', { keyPath: 'id' });
+      if (!bd.objectStoreNames.contains('bytes')) bd.createObjectStore('bytes');
     };
-    peticion.onsuccess = () => resolver(peticion.result);
-    peticion.onerror = () => rechazar(peticion.error);
+    peticion.onsuccess = () => {
+      // Otra ventana con una versión nueva de la base: se cierra esta para no
+      // dejarla esperando, y la siguiente lectura la vuelve a abrir.
+      peticion.result.onversionchange = () => { peticion.result.close(); conexion = null; };
+      resolver(peticion.result);
+    };
+    peticion.onerror = () => { conexion = null; rechazar(peticion.error); };
   });
   return conexion;
 }
@@ -71,11 +79,14 @@ export const leerInstantanea = () => leerDocumento('instantanea');
  * Cola de cambios pendientes de subir. Sobrevive al cierre de la aplicación y
  * a los cortes de red: es la mitad local del flujo de sincronización.
  *
- * Van todos en una transacción: lo que es un solo gesto entra entero o no entra,
- * aunque la aplicación se cierre a mitad.
+ * Van todos en una transacción, y la instantánea con ellos: lo que es un solo
+ * gesto entra entero o no entra, aunque la aplicación se cierre a mitad. Si lo
+ * que se ve y lo que queda por subir se guardaran por separado, cerrarla entre
+ * lo uno y lo otro dejaría un cambio que se ve y no se sube nunca.
  */
-export function encolarCambios(cambios) {
-  return transaccion(['cola'], 'readwrite', (tx) => {
+export function guardarConCambios(instantanea, cambios) {
+  return transaccion(['documentos', 'cola'], 'readwrite', (tx) => {
+    tx.objectStore('documentos').put(instantanea, 'instantanea');
     const almacen = tx.objectStore('cola');
     for (const cambio of cambios) almacen.add(cambio);
   });
@@ -98,15 +109,38 @@ export function vaciarCola(hastaOrden) {
   });
 }
 
+// ---------------------------------------------------------------- Adjuntos --
+
+/** Los adjuntos que esperan a subir, con sus bytes. No van en la cola: la cola
+ *  se manda de cuarenta en cuarenta y cada foto pesa lo que toda ella. */
+export const guardarSubida = (subida) =>
+  transaccion(['subidas'], 'readwrite', (tx) => tx.objectStore('subidas').put(subida));
+export const leerSubidas = () =>
+  transaccion(['subidas'], 'readonly', (tx) => tx.objectStore('subidas').getAll());
+export const quitarSubida = (id) =>
+  transaccion(['subidas'], 'readwrite', (tx) => { tx.objectStore('subidas').delete(id); });
+
+/** Los bytes de un adjunto ya visto, por `id:0` (entero) o `id:1` (miniatura). */
+export const guardarBytes = (clave, blob) =>
+  transaccion(['bytes'], 'readwrite', (tx) => tx.objectStore('bytes').put(blob, clave));
+export const leerBytes = (clave) =>
+  transaccion(['bytes'], 'readonly', (tx) => tx.objectStore('bytes').get(clave));
+export const clavesDeBytes = () =>
+  transaccion(['bytes'], 'readonly', (tx) => tx.objectStore('bytes').getAllKeys());
+export const quitarBytes = (claves) =>
+  transaccion(['bytes'], 'readwrite', (tx) => {
+    for (const clave of claves) tx.objectStore('bytes').delete(clave);
+  });
+
 export function olvidarTodo() {
   // Los últimos elegidos son de quien tiene la sesión, igual que la
   // instantánea: cambiar de persona en este dispositivo no puede dejarlos. Y las
   // frases del día y las de Lío, por lo mismo: están escritas para quien se va.
   olvidarUltimos();
   olvidarFrases();
-  return transaccion(['documentos', 'cola'], 'readwrite', (tx) => {
-    tx.objectStore('documentos').clear();
-    tx.objectStore('cola').clear();
+  const almacenes = ['documentos', 'cola', 'subidas', 'bytes'];
+  return transaccion(almacenes, 'readwrite', (tx) => {
+    for (const almacen of almacenes) tx.objectStore(almacen).clear();
   });
 }
 

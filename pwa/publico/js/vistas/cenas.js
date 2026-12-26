@@ -273,7 +273,9 @@ export function abrirNoche(fecha, ctx) {
     // «De las de siempre» sale del recetario, sin IA. En las dos, lo ya
     // apuntado esa noche es la primera alternativa (C1).
     const hay = campoDespensa();
-    let fuente = 'nueva';
+    // Sin red se empieza por las del recetario, que están en el teléfono.
+    let fuente = navigator.onLine ? 'nueva' : 'siempre';
+    hay.nodo.hidden = fuente !== 'nueva';
     const conLaQueHay = (lista, mas) => {
       const actual = laQueHay(datos, fecha);
       return !mas && actual ? [actual, ...lista.filter((p) => p.que !== actual.que)] : lista;
@@ -324,7 +326,7 @@ export function abrirNoche(fecha, ctx) {
     const boton = el('button', {
       class: 'boton', type: 'button', 'data-tono': 'discreto', 'data-con-icono': 'si',
       onclick: () => { toque(); carrusel.abrir(); },
-    }, [icono('destello'), 'Proponer con IA']);
+    }, [icono('destello'), fuente === 'nueva' ? 'Proponer con IA' : 'Ver las de siempre']);
 
     cuerpo.append(el('div', { class: 'cenas-proponer' }, [
       el('p', { class: 'grupo-titulo', texto: cena ? 'Otra cosa' : 'Proponer' }),
@@ -348,6 +350,19 @@ export function abrirNoche(fecha, ctx) {
 }
 
 // ------------------------------------------------------ Rellenar la semana --
+
+/** Las propuestas para rellenar: de la IA, o del recetario si no hay red. Varias
+ *  para una noche, o una por noche si se piden más. */
+function proponerParaRellenar(datos, fechas, { hay, descartadas }) {
+  if (navigator.onLine) return proponerCenas(fechas, { hay, descartadas });
+  if (fechas.length === 1) return deLasDeSiempre(datos, fechas[0], { descartadas });
+  const dichas = [...descartadas];
+  return fechas.map((fecha) => {
+    const [propuesta] = deLasDeSiempre(datos, fecha, { descartadas: dichas });
+    if (propuesta) dichas.push(propuesta.que);
+    return propuesta;
+  }).filter(Boolean);
+}
 
 /**
  * Rellenar la semana: una fila por noche, con el día fijo delante
@@ -429,7 +444,7 @@ function abrirRellenar(fechas, ctx) {
       toque();
       fila.nodo?.setAttribute('data-pensando', 'si');
       try {
-        const nuevas = await proponerCenas([fila.fecha], { hay: hay.control.value, descartadas: yaDichas() });
+        const nuevas = await proponerParaRellenar(datos, [fila.fecha], { hay: hay.control.value, descartadas: yaDichas() });
         if (!nuevas.length) { avisar('No ha propuesto nada'); return; }
         fila.indice = fila.alternativas.length;
         fila.alternativas.push(...nuevas);
@@ -446,7 +461,8 @@ function abrirRellenar(fechas, ctx) {
       todas.disabled = true;
       todas.lastChild.textContent = 'Pensando…';
       try {
-        const nuevas = await proponerCenas(fechas, { hay: hay.control.value, descartadas: yaDichas() });
+        const nuevas = await proponerParaRellenar(datos, fechas, { hay: hay.control.value, descartadas: yaDichas() });
+        if (!nuevas.length) avisar('No ha propuesto nada');
         nuevas.slice(0, filas.length).forEach((propuesta, i) => {
           const fila = filas[i];
           const tenia = elegida(fila)?.actual;

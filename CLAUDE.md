@@ -27,6 +27,15 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Sin conexión (2.12.0).** Qué funciona y qué no, en `specs/especificacion.md`
+  §9. Los adjuntos esperan en `subidas` y sus bytes se conservan en `bytes`
+  (IndexedDB, versión 2, `almacen.js`): `subirPendientes` los manda tras la cola
+  y `guardarMiniaturas` baja las que falten y **borra lo que ya no se ve**. El
+  identificador lo pone el teléfono y repetir `POST /api/adjunto` no duplica.
+  Esto corrige el «subir no va por la cola, sin red no hay a dónde» de la
+  1.101.0. `guardar` escribe la instantánea y la cola en una sola transacción.
+  Una petición nueva al servidor falla sola con «No hay conexión»; si tiene
+  alternativa local, se ofrece. Queda: probarlo en el teléfono en modo avión.
 - **Refinar la receta con IA (2.11.0).** Decidido como A1 · B1 · C2 · D1 en
   `specs/propuesta-refinar-la-receta.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. El encargo del formulario es

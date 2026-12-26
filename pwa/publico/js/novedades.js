@@ -18,6 +18,18 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.12.0',
+    fecha: '2026-12-26',
+    titulo: 'Más cosas sin conexión',
+    lineas: [
+      'Las fotos y los PDF se pueden adjuntar sin cobertura: se ven en el acto, con el borde discontinuo, y suben solos después.',
+      'Las miniaturas y las fotos que ya has abierto se ven también sin red.',
+      'Sin conexión, las cenas se proponen del recetario y compartir va tal cual, sin esperar a la IA.',
+      'Ajustes dice cuántos cambios quedan por subir, y cerrar la sesión avisa si se fuera a perder alguno.',
+      'La aplicación abre antes con mala cobertura.',
+    ],
+  },
+  {
     version: '2.11.0',
     fecha: '2026-12-26',
     titulo: 'Cambiar una receta con IA',
