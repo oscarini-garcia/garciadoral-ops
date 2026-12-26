@@ -562,17 +562,34 @@ export const quitarAdjunto = (id) => guardar('adjunto', id, { activo: 0 });
  */
 export async function pedirReceta(recetaId, borrador = null) {
   if (configuracion.demostracion) {
+    if (borrador?.ingredientes?.trim()) return recetaCambiadaDeMuestra(borrador);
     return {
       ingredientes: ['1 calabaza mediana', '1 cebolla', '600 g de pechuga de pavo', 'Aceite de oliva, sal y pimienta'],
       pasos: ['Pochar la cebolla y añadir la calabaza en dados.', 'Cubrir de agua, cocer 20 minutos y triturar.', 'Hacer el pavo a la plancha, cuatro minutos por lado.'],
       tiempo: 35,
     };
   }
-  const { ingredientes = [], pasos = [], tiempo = null } = await peticion('/api/cena/receta', {
+  const { ingredientes = [], pasos = [], tiempo = null, ...datos } = await peticion('/api/cena/receta', {
     method: 'POST',
     body: JSON.stringify(borrador ? { borrador } : { receta_id: recetaId }),
   });
-  return { ingredientes, pasos, tiempo };
+  return { ingredientes, pasos, tiempo, ...datos };
+}
+
+/** Lo que contestaría la IA a un cambio, para la demostración: ajusta las
+ *  cantidades si es eso lo que se pide, y si no quita el primer ingrediente. */
+function recetaCambiadaDeMuestra(borrador) {
+  const lineas = (texto) => String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const ingredientes = lineas(borrador.ingredientes);
+  const pasos = lineas(borrador.pasos);
+  const factor = borrador.ajustar_desde ? Number(borrador.raciones) / borrador.ajustar_desde : 0;
+  if (factor) {
+    return { ingredientes: ingredientes.map((i) => i.replace(/^\d+/, (n) => Math.ceil(n * factor))), pasos, tiempo: 50 };
+  }
+  return {
+    nombre: `${borrador.nombre} (otra)`, como: 'Horno', etiquetas: 'ligera', tiempo: 25,
+    ingredientes: ['1 coliflor', ...ingredientes.slice(1)], pasos: ['Asar la coliflor media hora.', ...pasos.slice(1)],
+  };
 }
 
 /**

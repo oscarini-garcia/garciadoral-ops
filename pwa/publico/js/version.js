@@ -15,4 +15,4 @@
  * dice `versionInstalada()` en `native.js`.
  */
 
-export const VERSION_APP = '2.10.0';
+export const VERSION_APP = '2.11.0';

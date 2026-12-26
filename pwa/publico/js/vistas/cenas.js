@@ -14,7 +14,8 @@
  */
 
 import {
-  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
+  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, crecerConTexto, el, entrada, filaConFlecha, icono,
+  senalarLineas, vaciar,
 } from '../ui.js';
 import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { toque } from '../native.js';
@@ -744,6 +745,8 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     ingredientes.value = receta?.ingredientes || '';
     const pasos = el('textarea', { rows: '5', placeholder: 'Un paso por línea' });
     pasos.value = receta?.pasos || '';
+    // Se leen enteros aunque el formulario quede largo.
+    const medir = [ingredientes, pasos, nota].map(crecerConTexto);
 
     // Para invitados: se ofrece en las comidas con gente y no en las cenas de
     // diario (`specs/compra-y-comidas-con-invitados.md` §6).
@@ -762,53 +765,146 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
 
     const raciones = entrada({ value: receta?.raciones || comensales || '', placeholder: 'Los de casa', inputmode: 'numeric' });
 
-    // Ingredientes y pasos se escriben a mano o se piden a la IA, y lo pedido
-    // cae en los campos para corregirlo antes de guardar. «Cómo la quieres»
-    // orienta la primera y también pide un cambio sobre lo que ya está (C2).
-    const orientacion = entrada({ placeholder: 'Sin queso, al horno…', maxlength: 300, autocomplete: 'off' });
-    let deLaIA = null;
-    const rotulo = el('span', { texto: 'Escribirla con IA' });
-    const pedir = el('button', {
-      class: 'boton-mini receta-pedir', type: 'button',
-      onclick: async () => {
-        const texto = nombre.value.trim();
-        if (!texto) { avisar('Ponle antes un nombre'); nombre.focus(); return; }
-        toque();
-        const antes = [ingredientes.value, pasos.value];
-        pedir.disabled = true;
-        rotulo.textContent = 'Escribiendo la receta…';
-        try {
-          const escrita = await pedirReceta(id, {
-            nombre: texto, cantidad: plato?.cantidad, nota: nota.value.trim() || plato?.nota, como: como.value,
-            raciones: raciones.value, para_invitados: paraInvitados, orientacion: orientacion.value,
-            ingredientes: ingredientes.value, pasos: pasos.value,
-            // Nadie ha tocado lo que escribió la IA: se le pide otra distinta.
-            otra: Boolean(deLaIA) && deLaIA.ingredientes === ingredientes.value && deLaIA.pasos === pasos.value,
-          });
-          if (!escrita.ingredientes.length) throw new Error('sin receta');
-          // Lo que se haya escrito mientras tanto es de quien lo escribe.
-          if (antes[0] !== ingredientes.value || antes[1] !== pasos.value) {
-            avisar('Has cambiado la receta mientras se escribía: se queda la tuya');
-          } else {
-            ingredientes.value = escrita.ingredientes.join('\n');
-            pasos.value = escrita.pasos.join('\n');
-            if (escrita.tiempo && (!tiempo.value || tiempo.value === deLaIA?.tiempo)) tiempo.value = String(escrita.tiempo);
-            deLaIA = { ingredientes: ingredientes.value, pasos: pasos.value, tiempo: String(escrita.tiempo || '') };
-          }
-        } catch {
-          avisar('No se ha podido escribir la receta; prueba otra vez');
-        }
-        rotulo.textContent = deLaIA ? 'Otra versión' : 'Escribirla con IA';
-        pedir.disabled = false;
-      },
-    }, [icono('destello'), rotulo]);
+    // Ingredientes y pasos se escriben a mano o se piden a la IA, y lo pedido cae
+    // en los campos para corregirlo antes de guardar. Sin receta, el campo de
+    // arriba dice cómo se quiere; con ella, qué cambiar, y un cambio lo corrige
+    // todo a la vez (`specs/propuesta-refinar-la-receta.html`, A1 · B1 · C2 · D1).
+    const campos = { nombre, como, tiempo, raciones, etiquetas, ingredientes, pasos };
+    const enPantalla = () => Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, c.value]));
+    const deCasa = (ctx.vista.datos.personas || []).filter((p) => p.circulo === 'familia').length;
+    const cuantosSon = () => Number.parseInt(raciones.value, 10) || deCasa;
+    // Para cuántos son las cantidades que hay escritas, que no siempre es lo que
+    // dice el campo: entre uno y otro sale «Ajustar».
+    let escritasPara = cuantosSon();
+    let vuelta = null;
+    let ocupada = false;
 
+    const orientacion = entrada({ maxlength: 300, autocomplete: 'off' });
+    const campoOrientacion = campo('Cómo la quieres', orientacion);
+    const rotulo = el('span');
+    const pedir = el('button', { class: 'boton-mini receta-pedir', type: 'button' }, [icono('destello'), rotulo]);
+    const deshacer = el('button', { class: 'boton-mini', type: 'button', hidden: true });
+    const queHaCambiado = el('p', { class: 'pista', role: 'status' });
+    const rotuloAjustar = el('span');
+    const ajustar = el('button', { class: 'boton-mini receta-pedir', type: 'button', hidden: true }, [icono('destello'), rotuloAjustar]);
+
+    /** Qué haría el botón ahora mismo: es también lo que dice. */
+    const queHace = () => {
+      const [conIngredientes, conPasos] = [ingredientes.value.trim(), pasos.value.trim()];
+      if (!conIngredientes && !conPasos) return 'escribir';
+      if (orientacion.value.trim()) return 'cambiar';
+      return conIngredientes && conPasos ? 'otra' : 'completar';
+    };
+    const ponerRotulos = () => {
+      if (ocupada) return;
+      const hace = queHace();
+      const escrita = hace !== 'escribir';
+      if (!ingredientes.value.trim()) escritasPara = cuantosSon();
+      campoOrientacion.querySelector('label').textContent = escrita ? 'Qué cambiarías' : 'Cómo la quieres';
+      orientacion.placeholder = escrita ? 'Sin nata, más rápida…' : 'Sin queso, al horno…';
+      rotulo.textContent = { escribir: 'Escribirla con IA', cambiar: 'Cambiarla', otra: 'Otra versión', completar: 'Completarla' }[hace];
+      ajustar.hidden = !ingredientes.value.trim() || !escritasPara || cuantosSon() === escritasPara;
+      rotuloAjustar.textContent = `Ajustar de ${escritasPara} a ${cuantosSon()}`;
+    };
+    const quitarSenales = () => {
+      for (const c of Object.values(campos)) { c.classList.remove('cambiado'); c.quitarSenal?.(); }
+    };
+    const poner = (valores) => {
+      for (const [k, c] of Object.entries(campos)) if (k in valores) c.value = valores[k];
+      medir.forEach((m) => m());
+    };
+    /** Señala lo que es distinto de `antes` y dice qué campos son. */
+    const senalar = (antes) => {
+      quitarSenales();
+      const nombres = {
+        nombre: 'el nombre', ingredientes: 'los ingredientes', pasos: 'los pasos', tiempo: 'los minutos',
+        como: 'cómo se cocina', raciones: 'para cuántos', etiquetas: 'las etiquetas',
+      };
+      const cambiados = Object.keys(nombres).filter((k) => campos[k].value.trim() !== antes[k].trim());
+      for (const k of cambiados) {
+        if (k !== 'ingredientes' && k !== 'pasos') { campos[k].classList.add('cambiado'); continue; }
+        const habia = new Set(lineasDe(antes[k]));
+        senalarLineas(campos[k], new Set(lineasDe(campos[k].value).filter((l) => !habia.has(l))));
+      }
+      queHaCambiado.textContent = cambiados.length
+        ? `Ha cambiado ${new Intl.ListFormat('es').format(cambiados.map((k) => nombres[k]))}.`
+        : 'No ha cambiado nada.';
+    };
+
+    const pedirla = async (hace) => {
+      if (ocupada) return;
+      if (!nombre.value.trim()) { avisar('Ponle antes un nombre'); nombre.focus(); return; }
+      toque();
+      const antes = enPantalla();
+      const pedido = orientacion.value;
+      ocupada = true;
+      for (const boton of [pedir, ajustar, deshacer]) boton.disabled = true;
+      (hace === 'ajustar' ? rotuloAjustar : rotulo).textContent = hace === 'ajustar' ? 'Ajustando…'
+        : hace === 'cambiar' ? 'Cambiando la receta…' : 'Escribiendo la receta…';
+      try {
+        const escrita = await pedirReceta(id, {
+          ...antes, nombre: antes.nombre.trim(), raciones: String(cuantosSon() || ''),
+          cantidad: plato?.cantidad, nota: nota.value.trim() || plato?.nota, para_invitados: paraInvitados,
+          orientacion: hace === 'cambiar' || hace === 'escribir' ? pedido : '',
+          otra: hace === 'otra', ajustar_desde: hace === 'ajustar' ? escritasPara : null,
+        });
+        if (!escrita.ingredientes.length) throw new Error('sin receta');
+        if (JSON.stringify(antes) !== JSON.stringify(enPantalla())) {
+          // Lo que se haya escrito mientras tanto es de quien lo escribe.
+          avisar('Has cambiado la receta mientras se escribía: se queda la tuya');
+        } else {
+          const nuevo = { ingredientes: escrita.ingredientes.join('\n'), pasos: escrita.pasos.join('\n') };
+          const datos = { tiempo: escrita.tiempo, como: escrita.como, etiquetas: escrita.etiquetas };
+          if (hace === 'cambiar') Object.assign(datos, { nombre: escrita.nombre, raciones: escrita.raciones });
+          for (const [k, valor] of Object.entries(datos)) {
+            // Al escribirla o completarla, lo que ya estaba puesto se respeta.
+            if (valor && (!['escribir', 'completar'].includes(hace) || !antes[k].trim())) nuevo[k] = String(valor);
+          }
+          // El campo vacío ya dice «los de casa»: no hace falta escribirlo.
+          if (!antes.raciones.trim() && Number(nuevo.raciones) === deCasa) delete nuevo.raciones;
+          vuelta = { valores: antes, escritasPara, orientacion: pedido, deshecho: false };
+          poner(nuevo);
+          escritasPara = cuantosSon();
+          orientacion.value = '';
+          deshacer.textContent = 'Deshacer';
+          deshacer.hidden = false;
+          if (hace === 'escribir') { quitarSenales(); queHaCambiado.textContent = 'Escrita. Corrígela, o di arriba qué cambiarías.'; }
+          else senalar(antes);
+        }
+      } catch {
+        avisar('No se ha podido escribir la receta; prueba otra vez');
+      }
+      ocupada = false;
+      for (const boton of [pedir, ajustar, deshacer]) boton.disabled = false;
+      ponerRotulos();
+    };
+    pedir.onclick = () => pedirla(queHace());
+    ajustar.onclick = () => pedirla('ajustar');
+    // Va y vuelve entre la de antes y la de ahora, así que no se pierde ninguna.
+    deshacer.onclick = () => {
+      toque();
+      const ahora = { valores: enPantalla(), escritasPara, orientacion: orientacion.value, deshecho: !vuelta.deshecho };
+      quitarSenales();
+      poner(vuelta.valores);
+      ({ escritasPara } = vuelta);
+      orientacion.value = vuelta.orientacion;
+      vuelta = ahora;
+      deshacer.textContent = vuelta.deshecho ? 'Rehacer' : 'Deshacer';
+      if (vuelta.deshecho) queHaCambiado.textContent = 'Está como antes del cambio.';
+      else senalar(vuelta.valores);
+      ponerRotulos();
+    };
+    for (const c of [...Object.values(campos), orientacion]) {
+      c.addEventListener('input', () => { c.classList.remove('cambiado'); ponerRotulos(); });
+    }
+    queHaCambiado.textContent = 'La IA rellena la receta y tú la corriges. Lo que cambie en una cosa lo cambia en las demás.';
+    ponerRotulos();
+
+    const campoRaciones = campo('Para cuántos', raciones);
+    campoRaciones.append(el('div', { class: 'receta-ajustar' }, [ajustar]));
     cuerpo.append(
-      campo('Cómo la quieres', orientacion),
-      el('div', { class: 'receta-con-ia' }, [
-        pedir,
-        el('p', { class: 'pista', texto: 'Rellena los ingredientes y los pasos para que los corrijas. Con algo ya escrito, parte de ahí.' }),
-      ]),
+      campoOrientacion,
+      el('div', { class: 'receta-con-ia' }, [el('div', { class: 'receta-verbos' }, [pedir, deshacer]), queHaCambiado]),
     );
     if (plato && recetas(ctx.vista.datos).length) {
       cuerpo.append(el('div', { class: 'grupo' }, [
@@ -823,7 +919,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
       campo('Nombre', nombre),
       campo('Cómo se cocina', como, 'Plancha, horno, vapor…'),
       campo('Minutos', tiempo),
-      campo('Para cuántos', raciones),
+      campoRaciones,
       campo('Ingredientes', ingredientes),
       campo('Pasos', pasos),
       campo('Para cuándo', cuando, 'Las de invitados no se proponen para las cenas de diario.'),

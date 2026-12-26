@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.11.0',
+    fecha: '2026-12-26',
+    titulo: 'Cambiar una receta con IA',
+    lineas: [
+      'Con la receta ya escrita, di qué cambiarías: «sin nata», «a la plancha». Se corrigen a la vez los ingredientes, los pasos, los minutos y lo demás.',
+      'Lo cambiado sale señalado, y «Deshacer» deja la de antes.',
+      'Al cambiar «Para cuántos», ofrece ajustar las cantidades.',
+      'Los ingredientes, los pasos y la nota de una receta se ven enteros al editarla: el cuadro crece con el texto.',
+    ],
+  },
+  {
     version: '2.10.0',
     fecha: '2026-12-26',
     titulo: 'La receta, desde el plato',

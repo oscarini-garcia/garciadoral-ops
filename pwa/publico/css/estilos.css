@@ -1658,6 +1658,8 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .receta-pasos li::marker { color: var(--tinta); font-family: var(--mono); font-size: 13px; }
 .receta-escrita .enlace-discreto { align-self: flex-start; }
 .receta-con-ia { display: flex; flex-direction: column; gap: 8px; margin: 0 0 16px; }
+.receta-verbos { display: flex; flex-wrap: wrap; gap: 8px; }
+.receta-ajustar { flex: 1 0 100%; display: flex; justify-content: flex-end; }
 .receta-pedir { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
 .receta-pedir .icono-svg svg { width: 15px; height: 15px; color: var(--tinta); }
 
@@ -2030,6 +2032,13 @@ body.con-hoja .avisos { bottom: calc(20px + env(safe-area-inset-bottom)); }
 .campo > label, .campo-nombre { font-size: 13px; color: var(--ink-soft); }
 .campo input, .campo select, .campo textarea { font-size: 17px; background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 28px; min-width: 0; color: var(--ink); }
 .campo textarea { min-height: 76px; resize: vertical; width: 100%; }
+.campo textarea.crece { resize: none; overflow: hidden; line-height: 1.35; overflow-wrap: break-word; }
+/* Lo que ha cambiado la IA, hasta que se toca. */
+.campo.con-senal { position: relative; }
+.campo.con-senal textarea { position: relative; }
+.senal-de-lineas { position: absolute; font-size: 17px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; -webkit-user-select: none; user-select: none; }
+.senal-de-lineas mark { color: transparent; background: var(--tinta-suave); border-radius: 4px; }
+.campo input.cambiado { background: var(--tinta-suave); border-radius: 4px; }
 .campo input:focus, .campo textarea:focus { outline: none; }
 .campo ::placeholder { color: var(--ink-faint); opacity: .75; }
 .campos > .campo-fila { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 48px; padding-block: 8px; }

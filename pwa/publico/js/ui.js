@@ -1050,6 +1050,60 @@ export function entrada(atributos = {}) {
   return el('input', { type: 'text', ...atributos });
 }
 
+/**
+ * Un cuadro de texto que crece con lo que lleva dentro, para leerlo entero sin
+ * desplazarlo aparte: lo que se desplaza es el formulario. Mide también al
+ * aparecer y al cambiar de ancho; quien le ponga el texto por código llama a lo
+ * que devuelve.
+ */
+export function crecerConTexto(cuadro) {
+  cuadro.classList.add('crece');
+  const medir = () => {
+    if (!cuadro.isConnected) return;
+    // Encoger para medir acorta la página un instante, y se movería al escribir.
+    const fuera = cuadro.closest('.desplazador');
+    const arriba = fuera?.scrollTop;
+    cuadro.style.height = 'auto';
+    cuadro.style.height = `${cuadro.scrollHeight}px`;
+    if (fuera && fuera.scrollTop !== arriba) fuera.scrollTop = arriba;
+  };
+  cuadro.addEventListener('input', medir);
+  let ancho = 0;
+  new ResizeObserver(() => {
+    if (cuadro.clientWidth === ancho) return;
+    ancho = cuadro.clientWidth;
+    medir();
+  }).observe(cuadro);
+  return medir;
+}
+
+/**
+ * Señala unas líneas de un cuadro de `crecerConTexto` hasta que se toca. Un cuadro
+ * de texto no puede colorear una línea suya, así que va detrás una copia
+ * invisible con el mismo texto y el fondo puesto donde toca.
+ */
+export function senalarLineas(cuadro, cuales) {
+  cuadro.quitarSenal?.();
+  if (!cuales.size) return;
+  const copia = el('div', { class: 'senal-de-lineas', 'aria-hidden': 'true' });
+  cuadro.value.split('\n').forEach((linea, i) => {
+    if (i) copia.append('\n');
+    copia.append(cuales.has(linea) ? el('mark', { texto: linea }) : linea);
+  });
+  const colocar = () => {
+    copia.style.top = `${cuadro.offsetTop}px`;
+    copia.style.left = `${cuadro.offsetLeft}px`;
+    copia.style.width = `${cuadro.clientWidth}px`;
+  };
+  cuadro.parentElement.classList.add('con-senal');
+  cuadro.before(copia);
+  colocar();
+  const mirar = new ResizeObserver(colocar);
+  mirar.observe(cuadro);
+  cuadro.quitarSenal = () => { mirar.disconnect(); copia.remove(); cuadro.quitarSenal = null; };
+  cuadro.addEventListener('input', () => cuadro.quitarSenal?.(), { once: true });
+}
+
 export function seleccion(opciones, valor, atributos = {}) {
   const nodo = el('select', atributos);
   for (const opcion of opciones) {

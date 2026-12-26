@@ -68,3 +68,23 @@ test('sobre algo ya escrito se dice qué hacer: cambiarlo, dar otra versión o c
   assert.match(ultima({ otra: true }), /escribe otra distinta/);
   assert.match(ultima({}), /respétalo/);
 });
+
+test('un cambio trae también el nombre, cómo se cocina, para cuántos y las etiquetas', () => {
+  assert.deepEqual(interpretarReceta([
+    'NOMBRE: Lubina a la plancha', '**COCINA:** Plancha', 'PARA: 8', 'TIEMPO: 15 minutos', 'ETIQUETAS: ligera, pescado',
+    'INGREDIENTES', '- 1.5 kg de lubina', '- Para la salsa: 1 limón',
+    'PASOS', '1. Preparación: secar la lubina.', `2. ${'Largo '.repeat(80).trim()}.`,
+  ].join('\n')), {
+    ingredientes: ['1.5 kg de lubina', 'Para la salsa: 1 limón'],
+    pasos: ['Preparación: secar la lubina.', `${'Largo '.repeat(80).trim()}.`],
+    tiempo: 15, nombre: 'Lubina a la plancha', como: 'Plancha', raciones: 8, etiquetas: 'ligera, pescado',
+  });
+  assert.deepEqual(interpretarReceta('INGREDIENTES\n1.5 kg de patatas\nPASOS\nCocer.').ingredientes, ['1.5 kg de patatas']);
+});
+
+test('ajustar dice de cuántos a cuántos', () => {
+  const { lineas } = componerMaterialDeBorrador({ cenas: [] }, {
+    nombre: 'Sopa', ingredientes: '4 puerros', raciones: '20', ajustar_desde: 8,
+  });
+  assert.match(lineas.at(-1), /son para 8 personas: pásalas todas a 20/);
+});
