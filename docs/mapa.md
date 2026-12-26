@@ -169,7 +169,7 @@ tener que recorrer la aplicación entera cada vez.
   cargarRegistroDemo · componerDemo
 - **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
   RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
-  familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 5 más
+  familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 6 más
 - **festivos.js** — Los festivos en la aplicación: los oficiales que trae la instantánea, los apuntados a mano,…
   esFestivoManual · festivosOficiales · festivosApuntados · festivosDelDia · festivoQueAnula
   eventosDeFestivos · esDeFestivos · previsionesDe

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia, porQueNoSeQuita, repartoAlQuitar, gruposDeGente,
+  RELACIONES, apellidosDeFamilia, cambiosDelPlan, familiasDe, familiasDePersona, idDeMiembro, interpretarLista, palabraDeRelacion, planDeLista, nombreDeFamilia, porQueNoSeQuita, repartoAlQuitar, gruposDeGente, sinRepetirGente,
 } from '../publico/js/familias.js';
 
 const persona = (id, nombre, apellidos = '', campos = {}) => ({ id, nombre, apellidos, circulo: 'amigos', activa: true, ...campos });
@@ -134,4 +134,23 @@ test('para elegir gente salen todos una vez: casa, familias y quien no está en 
   };
   assert.deepEqual(gruposDeGente(datos).map((g) => [g.nombre, g.personas.map((p) => p.nombre)]),
     [['En casa', ['Cris']], ['Una', ['Ada']], ['Amigos, sin agrupar', ['Bru']]]);
+});
+
+test('para elegir quién trae un plato, cada persona sale en una sola familia', () => {
+  const miembro = (f, p, relacion) => ({ id: idDeMiembro(f, p), familia_id: f, persona_id: p, relacion, activo: true });
+  const datos = {
+    personas: [persona('ada', 'Ada'), persona('bru', 'Bru'), persona('cris', 'Cris'), persona('dani', 'Dani')],
+    familias: [['a', 'Abuelos'], ['h', 'Hermanas'], ['z', 'Zeta']].map(([id, nombre]) => ({ id, nombre, circulo: 'amigos', activo: true })),
+    familia_miembros: [
+      miembro('a', 'ada', 'madre'), miembro('a', 'bru', 'hijo'), miembro('a', 'cris', 'hijo'),
+      miembro('h', 'bru', 'hijo'), miembro('h', 'cris', 'hijo'),
+      miembro('z', 'bru', 'madre'), miembro('z', 'dani', 'hijo'),
+    ],
+  };
+  const nombres = (grupos) => grupos.map((g) => [g.nombre, g.personas.map((p) => p.id)]);
+  const grupos = gruposDeGente(datos);
+  // Bru, donde es madre; Cris, en la primera; y «Hermanas» sigue, sin nadie propio.
+  assert.deepEqual(nombres(sinRepetirGente(grupos)), [['Abuelos', ['ada', 'cris']], ['Hermanas', []], ['Zeta', ['bru', 'dani']]]);
+  // Si la búsqueda deja solo una de sus familias, sale en esa.
+  assert.deepEqual(nombres(sinRepetirGente(grupos.filter((g) => g.id === 'h'))), [['Hermanas', ['bru', 'cris']]]);
 });

@@ -229,7 +229,8 @@ export function gruposDeGente(datos) {
   const circulos = ['familia', 'extendida', 'amigos'];
   const deCirculo = (c) => { const i = circulos.indexOf(c); return i < 0 ? 1 : i; };
   const familias = familiasDe(datos).filter((f) => f.miembros.length)
-    .map((f) => ({ id: f.id, nombre: f.nombre, circulo: f.circulo, personas: f.miembros.map((m) => m.persona) }))
+    .map((f) => ({ id: f.id, nombre: f.nombre, circulo: f.circulo, personas: f.miembros.map((m) => m.persona),
+      encabezan: encabezan(f).map((m) => m.persona_id) }))
     .sort((a, b) => deCirculo(a.circulo) - deCirculo(b.circulo));
   const dentro = new Set(familias.flatMap((f) => f.personas.map((p) => p.id)));
   const sueltas = (datos.personas || []).filter((p) => estaActivo(p, 'activa') && !dentro.has(p.id))
@@ -240,4 +241,19 @@ export function gruposDeGente(datos) {
     return personas.length ? [{ id: `sueltas:${c}`, nombre: rotulos[c], circulo: c, personas }] : [];
   };
   return [...grupo('familia'), ...familias, ...grupo('extendida'), ...grupo('amigos')];
+}
+
+/** Los mismos grupos, con cada persona en uno solo: la familia que encabeza o,
+ *  si no encabeza ninguna, la primera en la que esté. Un grupo puede quedarse
+ *  sin nadie, y sigue: su familia se puede elegir entera. */
+export function sinRepetirGente(grupos) {
+  const sitio = new Map();
+  for (const encabezando of [true, false]) {
+    for (const g of grupos) {
+      for (const { id } of g.personas) {
+        if (!sitio.has(id) && (!encabezando || g.encabezan?.includes(id))) sitio.set(id, g.id);
+      }
+    }
+  }
+  return grupos.map((g) => ({ ...g, personas: g.personas.filter((p) => sitio.get(p.id) === g.id) }));
 }
