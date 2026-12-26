@@ -18,6 +18,12 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.5',
+    fecha: '2026-12-26',
+    titulo: 'Los comensales, en «Quién viene»',
+    lineas: ['En una comida con invitados, cuántos sois sale en «Quién viene» y se cambia dentro: con nombre o en «Sin nombre».', 'En una comida con invitados, «Entrante», «Principal» y las demás partes del menú quedan alineadas con su título y con los platos.'],
+  },
+  {
     version: '2.18.4',
     fecha: '2026-12-26',
     titulo: 'El botón de la compra, más discreto',

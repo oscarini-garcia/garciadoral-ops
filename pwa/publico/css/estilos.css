@@ -1829,7 +1829,7 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 .quien-viene-familia .llevar-texto { justify-content: space-between; }
 .quien-viene-angulo { color: var(--ink-faint); transition: transform .2s; }
 .quien-viene-angulo[data-abierto="si"] { transform: rotate(90deg); }
-.comida-parte-nombre { font-size: 13px; color: var(--ink-soft); }
+.comida-parte-nombre { font-size: 13px; color: var(--ink-soft); padding: 0 14px; }
 .comida-plato { display: flex; flex-direction: column; justify-content: center; gap: 1px; width: 100%; min-height: var(--toque); padding: 6px 0; text-align: left; }
 .comida-verbos { flex-wrap: wrap; margin-top: 18px; }
 .comida-verbos .boton { flex: 1 1 auto; }
