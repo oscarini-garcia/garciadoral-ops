@@ -18,6 +18,12 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.5',
+    fecha: '2026-12-26',
+    titulo: 'El menú de una comida, alineado',
+    lineas: ['En una comida con invitados, «Entrante», «Principal» y las demás partes del menú quedan alineadas con su título y con los platos.'],
+  },
+  {
     version: '2.18.4',
     fecha: '2026-12-26',
     titulo: 'El botón de la compra, más discreto',
