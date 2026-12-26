@@ -555,10 +555,12 @@ export const quitarAdjunto = (id) => guardar('adjunto', id, { activo: 0 });
 /**
  * Los ingredientes y los pasos de una receta del recetario, escritos por la IA
  * (specs/propuesta-recurrentes-y-recetas.html, C1). No se guardan aquí: los
- * guarda quien los pide, en la receta, por la cola de siempre. En la
- * demostración no hay Worker, y se devuelve una receta de muestra.
+ * guarda quien los pide, en la receta, por la cola de siempre. Con `borrador`
+ * se pide la que se está escribiendo en el formulario, que aún no está
+ * guardada: viaja lo que haya puesto. En la demostración no hay Worker, y se
+ * devuelve una receta de muestra.
  */
-export async function pedirReceta(recetaId) {
+export async function pedirReceta(recetaId, borrador = null) {
   if (configuracion.demostracion) {
     return {
       ingredientes: ['1 calabaza mediana', '1 cebolla', '600 g de pechuga de pavo', 'Aceite de oliva, sal y pimienta'],
@@ -568,7 +570,7 @@ export async function pedirReceta(recetaId) {
   }
   const { ingredientes = [], pasos = [], tiempo = null } = await peticion('/api/cena/receta', {
     method: 'POST',
-    body: JSON.stringify({ receta_id: recetaId }),
+    body: JSON.stringify(borrador ? { borrador } : { receta_id: recetaId }),
   });
   return { ingredientes, pasos, tiempo };
 }

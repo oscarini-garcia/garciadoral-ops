@@ -291,9 +291,51 @@ export const INSTRUCCION_RECETA_POR_DEFECTO = [
   'y en orden, sin más de ocho. Si sabes cuánto tarda, añade al final una línea',
   '«TIEMPO: N minutos».',
   'Sencillo y realista para un día de diario, que respete la dieta y se haga con',
-  'lo que tienen para cocinar. No preguntes ni expliques nada más.',
+  'lo que tienen para cocinar. Si te digo que es para una comida con invitados,',
+  'piensa en esa comida y no en un día de diario. Si te doy una receta ya escrita,',
+  'parte de ella y devuelve la receta entera, con lo que te pida cambiado.',
+  'No preguntes ni expliques nada más.',
   'En español de España, sin emojis y sin comillas.',
 ].join(' ');
+
+/**
+ * El material de una receta que se está escribiendo, venga o no del recetario
+ * (`specs/propuesta-receta-en-un-plato.html`, C2). Lo manda el formulario tal
+ * como está: el nombre, para cuántos, cómo se quiere y lo que ya haya escrito.
+ * La dieta es de la familia y no va en una de invitados, como en el repaso.
+ */
+export function componerMaterialDeBorrador(instantanea, borrador) {
+  const texto = (valor, tope) => (typeof valor === 'string' ? valor.trim().slice(0, tope) : '');
+  const nombre = texto(borrador?.nombre, TOPE_DE_PLATO);
+  if (!nombre || !instantanea.cenas) return { lineas: [] };
+  const lineas = [`El plato: ${nombre}`];
+  const cuenta = (etiqueta, valor, tope = 200) => {
+    const dicho = texto(valor, tope);
+    if (dicho) lineas.push(`${etiqueta}: ${dicho}`);
+    return dicho;
+  };
+  const casa = instantanea.cenas_casa || {};
+  if (borrador.para_invitados) lineas.push('Es para una comida con invitados.');
+  cuenta('Cuánto se quiere hacer', borrador.cantidad);
+  cuenta('Nota del plato', borrador.nota, 500);
+  cuenta('Cómo se cocina', borrador.como);
+  if (casa.cocina) lineas.push(`Con qué cocinan: ${casa.cocina}`);
+  if (casa.dieta && !borrador.para_invitados) lineas.push(`Qué dieta siguen: ${casa.dieta}`);
+  const deCasa = (instantanea.personas || []).filter((p) => (p.circulo || 'extendida') === 'familia').length;
+  const raciones = Number.parseInt(borrador.raciones, 10);
+  const cuantos = raciones > 0 && raciones <= 200 ? raciones : deCasa;
+  if (cuantos) lineas.push(`Las cantidades, para ${cuantos} personas.`);
+
+  const ingredientes = cuenta('Ingredientes ya escritos', borrador.ingredientes, 2000);
+  const pasos = cuenta('Pasos ya escritos', borrador.pasos, 3000);
+  const comoLaQuieren = cuenta('Cómo la quieren', borrador.orientacion, 300);
+  if (ingredientes || pasos) {
+    if (comoLaQuieren) lineas.push('Cambia lo escrito para que sea como la quieren y conserva lo demás.');
+    else if (borrador.otra) lineas.push('Esa versión no les convence: escribe otra distinta del mismo plato.');
+    else lineas.push('Lo escrito es suyo: respétalo y completa lo que falte.');
+  }
+  return { titulo: 'Receta', lineas };
+}
 
 /** El material de una receta: el plato, cómo se pensó y la casa. */
 export function componerMaterialDeReceta(instantanea, recetaId) {

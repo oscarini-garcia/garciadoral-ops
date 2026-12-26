@@ -18,6 +18,17 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.10.0',
+    fecha: '2026-12-26',
+    titulo: 'La receta, desde el plato',
+    lineas: [
+      'Un plato del menú sin receta enseña ahora la fila «Receta · Añadir».',
+      'Se escribe a mano, se pide a la IA o se elige una del recetario, y queda enlazada al plato.',
+      '«Cómo la quieres» orienta a la IA: «sin queso», «al horno». Con la receta ya escrita, sirve para pedirle un cambio.',
+      'Cada receta dice para cuántos son sus cantidades.',
+    ],
+  },
+  {
     version: '2.9.0',
     fecha: '2026-12-26',
     titulo: 'Sin «Guardar»',

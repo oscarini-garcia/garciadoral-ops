@@ -99,7 +99,7 @@ tener que recorrer la aplicación entera cada vez.
   INSTRUCCION_REGALO_POR_DEFECTO · INSTRUCCION_FELICITACION_POR_DEFECTO
   INSTRUCCION_APUNTE_POR_DEFECTO · INSTRUCCION_CHISPA_POR_DEFECTO
   INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO · INSTRUCCION_SANTO_POR_DEFECTO
-  …y 41 más
+  …y 42 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · RELACIONES_DE_FAMILIA · aplicarCambio
@@ -216,7 +216,8 @@ tener que recorrer la aplicación entera cada vez.
   hayCuaderno · abrirCelebraciones · abrirCelebracion · avisoDeOtrosAnios
   resumenDeOtrosAnios · filaDeOtrosAnios · regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
-  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirReceta
+  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirReceta · abrirElegirReceta
+  abrirFormularioReceta
 - **comensales.js** — Quién viene a una comida con invitados: se elige la familia entera o persona a persona.
   abrirQuienViene
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
@@ -400,7 +401,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**492** en total.
+**494** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -430,7 +431,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/mejoras.test.js` — 4
 - `api/test/plugins.test.js` — 12
 - `api/test/quien-lo-ve.test.js` — 2
-- `api/test/receta.test.js` — 3
+- `api/test/receta.test.js` — 5
 - `api/test/recordatorios.test.js` — 8
 - `api/test/redaccion-chispa.test.js` — 9
 - `api/test/redaccion-cumple.test.js` — 10

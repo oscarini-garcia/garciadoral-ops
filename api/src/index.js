@@ -101,7 +101,7 @@ import {
   componerMaterialDePeriodo,
   componerMaterialDeApunte,
   componerMaterialDeCena,
-  componerMaterialDeIngredientes, componerMaterialDeNotas, componerMaterialDeReceta,
+  componerMaterialDeBorrador, componerMaterialDeIngredientes, componerMaterialDeNotas, componerMaterialDeReceta,
   componerMaterialDeChispa,
   componerMaterialDeEmoji,
   componerMaterialDeFelicitacion,
@@ -1041,7 +1041,9 @@ async function descargarAdjunto(peticion, env) {
  * (specs/propuesta-recurrentes-y-recetas.html, C1).
  *
  * Solo para quien vive en casa, y solo de una receta que su instantánea ya
- * trae. Devuelve lo escrito y no lo guarda: lo guarda el teléfono por la cola
+ * trae, o de la que se está escribiendo en el formulario, que viaja entera en
+ * `borrador` porque aún no está guardada
+ * (specs/propuesta-receta-en-un-plato.html, C2). Devuelve lo escrito y no lo guarda: lo guarda el teléfono por la cola
  * de siempre, como guarda una cena elegida, para que una receta pedida dos
  * veces a la vez no pise nada.
  */
@@ -1050,16 +1052,22 @@ async function escribirReceta(peticion, env) {
   if (!(await cabeUnaMas(env.DB, lector.id))) {
     throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
   }
-  const { receta_id: recetaId = '' } = await peticion.json().catch(() => ({}));
-  if (!recetaId) return json({ error: 'falta la receta' }, 400);
+  const { receta_id: recetaId = '', borrador = null } = await peticion.json().catch(() => ({}));
+  if (borrador && !String(borrador.nombre || '').trim()) return json({ error: 'falta el nombre del plato' }, 400);
+  if (!recetaId && !borrador) return json({ error: 'falta la receta' }, 400);
 
   const registro = await leerRegistro(env.DB);
-  const material = componerMaterialDeReceta(componerInstantanea(registro, lector), String(recetaId));
-  if (!material.lineas.length) return json({ error: 'esa receta no está en tu recetario' }, 403);
+  const instantanea = componerInstantanea(registro, lector);
+  const material = borrador
+    ? componerMaterialDeBorrador(instantanea, borrador)
+    : componerMaterialDeReceta(instantanea, String(recetaId));
+  if (!material.lineas.length) {
+    return json({ error: borrador ? 'no se puede con esta cuenta' : 'esa receta no está en tu recetario' }, 403);
+  }
 
   const configuracion = await leerConfiguracion(env.DB);
   const resultado = await redactar({
-    configuracion, material, instruccion: INSTRUCCION_RECETA_POR_DEFECTO, tope: 900,
+    configuracion, material, instruccion: INSTRUCCION_RECETA_POR_DEFECTO, tope: 1200,
   });
   const receta = interpretarReceta(resultado.texto);
   if (!receta.ingredientes.length) {

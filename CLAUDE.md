@@ -27,6 +27,16 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **La receta desde el plato (2.10.0).** Decidido como A1 · B1 · C2 en
+  `specs/propuesta-receta-en-un-plato.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §4. `abrirFormularioReceta` con
+  `{ plato, comensales, alElegir }` y `abrirElegirReceta` (`vistas/cenas.js`).
+  Todos los formularios de receta piden ya a la IA con lo que hay en pantalla
+  (`borrador` en `/api/cena/receta`, `componerMaterialDeBorrador`): sin nada
+  escrito la crea, con «Cómo la quieres» la cambia y, si es suya y nadie la ha
+  tocado, da otra versión. **`raciones` se ve y se corrige** («Para cuántos») y ya
+  no se vacía al cambiar los ingredientes. Queda: un plato que aún no se ha
+  añadido no ofrece la fila.
 - **Lo que se corrige se guarda al salir (2.9.0).** `guardarAlVolver`
   (`pantallas.js`) esconde el verbo que se llame **exactamente «Guardar»** y lo
   toca al salir; «Crear» y «Añadir» se siguen viendo, así que un formulario nuevo
