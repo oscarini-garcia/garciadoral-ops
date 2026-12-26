@@ -20,8 +20,8 @@ No cambian las pestañas, los datos ni quién ve qué. Cambia cómo se llega, c�
 
 - Se vuelve con «‹ Volver» o arrastrando desde el borde izquierdo; la pantalla sigue al dedo y se queda si se suelta antes de un tercio.
 - La barra de pestañas se ve siempre. Tocarla vacía la pila; si hay un formulario con cambios, pregunta antes.
-- La cabecera mide lo mismo en todas partes: a la izquierda la inicial de quien mira o «Volver»; a la derecha, los verbos. El título grande está en el contenido y pasa a la barra, pequeño, al desplazar.
-- La inicial abre Ajustes, y su número dice cuánto espera respuesta o está sin leer. Sustituye al sobre y al botón de Ajustes; la lista está en Ajustes › Pendiente.
+- La cabecera mide lo mismo en todas partes: a la izquierda el nombre de quien mira, o su apodo, o «Volver»; a la derecha, los verbos. El título grande está en el contenido y pasa a la barra, pequeño, al desplazar.
+- El nombre abre Ajustes, y su número dice cuánto espera respuesta o está sin leer. Sustituye al sobre y al botón de Ajustes; la lista está en Ajustes › Pendiente.
 - Al guardar se repinta la pestaña y la pantalla de arriba. Si lo que enseñaba ya no existe, esa pantalla se cierra.
 
 Vive en `pwa/publico/js/pantallas.js`.

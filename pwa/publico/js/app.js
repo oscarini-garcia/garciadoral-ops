@@ -491,7 +491,7 @@ export const TEXTO_SINCRONIZACION = {
  * Lo que la barra dice de un vistazo: quién mira, cuánto le espera y cuánto
  * falta por comprar.
  *
- * Los avisos van contados sobre la inicial y se leen en la primera fila de
+ * Los avisos van contados sobre el nombre y se leen en la primera fila de
  * Ajustes. Antes eran un sobre que aparecía y desaparecía a la derecha, y con el
  * «+» y la cesta en esa esquina ya no cabía nada que se mueva.
  */
@@ -503,14 +503,15 @@ function pintarCabecera() {
 
   // Quién mira, con lo que le espera encima.
   const yo = ctx.vista?.yo && ctx.vista.persona(ctx.vista.yo.id);
-  const inicial = yo ? (yo.apodo || yo.nombre || '').trim().charAt(0).toUpperCase() : '';
-  document.getElementById('inicialYo').textContent = inicial || '·';
+  const nombre = yo ? (yo.apodo || String(yo.nombre || '').trim().split(/\s+/)[0] || '').trim() : '';
+  document.getElementById('nombreYo').textContent = nombre || '·';
   const esperan = ctx.vista ? cuantosAvisos() : 0;
   const cuenta = document.getElementById('numeroAvisos');
   cuenta.textContent = esperan > 9 ? '9+' : String(esperan);
   cuenta.hidden = !esperan;
+  const ajustes = nombre ? `${nombre}, ajustes` : 'Ajustes';
   document.getElementById('botonAjustes').setAttribute('aria-label', esperan
-    ? `Ajustes, con ${esperan} ${esperan === 1 ? 'aviso' : 'avisos'}` : 'Ajustes');
+    ? `${ajustes}, con ${esperan} ${esperan === 1 ? 'aviso' : 'avisos'}` : ajustes);
 
   // La cesta está siempre, también vacía, para quien vive en casa; el número,
   // solo si falta algo (`specs/compra-y-comidas-con-invitados.md` §3).
@@ -829,7 +830,7 @@ function abrirAjustes() {
   const demostracion = estado().estado === 'demostracion';
 
   abrirPantalla('Ajustes', (cuerpo) => {
-    // Lo que espera va lo primero: es a lo que se entra cuando la inicial de la
+    // Lo que espera va lo primero: es a lo que se entra cuando el nombre de la
     // cabecera lleva un número.
     const esperan = cuantosAvisos();
     cuerpo.append(filaConFlecha('Pendiente', abrirAvisos, {
