@@ -168,7 +168,7 @@ pendiente. El hook lo inyecta al final del mapa.
   y aparta en una subpantalla de la hoja los controles `.opciones`; en contenido
   que llega más tarde hay que llamar a `agruparCampos`. **El «+»** es de la
   pestaña (`abrirMenu`), no hay `fab`, y los plugins lo llevan en su pantalla.
-  **Ajustes se abre desde la inicial**, con lo que espera dentro, en
+  **Ajustes se abre desde el nombre** (la inicial, hasta la 2.15.1), con lo que espera dentro, en
   «Pendiente»; «Avisos» pasó a llamarse «Notificaciones», y los siete encargos
   de IA son siete filas (`ENCARGOS`). El aspecto está al final de
   `estilos.css`. Todo lo que más abajo diga «hoja» de un detalle, botón

@@ -18,6 +18,14 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.15.1',
+    fecha: '2026-12-26',
+    titulo: 'Tu nombre, arriba',
+    lineas: [
+      'Arriba a la izquierda sale tu nombre en lugar de la inicial. Sigue abriendo Ajustes.',
+    ],
+  },
+  {
     version: '2.15.0',
     fecha: '2026-12-26',
     titulo: 'Afinar una receta, hablando',

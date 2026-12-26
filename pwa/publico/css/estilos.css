@@ -1849,10 +1849,12 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .barra .icono-accion .icono-svg svg { width: 21px; height: 21px; }
 
 .yo {
-  position: relative; width: 32px; height: 32px; border-radius: 50%; flex: none;
+  position: relative; min-width: 32px; height: 32px; padding: 0 12px; border-radius: 99px; flex: none;
   display: grid; place-items: center; background: var(--tinta-suave); color: var(--tinta);
   font-size: 15px; font-weight: 600;
 }
+/* Un nombre largo se recorta antes que empujar al título. */
+.yo-nombre { max-width: 104px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .yo::after, .icono-barra::after { content: ''; position: absolute; inset: -6px; }
 .icono-barra { position: relative; width: 34px; height: 34px; display: grid; place-items: center; color: var(--tinta); }
 .icono-barra + .icono-barra { margin-left: 4px; }
