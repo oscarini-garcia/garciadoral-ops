@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.1',
+    fecha: '2026-12-26',
+    titulo: 'La página para invitados, más clara',
+    lineas: [
+      'Lo que trae cada invitado está en su propio botón, «Qué traes».',
+      'En «Quién viene» se lee la familia de cada uno.',
+    ],
+  },
+  {
     version: '2.18.0',
     fecha: '2026-12-26',
     titulo: 'Un evento, en un enlace',

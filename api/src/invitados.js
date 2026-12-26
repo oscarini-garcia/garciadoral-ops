@@ -127,6 +127,14 @@ export async function anotarVisita(db, fila, ahora = new Date()) {
 
 // ------------------------------------------------------- Lo que se enseña --
 
+/** «Familia Pérez-Soler», sin las dudas ni los paréntesis que en casa se
+ *  apuntan en el nombre. `null` si no es una familia. */
+function familiaDe(registro, para) {
+  const suya = (registro.familias || []).find((f) => deFamilia(f.id) === para);
+  const nombre = String(suya?.nombre || '').replace(/\([^)]*\)?/g, ' ').replace(/\?/g, '').replace(/\s+/g, ' ').trim();
+  return nombre ? (/^familia\b/i.test(nombre) ? nombre : `Familia ${nombre}`) : null;
+}
+
 /** «Lo traen Marta y Luis», por su nombre de pila: una familia son los suyos que
  *  vienen. `null` si lo pone la casa. */
 function quienTrae(registro, grupos, plato) {
@@ -176,7 +184,12 @@ export function paginaDe(registro, evento, para, hoy) {
     ubicacion: evento.ubicacion || null,
     para: mio ? nombresDe(mio.personas) : [],
     comensales: comensalesDe(evento),
-    quien: grupos.map((g) => ({ nombres: enSeguido(nombresDe(g.personas)), casa: g.para === LA_CASA, tuyo: g === mio })),
+    quien: grupos.map((g) => ({
+      nombres: enSeguido(nombresDe(g.personas)),
+      familia: familiaDe(registro, g.para),
+      casa: g.para === LA_CASA,
+      tuyo: g === mio,
+    })),
     menu: menuDe(registro, evento.id).map((p) => ({
       nombre: p.nombre,
       parte: p.parte,

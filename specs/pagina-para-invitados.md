@@ -11,12 +11,13 @@ La tienen los eventos escritos a mano que no se repiten: de una serie no se sabr
 
 ## 2. Qué ve el invitado
 
-- **Portada**, como una invitación: su nombre, el título, el día, la hora, el sitio y lo que trae él.
+- **Portada**, como una invitación: su nombre, el título, el día, la hora y el sitio, y los botones de lo que sigue.
 - **El menú**, a un toque: los platos por partes, cuánto de cada uno y quién lo trae, con lo suyo señalado.
+- **Qué traes** (2.18.1), otro botón: sus platos y cuánto de cada uno. Solo está si trae algo.
 - **La receta**, tocando el plato, si está escrita: para cuántos, ingredientes y pasos.
-- **Quién viene**, a otro toque: nombres de pila, por familias, y cuántos sois.
+- **Quién viene**, a otro toque: nombres de pila, con el nombre de su familia debajo (2.18.1), y cuántos sois. Del nombre de la familia no sale lo que lleve entre paréntesis ni un «?».
 
-**Nunca salen** regalos, comentarios, la compra, el cuaderno de celebraciones, los apellidos ni las notas, tampoco las del evento, los platos y las recetas, ni cuándo se hace cada una. Lo que sale se escribe campo a campo en `paginaDe` (`api/src/invitados.js`); una columna nueva no sale por añadirla.
+**Nunca salen** regalos, comentarios, la compra, el cuaderno de celebraciones, los apellidos de cada uno ni las notas, tampoco las del evento, los platos y las recetas, ni cuándo se hace cada una. Lo que sale se escribe campo a campo en `paginaDe` (`api/src/invitados.js`); una columna nueva no sale por añadirla.
 
 La página pide lo último cada vez que se vuelve a ella. La vista previa del mensaje dice solo «Una invitación».
 
