@@ -216,7 +216,7 @@ Lo decidido está en `compra-y-comidas-con-invitados.md`. Migración `0034`. Son
 
 ### 2.13 El enlace de un invitado
 
-**Enlace de evento.** Con el que un invitado ve un evento sin tener la aplicación (`enlace_evento`, migración `0043`; `specs/pagina-para-invitados.md`): identificador al azar, evento, para quién es —una persona, `familia:<id>` o `todos`—, quién lo creó, cuándo, cuándo se abrió por última vez y si sigue activo. Como el de Claude, no guarda ningún secreto. En la instantánea solo viaja cuántos tiene cada evento, y a los de casa.
+**Enlace de evento.** Con el que un invitado ve un evento sin tener la aplicación (`enlace_evento`, migración `0044`; `specs/pagina-para-invitados.md`): identificador al azar, evento, para quién es —una persona, `familia:<id>` o `todos`—, quién lo creó, cuándo, cuándo se abrió por última vez y si sigue activo. Como el de Claude, no guarda ningún secreto. En la instantánea solo viaja cuántos tiene cada evento, y a los de casa.
 
 ## 3. Diagrama entidad-relación
 

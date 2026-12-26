@@ -737,6 +737,9 @@ function recetaCambiadaDeMuestra(borrador) {
   };
 }
 
+/** Los que admite el Worker de una vez (`MAXIMO_PLATOS_POR_TANDA`). */
+const PLATOS_POR_TANDA = 15;
+
 /**
  * Los ingredientes de unos platos para los comensales de su comida, propuestos
  * por la IA (`specs/compra-y-comidas-con-invitados.md` §5). No se guardan aquí:
@@ -744,6 +747,10 @@ function recetaCambiadaDeMuestra(borrador) {
  * sincroniza antes y se reintenta mientras el servidor aún no los ve.
  */
 export async function pedirIngredientes(eventoId, platos) {
+  if (platos.length > PLATOS_POR_TANDA) {
+    const primeros = await pedirIngredientes(eventoId, platos.slice(0, PLATOS_POR_TANDA));
+    return [...primeros, ...await pedirIngredientes(eventoId, platos.slice(PLATOS_POR_TANDA))];
+  }
   if (configuracion.demostracion) {
     return platos.map((id) => ({
       plato_id: id,
@@ -757,10 +764,10 @@ export async function pedirIngredientes(eventoId, platos) {
   for (let intento = 0; ; intento += 1) {
     await sincronizar();
     try {
-      const { platos: leidos = [] } = await peticion('/api/comida/ingredientes', {
+      const { platos: leidos = [] } = await esperarEncargo((encargo) => peticion('/api/comida/ingredientes', {
         method: 'POST',
-        body: JSON.stringify({ evento_id: eventoId, platos }),
-      });
+        body: JSON.stringify({ encargo, evento_id: eventoId, platos }),
+      }));
       return leidos;
     } catch (error) {
       if (error.estado !== 403 || intento === 3) throw error;

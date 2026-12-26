@@ -3,8 +3,8 @@
  *
  * Son tres pantallas (`specs/compra-y-comidas-con-invitados.md` §3 a §7). **La cesta** tiene dos listas: General, que es la de casa de
  * siempre, y la de cada comida que viene. **El bloque de la comida** va dentro
- * del detalle de su evento: comensales, menú y los dos caminos a la compra. **El
- * repaso** enseña los ingredientes antes de añadirlos, porque una lista que se
+ * del detalle de su evento: comensales, menú y su compra. **Hacer la compra**
+ * son dos pasos: qué platos y para cuántos, y el repaso, que enseña los ingredientes antes de añadirlos, porque una lista que se
  * llena sola es una lista que hay que revisar en la tienda.
  *
  * Una pantalla abierta no se repinta con lo que llega solo, así que las listas se
@@ -24,14 +24,14 @@ import { leerVistaDeCompra, recordarElegidos, recordarVistaDeCompra } from '../a
 import { nuevoId } from '../modelo.js';
 import {
   PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, losQueTraen, menuDe, numeroDe, partirArticulo,
-  pendientes, platosDe, porPlato, porSeccion, quienLoTrae, textoDeCantidad,
+  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, losQueTraen, menuDe, numeroDe, paraDelPlato, partirArticulo,
+  pendientes, platosDe, porPlato, porSeccion, quienLoTrae, seCompra, textoDeCantidad,
   textoParaCompartir,
 } from '../compra-reglas.js';
 import { filaDePagina } from './invitados.js';
 import {
-  alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, faltaDelPlato, hayCompra,
-  ordenDelUltimo, platosSinIngredientes,
+  TOPE_DE_COMENSALES, alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, compraAntigua, componerRepaso,
+  faltaDelPlato, hayCompra, huellaDeCompra, ordenDelUltimo, platosSinIngredientes,
 } from '../compra.js';
 
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
@@ -147,13 +147,14 @@ function pintarConInvitados(nodo, ctx) {
           onclick: () => { toque(); abrirDe(evento, articulos); },
         }, [
           el('span', { class: 'cena-plato', texto: evento.titulo }),
-          el('span', { class: 'cena-ninas', texto: `${diaDe(evento)} · ${articulos.length ? resumenDe(articulos) : 'sin compra todavía'}` }),
+          el('span', { class: 'cena-ninas', texto: `${diaDe(evento)} · ${articulos.length ? resumenDe(articulos) : sinCompraDe(datos, evento)}` }),
         ]),
         pendientes(articulos).length ? botonIcono('compartir', {
           etiqueta: `Compartir la compra de ${evento.titulo}`, tono: 'discreto',
           onclick: () => compartirCompra(evento.titulo, articulosDe(ctx.vista.datos, evento.id)),
         }) : null,
       ]));
+      if (!articulos.length || compraAntigua(datos, evento)) lista.append(...verboDeCompra(ctx, evento, { mini: true }));
       if (articulos.length) pintarGrupos(lista, ctx, gruposDe(datos, evento.id));
     }
   };
@@ -163,6 +164,27 @@ function pintarConInvitados(nodo, ctx) {
     : abrirDetalleEvento(evento.id, ctx));
   nodo.append(vista, lista);
   alCambiarLosDatos(lista, pintar);
+}
+
+const sinCompraDe = (datos, evento) => (menuDe(datos, evento.id).length ? 'sin compra todavía' : 'sin menú todavía');
+
+/**
+ * «Hacer la compra» o, si ya la hay, «Actualizar la compra», con el aviso de que
+ * algo ha cambiado. Se llama igual en la cesta, en la comida y en su compra
+ * (`specs/propuesta-compra-desde-la-comida.html`, A1). Sin platos no hay de qué.
+ */
+function verboDeCompra(ctx, evento, { mini = false } = {}) {
+  const datos = ctx.vista.datos;
+  if (!menuDe(datos, evento.id).length) return [];
+  const hecha = articulosDe(datos, evento.id).length > 0;
+  const boton = el('button', {
+    class: mini ? 'boton-mini' : 'boton crecer', type: 'button', onclick: () => { toque(); hacerLaCompra(ctx, evento.id); },
+  }, [hecha ? 'Actualizar la compra' : 'Hacer la compra']);
+  return [
+    hecha && compraAntigua(datos, evento)
+      ? el('p', { class: 'pista compra-antigua', 'data-tono': 'aviso', texto: 'El menú o los comensales han cambiado desde que se hizo.' }) : null,
+    el('div', { class: mini ? 'compra-verbos compra-hacer' : 'acciones en-su-sitio comida-verbos' }, [boton]),
+  ].filter(Boolean);
 }
 
 const resumenDe = (articulos) => (pendientes(articulos).length
@@ -182,15 +204,19 @@ export function abrirCompraDeComida(ctx, eventoId) {
     const pie = el('p', { class: 'pista' });
     const pintar = () => {
       const articulos = articulosDe(ctx.vista.datos, eventoId);
+      const fresco = eventoPorId(ctx, eventoId) || evento;
+      const antigua = compraAntigua(ctx.vista.datos, fresco);
       pie.textContent = `${diaDe(evento)}${articulos.length ? ` · ${resumenDe(articulos)}` : ''}`;
       vaciar(lista);
       if (!articulos.length) lista.append(el('p', { class: 'vacio', texto: 'No hay nada apuntado para esta comida.' }));
+      if (!articulos.length || antigua) lista.append(...verboDeCompra(ctx, fresco, { mini: antigua }));
       pintarGrupos(lista, ctx, gruposDe(ctx.vista.datos, eventoId));
       if (pendientes(articulos).length) {
         lista.append(el('div', { class: 'compra-verbos' }, [
           botonDeCompartir(evento.titulo, () => articulosDe(ctx.vista.datos, eventoId)),
         ]));
       }
+      if (articulos.length && !antigua) lista.append(...verboDeCompra(ctx, fresco, { mini: true }));
     };
     // Desde la cesta se entra aquí, y el menú está en la pantalla de la comida.
     const alMenu = el('div', { class: 'grupo' }, [
@@ -376,10 +402,10 @@ export function bloqueDeComida(evento, ctx) {
       filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, evento.id); }, {
         nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
       }),
-      filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
+      filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : 'Sin hacer' }),
       filaDePagina(fresco, ctx),
       filaDeOtrosAnios(ctx, fresco),
-    ]));
+    ]), ...verboDeCompra(ctx, fresco));
 
     const partes = PARTES.map((p) => ({ ...p, platos: menu.filter((m) => m.parte === p.id) })).filter((p) => p.platos.length);
     nodo.append(el('div', { class: 'grupo' }, [
@@ -392,14 +418,6 @@ export function bloqueDeComida(evento, ctx) {
         class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirPlato(ctx, evento.id, null); },
       }, ['+ Un plato']),
     ]));
-
-    if (menu.some((p) => !p.lo_trae)) {
-      nodo.append(el('div', { class: 'acciones en-su-sitio comida-verbos' }, [
-        el('button', {
-          class: 'boton crecer', type: 'button', onclick: () => { toque(); abrirRepaso(ctx, evento.id); },
-        }, ['Repasar los ingredientes']),
-      ]));
-    }
   });
   return nodo;
 }
@@ -522,7 +540,7 @@ function abrirPlato(ctx, eventoId, id) {
       }
       if (otraCompra) {
         deReceta.append(
-          filaConFlecha('Repasar la compra', () => { toque(); otraCompra = false; pintarReceta(); abrirRepaso(ctx, eventoId); }),
+          filaConFlecha('Actualizar la compra', () => { toque(); otraCompra = false; pintarReceta(); hacerLaCompra(ctx, eventoId); }),
           el('p', { class: 'pista', texto: 'La receta ha cambiado, y la compra de esta comida ya estaba hecha.' }),
         );
       }
@@ -564,6 +582,8 @@ function abrirPlato(ctx, eventoId, id) {
         campos.raciones = null;
         campos.ingredientes_datos = null;
       }
+      // Si cambia quién lo trae, lo elegido para el de antes ya no vale.
+      if (plato && (campos.lo_trae || null) !== (plato.lo_trae || null)) campos.se_compra = null;
       if (!plato || parte !== plato.parte) campos.orden = ordenDelUltimo(ctx.vista.datos, eventoId, parte);
       if (!plato) Object.assign(campos, { evento_id: eventoId, autor_id: ctx.vista.yo.id, activo: 1 });
       ultimaParte = parte;
@@ -595,41 +615,155 @@ function abrirPlato(ctx, eventoId, id) {
       const suyos = faltaDelPlato(ctx.vista.datos, plato).length;
       await retirar('plato', id);
       toque('media');
-      avisar(suyos ? 'Quitado del menú; repasa los ingredientes para ajustar la compra' : 'Quitado del menú');
+      avisar(suyos ? 'Quitado del menú; actualiza la compra para ajustarla' : 'Quitado del menú');
       cerrarFormulario();
     },
   }) : null]);
 }
 
-// ----------------------------------------------------------------- El repaso --
+// ----------------------------------------------------------- Hacer la compra --
+
+const QUE_COMPRAIS = 'que-comprais';
+
+/**
+ * El primer paso: qué platos entran y para cuántos
+ * (`specs/propuesta-compra-desde-la-comida.html`, B1 y C1).
+ *
+ * Cada toque se guarda en su plato, así que la próxima vez viene como se dejó y
+ * salir no pregunta nada. Vienen marcados los que no trae nadie y los de casa.
+ */
+function hacerLaCompra(ctx, eventoId) {
+  if (!eventoPorId(ctx, eventoId)) return;
+  abrirFormulario('Qué compráis', (cuerpo) => {
+    const nodo = el('div', { class: 'compra-hoja compra-platos' });
+    let guardando = null;
+    // Delante, lo que viene marcado; y el orden no se mueve mientras se elige.
+    const alAbrir = menuDe(ctx.vista.datos, eventoId);
+    const orden = [true, false].flatMap((entra) => alAbrir.filter((p) => seCompra(ctx.vista.datos, p) === entra)).map((p) => p.id);
+    const cambiar = (id, campos) => { guardando = guardar('plato', id, campos); return guardando; };
+
+    const paso = (plato, ahora) => {
+      const poner = (n) => { toque(); cambiar(plato.id, { para: Math.min(TOPE_DE_COMENSALES, Math.max(1, n)) }); };
+      const cifra = entrada({
+        class: 'compra-para', value: String(ahora), inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done',
+        'aria-label': `Para cuántos, ${plato.nombre}`,
+        onfocus: () => cifra.select(),
+        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); cifra.blur(); } },
+        onchange: () => {
+          const n = Math.round(numeroDe(cifra.value) || 0);
+          if (n > 0) cambiar(plato.id, { para: Math.min(TOPE_DE_COMENSALES, n) });
+        },
+        // Mientras se escribe no se repinta; al salir, sí.
+        onblur: () => setTimeout(pintar),
+      });
+      return el('div', { class: 'paso comida-paso' }, [
+        el('button', { type: 'button', 'aria-label': `Uno menos, ${plato.nombre}`, disabled: ahora <= 1, onclick: () => poner(ahora - 1) }, ['−']),
+        cifra,
+        el('button', { type: 'button', 'aria-label': `Uno más, ${plato.nombre}`, onclick: () => poner(ahora + 1) }, ['+']),
+      ]);
+    };
+
+    const filaDeQue = (plato, datos, comensales, sinSaber) => {
+      const entra = seCompra(datos, plato);
+      const pie = [
+        plato.cantidad ? `Menú: ${plato.cantidad}` : null, quienLoTrae(datos, plato),
+        entra && sinSaber.has(plato.id) ? 'Lo calcula la IA' : null,
+      ].filter(Boolean).join(' · ');
+      const alternar = () => { toque(); cambiar(plato.id, { se_compra: entra ? 0 : 1 }); };
+      return el('div', { class: 'llevar compra-articulo compra-repaso', 'data-marcada': entra ? 'si' : 'no' }, [
+        el('div', { class: 'llevar-cuerpo' }, [
+          el('button', {
+            class: 'llevar-casilla', type: 'button', role: 'checkbox', 'aria-checked': entra ? 'true' : 'false',
+            'aria-label': `Comprar ${plato.nombre}`, onclick: alternar,
+          }, [entra ? icono('visto') : null]),
+          el('button', { class: 'compra-texto', type: 'button', tabindex: '-1', onclick: alternar }, [
+            el('span', { class: 'llevar-titulo', texto: plato.nombre }),
+            pie ? el('span', { class: 'compra-nota', texto: pie }) : null,
+          ]),
+        ]),
+        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos.recetas, comensales)))) : null,
+      ]);
+    };
+
+    const pintar = () => {
+      if (!nodo.isConnected && nodo.childNodes.length) return;
+      if (nodo.contains(document.activeElement) && document.activeElement.matches('input')) return;
+      const datos = ctx.vista.datos;
+      const evento = eventoPorId(ctx, eventoId);
+      if (!evento) return;
+      const comensales = comensalesDe(evento);
+      const sinSaber = new Set(platosSinIngredientes(datos, eventoId).map((p) => p.id));
+      vaciar(nodo).append(
+        el('div', { class: 'grupo' }, [
+          el('div', { class: 'fila-ajuste fila-quieta' }, [
+            el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(evento),
+          ]),
+        ]),
+        el('p', { class: 'pista', texto: 'Marca los platos que compráis. A la derecha, para cuántos es cada uno.' }),
+        el('div', { class: 'grupo compra-grupo' }, [
+          el('div', { class: 'acordeon-lista' }, menuDe(datos, eventoId)
+            .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)).map((p) => filaDeQue(p, datos, comensales, sinSaber))),
+        ]),
+      );
+    };
+
+    cuerpo.append(nodo, el('div', { class: 'acciones' }, [
+      el('button', {
+        class: 'boton crecer', type: 'button',
+        onclick: async () => {
+          document.activeElement?.blur();
+          await guardando;
+          if (!comensalesDe(eventoPorId(ctx, eventoId))) { avisar('Di antes cuántos sois'); return; }
+          toque();
+          abrirRepaso(ctx, eventoId);
+        },
+      }, ['Seguir']),
+    ]));
+    alCambiarLosDatos(nodo, pintar);
+  }, [], { clave: QUE_COMPRAIS, guardaSolo: true });
+}
+
+/** Lo que ha calculado la IA y aún no se ha aceptado, por lo que se le pidió:
+ *  salir del repaso a medias no obliga a pedirlo otra vez. */
+const calculado = new Map();
+const claveDeCalculo = (datos, evento, plato) => JSON.stringify([
+  plato.id, plato.nombre, plato.cantidad || null, plato.receta_id || null,
+  (datos.recetas || []).find((r) => r.id === plato.receta_id)?.ingredientes || null, comensalesDe(evento),
+]);
 
 function abrirRepaso(ctx, eventoId) {
-  const evento = eventoPorId(ctx, eventoId);
-  if (!evento) return;
-  // El repaso reparte por comensales, y sin saber cuántos no hay cuenta que hacer.
-  if (!comensalesDe(evento)) { avisar('Di antes cuántos sois'); return; }
-
-  abrirFormulario('Repasar los ingredientes', (cuerpo, capa) => {
+  if (!eventoPorId(ctx, eventoId)) return;
+  abrirFormulario('Repasar la compra', (cuerpo, capa) => {
     const nodo = el('div', { class: 'compra-hoja' });
     cuerpo.append(nodo);
-    const preparar = async (yaPropuestos = new Map()) => {
-      const propuestos = new Map(yaPropuestos);
-      const faltan = platosSinIngredientes(ctx.vista.datos, eventoId).filter((p) => !propuestos.has(p.id));
+    const preparar = async () => {
+      const propuestos = new Map();
+      const claves = new Map();
+      const faltan = platosSinIngredientes(ctx.vista.datos, eventoId).filter((p) => {
+        const clave = claveDeCalculo(ctx.vista.datos, eventoPorId(ctx, eventoId), p);
+        claves.set(p.id, clave);
+        if (calculado.has(clave)) propuestos.set(p.id, calculado.get(clave));
+        return !calculado.has(clave);
+      });
       let motivo = null;
       if (faltan.length) {
         vaciar(nodo).append(el('p', { class: 'vacio', role: 'status', texto: 'Calculando los ingredientes…' }));
         try {
           for (const p of await pedirIngredientes(eventoId, faltan.map((x) => x.id))) {
-            if (p.ingredientes.length) propuestos.set(p.plato_id, p.ingredientes);
+            if (!p.ingredientes.length) continue;
+            propuestos.set(p.plato_id, p.ingredientes);
+            calculado.set(claves.get(p.plato_id), p.ingredientes);
           }
         } catch (error) {
           motivo = navigator.onLine === false ? 'no hay conexión' : (error.message || String(error));
         }
         if (!nodo.isConnected) return;
       }
-      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: cerrarFormulario, otraVez: () => preparar(propuestos) });
+      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: () => cerrarFormulario({ y: QUE_COMPRAIS }), otraVez: preparar });
       // Las líneas llegan más tarde que la barra, y su verbo sube cuando están.
       subirVerbos(nodo, capa.nodo.querySelector('.barra-derecha'));
+      // Lo que acaba de llegar no lo ha escrito nadie: salir ahora no pregunta.
+      capa.antes = null;
     };
     preparar();
   });
@@ -640,7 +774,7 @@ function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez
   const { lineas, sobran, sinDatos } = componerRepaso(ctx.vista.datos, evento, propuestos);
   const marcas = [];
   vaciar(nodo);
-  nodo.append(el('p', { class: 'pista', texto: `Para ${cuantos(comensalesDe(evento), 'persona', 'personas')}. Desmarca lo que ya tengas en casa y corrige las cantidades.` }));
+  nodo.append(el('p', { class: 'pista', texto: 'Desmarca lo que ya tengas en casa y corrige las cantidades.' }));
 
   if (sinDatos.length) {
     nodo.append(el('div', { class: 'compra-aviso' }, [
@@ -722,9 +856,15 @@ function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez
       await guardarVarios(alAceptarElRepaso(ctx.vista.datos, eventoPorId(ctx, eventoId), {
         propuestos, lineas: elegidas, quitar, yo: ctx.vista.yo.id,
       }));
+      // Con qué se ha hecho, para avisar si luego cambia. Con platos sin calcular no está hecha.
+      const hecho = eventoPorId(ctx, eventoId);
+      if (hecho && !sinDatos.length) {
+        await guardar('evento', eventoId, { extra: { ...hecho.extra, compra_de: huellaDeCompra(ctx.vista.datos, hecho) } });
+      }
       toque('media');
       if (elegidas.length || quitar.length) {
         avisar('Compra actualizada');
+        volver();
         abrirCompraDeComida(ctx, eventoId);
       } else volver();
     },

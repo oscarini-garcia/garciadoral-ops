@@ -137,8 +137,13 @@ export function abrirPantalla(titulo, construir, acciones = [], {
 export const abrirFormulario = (titulo, construir, acciones = [], { clave = titulo, guardaSolo = false } = {}) =>
   abrirPantalla(titulo, construir, acciones, { clave, formulario: { guardaSolo } });
 
-/** Cierra el formulario de encima, ya guardado o descartado: no pregunta. */
-export function cerrarFormulario() {
+/** Cierra el formulario de encima, ya guardado o descartado: no pregunta. Con
+ *  `y`, también el de debajo si tiene esa clave: el paso anterior al que se acaba. */
+export function cerrarFormulario({ y = null } = {}) {
+  if (y && cima()?.formulario && capas[capas.length - 2]?.clave === y) {
+    const [{ nodo }] = capas.splice(capas.length - 2, 1);
+    nodo.remove();
+  }
   if (cima()?.formulario) volver();
 }
 

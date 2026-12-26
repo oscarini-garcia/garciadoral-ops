@@ -49,22 +49,29 @@ Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, P
 - **Comensales:** un número, sin medias raciones.
 - **Quién viene** (2.7.0): se elige por familias o persona a persona —quien está en varias sale una sola vez (2.15.2), como en «Lo trae…», y la cuenta de cada familia es la de toda su gente—, y lo elegido son los participantes del evento. Los comensales pasan a ser los que tienen nombre más los que no: poner nombre a alguien gasta uno de los que venían sin él. Son los de Gente; no se invita a nadie desde aquí.
 - **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.
-- **Cantidad y nota** en cada plato (2.7.0): un texto libre, «2 kg» o «9 a 10 litros», que se lee en el menú y no entra en la cuenta de la compra. La receta del plato, si la tiene, se abre desde su hoja.
+- **Cantidad y nota** en cada plato (2.7.0): un texto libre, «2 kg» o «9 a 10 litros», que se lee en el menú. Desde la 2.17.0 manda sobre los comensales al hacer la compra, si se puede comparar con la receta (§5). La receta del plato, si la tiene, se abre desde su hoja.
 - **La receta desde el plato** (2.10.0; `specs/propuesta-receta-en-un-plato.html`, A1 · B1 · C2). La fila «Receta» está siempre: sin receta dice «Añadir» y abre el formulario con el nombre del plato y sus comensales. Se escribe a mano, se pide a la IA o se elige del recetario, y queda enlazada; «Cambiar de receta» pone otra o ninguna. La IA rellena los campos y no guarda nada. Se afina hablando (§6). Tampoco aquí se envía la dieta de casa.
-- **«Lo trae…»:** se elige entre la gente (2.8.0; `specs/propuesta-pantallas-y-quien-lo-trae.html`, C4 · D1): una persona, varias, una familia entera o la casa donde se come, que va siempre la primera. Arriba están los tres últimos elegidos en ese teléfono; debajo, el buscador y todos por familias. Quien está en varias sale una sola vez (2.14.1), en la que encabeza o, si no encabeza ninguna, en la primera; una familia cuya gente sale toda en otras se sigue pudiendo elegir entera. El plato sigue en el menú y no suma nada a la compra.
-- **«Página para invitados»** (2.17.0): un enlace para cada invitado, con el que ve la comida sin la aplicación (`specs/pagina-para-invitados.md`).
-- **«Repasar los ingredientes»** y **«Compra · 12 por comprar»**, que abre la lista de esa comida.
+- **«Página para invitados»** (2.18.0): un enlace para cada invitado, con el que ve la comida sin la aplicación (`specs/pagina-para-invitados.md`).
+- **«Lo trae…»:** se elige entre la gente (2.8.0; `specs/propuesta-pantallas-y-quien-lo-trae.html`, C4 · D1): una persona, varias, una familia entera o la casa donde se come, que va siempre la primera. Arriba están los tres últimos elegidos en ese teléfono; debajo, el buscador y todos por familias. Quien está en varias sale una sola vez (2.14.1), en la que encabeza o, si no encabeza ninguna, en la primera; una familia cuya gente sale toda en otras se sigue pudiendo elegir entera. El plato sigue en el menú; si quien lo trae no es de casa, de origen no entra en la compra (§5).
+- **«Compra · 12 por comprar»**, que abre la lista de esa comida, y **«Hacer la compra»** encima del menú (§5).
 
 Si el evento cambia de tipo, el bloque se mantiene mientras tenga platos o artículos. Si cambia de fecha, la compra va con él. Si se borra, su compra desaparece de la cesta.
 
-## 5. Repasar los ingredientes
+## 5. Hacer la compra
 
-1. Se reúnen los ingredientes de los platos que no trae otro. Si la receta ya los tiene con cantidades, se usan esos; si no, los propone la IA. Esta parte necesita conexión.
-2. Se ajustan a los comensales y se suman los que coinciden en nombre y clase de unidad: 200 g y 0,3 kg son 500 g. Lo que no se puede sumar, como 2 limones y 50 ml de limón, queda en dos líneas.
-3. Se enseñan con casilla, por sección. Vienen marcados, salvo lo que suele haber en casa (sal, aceite, pimienta). Se desmarca lo que sobra y se corrigen las cantidades.
-4. «Añadir» los lleva a la lista.
+Decidido en `propuesta-compra-desde-la-comida.html` (A1 · B1 · C1 · D2) y construido en la 2.17.0.
 
-**Repasar otra vez**, porque cambia el menú o sois más, propone solo las diferencias. Nunca toca lo escrito o corregido a mano ni lo ya comprado: si hacen falta 2 kg y hay 1,5 comprados, propone los 500 g que faltan.
+**«Hacer la compra»** está en «Con invitados» de la cesta, en la comida, encima del menú, y en su lista. Con la compra ya hecha se llama «Actualizar la compra», y avisa si desde entonces han cambiado los platos que entran, sus recetas escritas, sus cantidades o los comensales. La marca de con qué se hizo va en `extra.compra_de` del evento (`huellaDeCompra`).
+
+1. **Qué compráis.** Los platos con casilla, primero los que vienen marcados: los que no trae nadie y los que trae alguien de casa, solo o con otros. Lo que trae otra gente o pone la casa donde se come viene sin marcar. Se cambia con un toque y se recuerda; si cambia quién lo trae, vuelve la regla.
+2. **Para cuántos**, en cada plato y corregible. Sin corregir, manda la cantidad del menú si se puede comparar con la receta: «4 kg» de gambas con una receta de 1 kg para 8 son 32. «3 de unos 2,5 kg» y «12 raciones» también se entienden. Si no se puede comparar, son los comensales.
+3. Se reúnen los ingredientes. Si la receta ya los tiene con cantidades, se usan esos; si no, los propone la IA, que necesita conexión. Sigue aunque se cambie de aplicación, y salir a medias no obliga a pedirlo otra vez mientras no se cierre. Una receta ya escrita para ocho sigue siendo para ocho.
+4. Se ajustan y se suman los que coinciden en nombre y clase de unidad: 200 g y 0,3 kg son 500 g. Lo que no se puede sumar, como 2 limones y 50 ml de limón, queda en dos líneas.
+5. **El repaso** los enseña con casilla, por sección. Vienen marcados, salvo lo que suele haber en casa (sal, aceite, pimienta). Se desmarca lo que sobra y se corrigen las cantidades. «Añadir» los lleva a la lista.
+
+**Cada comida tiene su lista**: dos comidas de la misma semana no se suman (D2).
+
+**Al actualizar** se proponen solo las diferencias. Nunca toca lo escrito o corregido a mano ni lo ya comprado: si hacen falta 2 kg y hay 1,5 comprados, propone los 500 g que faltan.
 
 **La dieta de casa no se envía a la IA** en este encargo, porque es de la familia y no de los invitados. Sí se envía con qué se cocina.
 
@@ -86,7 +93,7 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - **se aplica en el acto** y sale en otro color (abajo). Cada respuesta lleva un icono que vuelve a como estaba antes de ella, y se lleva lo pedido después; lo deshecho se puede rehacer hasta la siguiente petición;
 - **«Para cuántos»** lleva − y +, y ajusta en proporción los ingredientes y la cantidad del menú, sin IA ni conexión (`pwa/publico/js/receta-cantidades.js`). Los pasos solo los corrige la IA: si nombran cantidades para otros, se dice y se ofrece «Poner los pasos al día». Un solo ingrediente se cambia hablando o escribiéndolo;
 - **«Cuándo se hace»** es una frase para toda la receta, y se copia a la nota del plato;
-- **«En el menú»**, arriba, solo si se abrió desde un plato: su cantidad y su nota, que cambian a la vez que la receta, se corrigen con el lápiz y se guardan con ella. En los demás platos con la misma receta no cambia nada. La compra tampoco cambia sola: si ya estaba hecha, el plato ofrece «Repasar la compra».
+- **«En el menú»**, arriba, solo si se abrió desde un plato: su cantidad y su nota, que cambian a la vez que la receta, se corrigen con el lápiz y se guardan con ella. En los demás platos con la misma receta no cambia nada. La compra tampoco cambia sola: si ya estaba hecha, el plato ofrece «Actualizar la compra».
 - **sigue aunque se cambie de aplicación** (2.16.0): el teléfono pone un identificador al encargo, el Worker lo termina y lo guarda un día (tabla `encargo`, `api/src/encargos.js`), y al volver se recoge con el mismo (`pwa/publico/js/encargo.js`). Si se quedó a medias, se retoma. Cerrar la aplicación del todo sí pierde lo hablado.
 
 **La receta es un texto** (2.16.0; `specs/propuesta-receta-en-texto.html`, A1 · B1 · C1 · D1), y no un formulario con recuadros. Leerla, corregirla y afinarla son la misma pantalla:
@@ -118,7 +125,7 @@ Claude tiene que poder llevar la lista entera, no solo apuntar en ella: consulta
 | `marcar_compra` (nueva) | Marca o desmarca **varios de una vez**. |
 | `quitar_comprado` (nueva) | Vacía lo comprado de General. Pide confirmación. |
 | `ver_menu` (nueva) | Los comensales y los platos de una comida, con quién trae cada uno, sus ingredientes y lo que falta por comprar. |
-| `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta, «lo trae…», cantidad y nota. `lo_trae` es una lista de nombres de Gente, de familias o «la casa»; un nombre dudoso o que no está se rechaza. |
+| `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta, «lo trae…», cantidad, nota, si se compra (`lo_compramos`) y para cuántos (`para`). `lo_trae` es una lista de nombres de Gente, de familias o «la casa»; un nombre dudoso o que no está se rechaza. |
 | `ver_recetas`, `apuntar_receta` (2.7.0) | Consulta el recetario y escribe una receta entera, con cantidades, pasos, cuándo se hace y nota. Si el nombre ya existe, solo la sustituye con `reemplazar`. |
 | `apuntar_evento`, `editar_evento` | Aceptan el tipo «Comida o cena» y los comensales. |
 | `borrar`, `ver_detalle` | Aceptan `[compra:…]` y `[plato:…]`. |
@@ -143,7 +150,7 @@ Migración `0034`, `.unavez`.
 |---|---|
 | `tipo_evento` | Fila nueva `comida`, también en `datos/catalogos.json` y en la semilla. |
 | `evento` | Sin columnas nuevas: los comensales van en `extra`. |
-| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_traen` (migración `0040`) y `lo_trae`, `cantidad` y `nota` (migración `0039`), `raciones`, `ingredientes_datos`, `autor_id`, `activo` y fechas. |
+| `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_traen` (migración `0040`) y `lo_trae`, `cantidad` y `nota` (migración `0039`), `raciones`, `ingredientes_datos`, `se_compra` y `para` (migración `0043`), `autor_id`, `activo` y fechas. |
 | `compra` (nueva) | `evento_id` (vacío es General), `nombre`, `cantidad`, `unidad`, `seccion`, `nota`, `platos`, `origen` (`propuesta` o `mano`), `comprado_en`, `comprado_por_id`, `autor_id`, `activo` y fechas. |
 | `receta` | `cuando` (migración `0041`), `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
 

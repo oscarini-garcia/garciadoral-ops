@@ -1,6 +1,6 @@
 # La página para invitados
 
-**Estado:** aprobada y construida en la 2.17.0.
+**Estado:** aprobada y construida en la 2.18.0.
 **Decidido en:** `propuesta-evento-en-un-enlace.html` (A3 · B1+B2+B3+B4 · C3 · D1 · E1), el 26 de diciembre de 2026.
 
 ## 1. Qué es
@@ -31,7 +31,7 @@ La página pide lo último cada vez que se vuelve a ella. La vista previa del me
 
 ## 4. Cómo está hecho
 
-El enlace es `https://garciadoral-ops.galoopa.store/e/#<id>.<firma>`. Lo que va detrás de `#` no sale del navegador al pedir la página; se manda luego en la cabecera a `GET /api/invitado`. La tabla `enlace_evento` (migración `0043`) guarda el identificador y no la firma, que es un HMAC con `SESION_SECRETO`: una copia de la base no abre ninguna página, y rotar esa clave los cierra todos.
+El enlace es `https://garciadoral-ops.galoopa.store/e/#<id>.<firma>`. Lo que va detrás de `#` no sale del navegador al pedir la página; se manda luego en la cabecera a `GET /api/invitado`. La tabla `enlace_evento` (migración `0044`) guarda el identificador y no la firma, que es un HMAC con `SESION_SECRETO`: una copia de la base no abre ninguna página, y rotar esa clave los cierra todos.
 
 `GET`, `POST` y `DELETE /api/evento/enlaces` los administran. No van por la cola ni en la instantánea, que solo lleva cuántos tiene cada evento (`enlaces_evento`).
 

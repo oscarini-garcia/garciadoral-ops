@@ -536,7 +536,7 @@ export function componerMaterialDeIngredientes(instantanea, eventoId, ids) {
   const evento = (instantanea.eventos || []).find((e) => e.id === eventoId);
   if (!evento || !instantanea.platos) return { lineas: [], platos: [] };
   const platos = instantanea.platos
-    .filter((p) => p.evento_id === eventoId && ids.includes(p.id) && !p.lo_trae)
+    .filter((p) => p.evento_id === eventoId && ids.includes(p.id))
     .slice(0, MAXIMO_PLATOS_POR_TANDA);
   if (!platos.length) return { lineas: [], platos: [] };
 
@@ -547,6 +547,8 @@ export function componerMaterialDeIngredientes(instantanea, eventoId, ids) {
   platos.forEach((plato, i) => {
     const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
     lineas.push(`Plato ${i + 1}: ${String(plato.nombre).slice(0, TOPE_DE_PLATO)}`);
+    // Con receta escrita no: esas cantidades las ajusta el teléfono.
+    if (plato.cantidad && !receta?.ingredientes) lineas.push(`Cuánto se hace del plato ${i + 1}, que manda sobre las personas: ${String(plato.cantidad).slice(0, 60)}`);
     if (receta?.ingredientes) {
       const para = receta.raciones || deCasa;
       lineas.push(`Ingredientes escritos del plato ${i + 1}${para ? `, para ${para} personas` : ''}: `

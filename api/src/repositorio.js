@@ -90,6 +90,8 @@ const CAMPOS = {
   // (`specs/compra-y-comidas-con-invitados.md` §10).
   plato: [
     'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'lo_traen', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
+    // Si entra en la compra, y para cuántos (`0043_que_se_compra.unavez.sql`).
+    'se_compra', 'para',
     'autor_id', 'activo',
   ],
   compra: [
@@ -239,7 +241,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     filasSiLaTablaEsta(db, `SELECT * FROM familia ${activo('activo')} ORDER BY nombre`),
     filasSiLaTablaEsta(db, `SELECT * FROM familia_miembro ${activo('activo')}`),
     // Cuántas páginas para invitados tiene abiertas cada evento: cuántas, nunca
-    // cuáles, que cada una es una credencial (llegan con la 0043).
+    // cuáles, que cada una es una credencial (llegan con la 0044).
     filasSiLaTablaEsta(db, 'SELECT evento_id, COUNT(*) AS cuantos FROM enlace_evento WHERE activo = 1 GROUP BY evento_id'),
   ]);
 

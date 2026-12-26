@@ -1798,6 +1798,18 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 }
 .compra-aviso { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
+/* Qué se compra: cada plato con su «para cuántos», que también se escribe. */
+.compra-platos .compra-nota { font-size: 14px; }
+.compra-para {
+  width: 42px; min-height: 36px; padding: 4px 2px; text-align: center; background: none; border: 0; border-radius: 8px;
+  color: var(--ink); font: 600 17px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums;
+}
+.compra-para:focus { background: var(--hueco); }
+.compra-hacer { margin-top: 8px; }
+.acordeon-lista > .compra-repaso { border-radius: 0; }
+.compra-antigua { margin-top: 12px; }
+.compra-antigua + .comida-verbos { margin-top: 10px; }
+
 /* El bloque de la comida, en la hoja de su evento. */
 .comida-comensales { display: flex; align-items: center; justify-content: space-between; }
 .comida-cuantos { min-width: 34px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -911,7 +911,7 @@ La especificación entera está en `compra-y-comidas-con-invitados.md`; aquí, d
 
 **Una comida se crea desde el «+» de la agenda —«Comida o cena con invitados»— o desde «Con invitados» en la cesta**, y al crearla se abre su hoja. «Con invitados» enseña todas las que vienen, tengan compra o no.
 
-**La comida lleva su bloque en la hoja del evento**: comensales con «−» y «+», el menú por partes, «Repasar los ingredientes» y «Compra · N por comprar». El repaso enseña los ingredientes con casilla y cantidad escribible antes de añadirlos.
+**La comida lleva su bloque en la hoja del evento**: comensales con «−» y «+», «Compra · N por comprar», «Hacer la compra» y el menú por partes. Hacerla son dos pasos: qué platos y para cuántos, y el repaso, que enseña los ingredientes con casilla y cantidad escribible antes de añadirlos.
 
 ## 13. Fuentes
 

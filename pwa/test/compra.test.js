@@ -12,11 +12,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  esBasico, necesidades, numeroDeLaCesta, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
+  esBasico, necesidades, numeroDeLaCesta, paraDelPlato, seCompra, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
   textoParaCompartir,
 } from '../publico/js/compra-reglas.js';
 import {
-  alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, platosSinIngredientes,
+  alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, compraAntigua, componerRepaso, huellaDeCompra, platosSinIngredientes,
   cuentaDeComensales, participantesCon, sinNombreAhora,
 } from '../publico/js/compra.js';
 
@@ -181,4 +181,82 @@ test('poner nombre a los comensales gasta los que venían sin él, y quien ya es
     participantesCon([{ persona_id: 'a', rol: 'protagonista' }, { persona_id: 'b', rol: 'asistente' }], new Set(['a', 'c'])),
     [{ persona_id: 'a', rol: 'protagonista' }, { persona_id: 'c', rol: 'asistente' }],
   );
+});
+
+test('entra en la compra lo que no trae nadie y lo que trae alguien de casa; lo elegido manda', () => {
+  const datos = {
+    personas: [{ id: 'yo', circulo: 'familia' }, { id: 'ella', circulo: 'familia' }, { id: 'tia', circulo: 'extendida' }],
+    familia_miembros: [
+      { familia_id: 'nuestra', persona_id: 'yo' }, { familia_id: 'nuestra', persona_id: 'ella' },
+      { familia_id: 'suya', persona_id: 'tia' }, { familia_id: 'suya', persona_id: 'yo' },
+    ],
+  };
+  const entra = (campos) => seCompra(datos, campos);
+  assert.ok(entra({}));
+  assert.ok(entra({ lo_trae: 'Yo', lo_traen: ['yo'] }) && entra({ lo_trae: 'Yo y la tía', lo_traen: ['tia', 'yo'] }));
+  assert.ok(entra({ lo_trae: 'Los nuestros', lo_traen: ['familia:nuestra'] }));
+  assert.ok(!entra({ lo_trae: 'La tía', lo_traen: ['tia'] }) && !entra({ lo_trae: 'Los suyos', lo_traen: ['familia:suya'] }));
+  assert.ok(!entra({ lo_trae: 'La casa', lo_traen: ['casa'] }) && !entra({ lo_trae: 'Pepa' }));
+  assert.ok(entra({ lo_trae: 'La tía', lo_traen: ['tia'], se_compra: 1 }) && !entra({ se_compra: 0 }));
+});
+
+test('para cuántos: lo corregido, lo que dice el menú si se puede comparar o los comensales', () => {
+  const recetas = [
+    { id: 'gratinado', raciones: 40, ingredientes: '5 kg de patatas Monalisa\n1,5 l de leche', ingredientes_datos: [ing('Patatas Monalisa', 5, 'kg'), ing('Leche', 1.5, 'l')] },
+    { id: 'gambas', raciones: 8, ingredientes: 'x', ingredientes_datos: [ing('Gambas rojas', 1, 'kg'), ing('Whisky', 60, 'ml')] },
+    { id: 'solomillo', raciones: 30, ingredientes: '7,5 kg de solomillo\n100 g de mantequilla' },
+    { id: 'lasana', raciones: 6, ingredientes: 'x', ingredientes_datos: [ing('Placas de lasaña', 20, 'ud'), ing('Carne picada', 1, 'kg')] },
+  ];
+  const para = (nombre, receta_id, cantidad, campos = {}) => paraDelPlato(plato('p', nombre, { receta_id, cantidad, ...campos }), recetas, 42);
+  assert.equal(para('Gratinado', 'gratinado', '5 kg de patata, 2 fuentes'), 40);
+  assert.equal(para('Gambas a la sartén', 'gambas', '4 kg (2 cajas de 2 kg)'), 32);
+  assert.equal(para('Solomillo al horno', 'solomillo', '3 de unos 2,5 kg'), 30);
+  assert.equal(para('Macarrones', null, '12 raciones'), 12);
+  for (const nada of ['3', '2 fuentes', '9 a 10 litros', 'Lo que sobre', null]) assert.equal(para('Lasaña', 'lasana', nada), 42);
+  assert.equal(para('Gambas', 'gambas', '4 kg', { para: 20 }), 20);
+});
+
+test('la compra respeta la cantidad del menú, y solo la de los platos elegidos', () => {
+  const evento = cena('ev', '2026-12-31', { extra: { comensales: 42 } });
+  const datos = {
+    eventos: [evento], personas: [{ id: 'yo', circulo: 'familia' }], compras: [],
+    recetas: [{ id: 'g', nombre: 'Gambas', raciones: 8, ingredientes: 'x', ingredientes_datos: [ing('Gambas', 1, 'kg', 'pescado')] },
+      { id: 's', nombre: 'Solomillo', raciones: 42, ingredientes: 'x', ingredientes_datos: [ing('Solomillo', 7, 'kg', 'carne')] }],
+    platos: [plato('p1', 'Gambas', { receta_id: 'g', cantidad: '5 kg' }), plato('p2', 'Solomillo', { receta_id: 's', lo_trae: 'Yo', lo_traen: ['yo'] }),
+      plato('p3', 'Sopa', { lo_trae: 'Pepa' })],
+  };
+  const hay = () => componerRepaso(datos, evento).lineas.map((l) => [l.nombre, l.cantidad, l.unidad]);
+  assert.deepEqual(hay(), [['Gambas', 5, 'kg'], ['Solomillo', 7, 'kg']]);
+  datos.platos[1].para = 21;
+  datos.platos[0].se_compra = 0;
+  assert.deepEqual(hay(), [['Solomillo', 3.5, 'kg']]);
+});
+
+test('una receta escrita para ocho sigue siendo para ocho al calcularla para más', () => {
+  const evento = cena('ev', '2026-12-31', { extra: { comensales: 40 } });
+  const datos = {
+    eventos: [evento], personas: [], compras: [], platos: [plato('p1', 'Gambas', { receta_id: 'g' })],
+    recetas: [{ id: 'g', nombre: 'Gambas', raciones: 8, ingredientes: '1 kg de gambas', activo: 1 }],
+  };
+  const propuestos = new Map([['p1', [ing('Gambas', 5, 'kg', 'pescado'), ing('Sal')]]]);
+  const { lineas } = componerRepaso(datos, evento, propuestos);
+  assert.equal(lineas[0].cantidad, 5);
+  aplicar(datos, alAceptarElRepaso(datos, evento, { propuestos, lineas, yo: 'yo' }));
+  assert.deepEqual([datos.recetas[0].raciones, datos.recetas[0].ingredientes_datos[0].cantidad, datos.recetas[0].ingredientes], [8, 1, '1 kg de gambas']);
+  assert.deepEqual(componerRepaso(datos, evento).lineas, []);
+});
+
+test('avisa si el menú, los comensales o lo elegido cambian, y no por lo demás', () => {
+  const evento = cena('ev', '2026-12-31');
+  const datos = { eventos: [evento], personas: [], compras: [], recetas: [], platos: [plato('p1', 'Pan'), plato('p2', 'Sopa', { lo_trae: 'Pepa' })] };
+  assert.ok(!compraAntigua(datos, evento), 'una compra de antes no lleva marca');
+  evento.extra.compra_de = huellaDeCompra(datos, evento);
+  datos.platos[0].nota = 'De leña';
+  datos.platos[1].nombre = 'Sopa de ajo';
+  assert.ok(!compraAntigua(datos, evento));
+  datos.platos[0].para = 4;
+  assert.ok(compraAntigua(datos, evento));
+  datos.platos[0].para = null;
+  evento.extra.comensales = 9;
+  assert.ok(compraAntigua(datos, evento));
 });
