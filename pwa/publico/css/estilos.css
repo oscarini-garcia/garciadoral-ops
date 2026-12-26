@@ -1002,6 +1002,8 @@ textarea:-webkit-autofill:focus {
 
 /* La traza de una prueba se lee como salida de máquina: monoespaciada, con sus
    saltos de línea y con desplazamiento propio si se pasa de ancha. */
+.modelo-de-ia { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.modelo-de-ia > .pista { font-size: 13px; line-height: 1.35; }
 .traza {
   font-family: var(--mono); font-size: 13px; line-height: 1.5;
   white-space: pre-wrap; overflow-wrap: anywhere;
