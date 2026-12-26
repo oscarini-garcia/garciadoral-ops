@@ -182,7 +182,7 @@ function verboDeCompra(ctx, evento, { mini = false } = {}) {
   }, [hecha ? 'Actualizar la compra' : 'Hacer la compra']);
   return [
     hecha && compraAntigua(datos, evento)
-      ? el('p', { class: 'pista compra-antigua', 'data-tono': 'aviso', texto: 'El menú o los comensales han cambiado desde que se hizo.' }) : null,
+      ? el('p', { class: 'pista compra-antigua', 'data-tono': 'aviso', texto: 'Con el menú y los comensales de ahora, hay cosas de la compra por ajustar.' }) : null,
     el('div', { class: mini ? 'compra-verbos compra-hacer' : 'acciones en-su-sitio comida-verbos' }, [boton]),
   ].filter(Boolean);
 }

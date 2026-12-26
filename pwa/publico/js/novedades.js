@@ -18,6 +18,12 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.21.1',
+    fecha: '2026-12-26',
+    titulo: 'La compra avisa solo si hay algo que ajustar',
+    lineas: ['En una comida con invitados, el aviso de actualizar la compra sale solo cuando falta, sobra o cambia algo de la lista.'],
+  },
+  {
     version: '2.21.0',
     fecha: '2026-12-26',
     titulo: 'Quién viene y quién come cada plato',
