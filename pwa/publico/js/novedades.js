@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.2',
+    fecha: '2026-12-26',
+    titulo: 'Un enlace para todos',
+    lineas: [
+      '«Página para invitados» tiene un enlace «Para todos», para enviarlo a un grupo.',
+      'Los de cada invitado siguen debajo.',
+    ],
+  },
+  {
     version: '2.18.1',
     fecha: '2026-12-26',
     titulo: 'La página para invitados, más clara',

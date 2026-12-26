@@ -11,6 +11,18 @@ import { compartir, toque } from '../native.js';
 import { crearEnlaceDeInvitado, leerEnlacesDeEvento, quitarEnlacesDeEvento, sincronizar } from '../sincronizacion.js';
 import { formatearFechaLarga, formatearHace, formatearHora, hoy, iso, parsearMomento, sumarDias } from '../semana.js';
 
+/** El general, el mismo para cualquiera (`PARA_TODOS` en el Worker). */
+const esGeneral = (invitado) => invitado.para === 'todos';
+/** «el enlace para todos», «el enlace de Marta y Luis». */
+const deQuien = (invitado) => (esGeneral(invitado) ? 'para todos' : `de ${invitado.nombre}`);
+
+function estadoDe(invitado) {
+  if (!invitado.url) return 'Sin enlace';
+  const hace = invitado.usado_en && formatearHace(new Date(invitado.usado_en));
+  if (esGeneral(invitado)) return hace ? `Abierta por última vez ${hace}` : 'Aún no la ha abierto nadie';
+  return hace ? `La abrió ${hace}` : 'Aún no la ha abierto';
+}
+
 const ultimoDia = (evento) => parsearMomento(String(evento.fin || evento.inicio).slice(0, 10));
 
 /** La fila del evento, o `null` si no lleva página: solo la tiene lo escrito a
@@ -70,7 +82,7 @@ function abrirPagina(eventoId, ctx) {
       }
     };
 
-    const quitar = (invitado = null) => abrirHoja(invitado ? `Quitar el enlace de ${invitado.nombre}` : 'Quitar todos los enlaces', (hoja) => {
+    const quitar = (invitado = null) => abrirHoja(invitado ? `Quitar el enlace ${deQuien(invitado)}` : 'Quitar todos los enlaces', (hoja) => {
       hoja.append(
         el('p', { class: 'pista', texto: 'Dejará de funcionar en el acto. Para volver a enseñarlo habrá que enviar otro.' }),
         el('div', { class: 'acciones' }, [
@@ -91,18 +103,18 @@ function abrirPagina(eventoId, ctx) {
       vaciar(nodo).append(
         el('p', {
           class: 'pista',
-          texto: `Cada uno recibe el suyo y ve cuándo es, dónde, quién viene, el menú y las recetas, siempre al día. Solo puede mirar. Funciona hasta el ${formatearFechaLarga(parsearMomento(datos.hasta))}.`,
+          texto: `Envía el mismo enlace a todos o uno a cada invitado, que además señala lo que trae. Se ve cuándo es, dónde, quién viene, el menú y las recetas, siempre al día. Solo se puede mirar. Funciona hasta el ${formatearFechaLarga(parsearMomento(datos.hasta))}.`,
         }),
         el('div', { class: 'acordeon-lista' }, datos.invitados.map((i) => el('div', { class: 'invitado' }, [
           el('div', { class: 'invitado-quien' }, [
-            el('span', { texto: i.nombre }),
-            el('span', { class: 'pista', texto: !i.url ? 'Sin enlace' : i.usado_en ? `La abrió ${formatearHace(new Date(i.usado_en))}` : 'Aún no la ha abierto' }),
+            el('span', { texto: esGeneral(i) ? 'Para todos' : i.nombre }),
+            el('span', { class: 'pista', texto: estadoDe(i) }),
             i.url ? el('div', { class: 'invitado-verbos' }, [
-              el('a', { class: 'enlace-discreto', href: i.url.replace('/e/#', '/e/?vista=casa#'), target: '_blank', rel: 'noopener' }, ['Ver cómo la ve']),
+              el('a', { class: 'enlace-discreto', href: i.url.replace('/e/#', '/e/?vista=casa#'), target: '_blank', rel: 'noopener' }, [esGeneral(i) ? 'Ver cómo se ve' : 'Ver cómo la ve']),
               verbo('Quitar', () => quitar(i), 'enlace-discreto'),
             ]) : null,
           ]),
-          el('button', { class: 'boton-mini', type: 'button', 'aria-label': `Enviar a ${i.nombre}`, onclick: (e) => enviar(i, e.currentTarget) }, ['Enviar']),
+          el('button', { class: 'boton-mini', type: 'button', 'aria-label': esGeneral(i) ? 'Enviar el enlace para todos' : `Enviar a ${i.nombre}`, onclick: (e) => enviar(i, e.currentTarget) }, ['Enviar']),
         ]))),
       );
       if (conEnlace.length > 1) nodo.append(el('div', { class: 'acciones en-su-sitio' }, [verbo('Quitar todos', () => quitar(), 'enlace-discreto')]));
