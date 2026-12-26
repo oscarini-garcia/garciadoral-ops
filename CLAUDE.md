@@ -120,8 +120,8 @@ pendiente. El hook lo inyecta al final del mapa.
   formulario es de antes de esto. **«Lo trae» se elige entre la gente**
   (`vistas/quien-lo-trae.js`): `plato.lo_traen` (migración `0040`) lleva personas,
   `familia:<id>` o `casa`, y `lo_trae` los nombres por escrito. Desde la
-  2.14.1 quien está en varias familias sale ahí una sola vez (`sinRepetirGente`);
-  «Quién viene» sigue enseñándolo en todas. Queda: confirmar en el
+  2.14.1 quien está en varias familias sale ahí una sola vez (`sinRepetirGente`),
+  y desde la 2.15.2 también en «Quién viene». Queda: confirmar en el
   teléfono el teclado al abrir un formulario.
 - **Cuánto hay de cada plato, y las recetas desde Claude (2.7.0).** `plato.cantidad`
   y `plato.nota` son texto libre (migración `0039`) y no entran en la cuenta de

@@ -28,6 +28,15 @@ export const NOVEDADES = [
     ],
   },
   {
+    version: '2.15.2',
+    fecha: '2026-12-26',
+    titulo: 'Quién viene, sin repetir',
+    lineas: [
+      'Al elegir quién viene a una comida, cada persona sale una sola vez, aunque esté en varias familias.',
+      'Marcar una familia sigue eligiendo a toda su gente.',
+    ],
+  },
+  {
     version: '2.15.1',
     fecha: '2026-12-26',
     titulo: 'Tu nombre, arriba',
