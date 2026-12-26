@@ -28,6 +28,9 @@ import {
   VEREDICTOS, cenaDe, deLasDeSiempre, elegirPropuesta, escribirNoche, hayCenas, laQueHay, nochesDeLaSemana,
   platoDe, platoDeLasNinas, recetaPorId, recetas, usoDeReceta, vaciarNoche, veredictoDeReceta,
 } from '../cenas.js';
+import { TOPE_DE_CUANTO, TOPE_DE_NOTA_DE_PLATO } from '../compra-reglas.js';
+import { cantidadEnProporcion, ingredientesEnProporcion, lineasDe, notaConCuando } from '../receta-cantidades.js';
+import { barraParaAfinar, conversacion } from './afinar.js';
 
 /** El lunes de la semana que se está mirando. Se pierde al cerrar sesión. */
 let lunesVisto = null;
@@ -561,23 +564,32 @@ function abrirRecetario(ctx) {
   ], { clave: 'recetario', otraVez: () => abrirRecetario(ctx) });
 }
 
-/** Una receta para mirarla; se cambia en su formulario. */
-export function abrirReceta(ctx, id) {
+/** Una receta para mirarla; se cambia en su formulario, y la barra de abajo lleva
+ *  a él ya hablando. Desde un plato del menú, `delPlato` es lo que ese formulario
+ *  necesita de él: `{ plato, comensales }`. */
+export function abrirReceta(ctx, id, delPlato = {}) {
   const receta = recetaPorId(ctx.vista.datos, id);
   if (!receta) return;
-  abrirPantalla(receta.nombre, (cuerpo) => {
+  abrirPantalla(receta.nombre, (cuerpo, capa) => {
+    if (delPlato.plato) {
+      cuerpo.append(el('div', { class: 'grupo' }, [
+        el('p', { class: 'grupo-titulo', texto: 'En el menú' }),
+        el('div', { class: 'receta-menu' }, [el('div', {}, resumenDelMenu(delPlato.plato.leer()))]),
+      ]));
+    }
     const pie = [receta.como, receta.tiempo ? `${receta.tiempo} min` : null, receta.etiquetas].filter(Boolean).join(' · ');
     if (pie) cuerpo.append(el('p', { class: 'pista', texto: pie }));
-    cuerpo.append(bloqueDeReceta(receta, ctx));
+    cuerpo.append(bloqueDeReceta(receta, ctx, delPlato));
     if (receta.nota) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         el('p', { class: 'grupo-titulo', texto: 'Nota' }), el('p', { texto: receta.nota }),
       ]));
     }
+    barraParaAfinar(capa, () => abrirFormularioReceta(ctx, id, { ...delPlato, hablar: true }));
   }, [
-    botonIcono('editar', { etiqueta: 'Editar la receta', onclick: () => abrirFormularioReceta(ctx, id) }),
+    botonIcono('editar', { etiqueta: 'Editar la receta', onclick: () => abrirFormularioReceta(ctx, id, delPlato) }),
     quitarReceta(ctx, receta, volver),
-  ], { clave: `receta:${id}`, otraVez: () => abrirReceta(ctx, id) });
+  ], { clave: `receta:${id}`, otraVez: () => abrirReceta(ctx, id, delPlato) });
 }
 
 const quitarReceta = (ctx, receta, despues = () => {}) => botonIcono('borrar', {
@@ -633,7 +645,8 @@ function recetario(cuerpo, ctx) {
 
 // ------------------------------------------------------------ La receta --
 
-const lineasDe = (texto) => String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
+/** Lo más que viaja de la nota de una receta al afinarla. */
+const TOPE_DE_NOTA_QUE_VIAJA = 1500;
 
 /** Pide la receta a la IA y la guarda en el recetario. Lo que ya estuviera
  *  escrito a mano en el tiempo se respeta. */
@@ -655,7 +668,7 @@ async function completarReceta(receta) {
  * guardados para la próxima vez (specs/propuesta-recurrentes-y-recetas.html,
  * C1). Se corrigen a mano desde el recetario.
  */
-function bloqueDeReceta(receta, ctx) {
+function bloqueDeReceta(receta, ctx, delPlato = {}) {
   const nodo = el('div', { class: 'grupo receta-escrita' });
   const pintar = (r) => {
     vaciar(nodo);
@@ -681,9 +694,10 @@ function bloqueDeReceta(receta, ctx) {
       nodo.append(boton);
       return;
     }
+    if (r.cuando) nodo.append(el('p', { class: 'grupo-titulo', texto: 'Cuándo se hace' }), el('p', { class: 'receta-cuando', texto: r.cuando }));
     if (ingredientes.length) {
       nodo.append(
-        el('p', { class: 'grupo-titulo', texto: `Ingredientes · ${ingredientes.length}` }),
+        el('p', { class: 'grupo-titulo', texto: r.raciones ? `Ingredientes · para ${r.raciones}` : `Ingredientes · ${ingredientes.length}` }),
         el('ul', { class: 'receta-ingredientes' }, ingredientes.map((i) => el('li', { texto: i }))),
       );
     }
@@ -695,7 +709,7 @@ function bloqueDeReceta(receta, ctx) {
     }
     nodo.append(el('button', {
       class: 'enlace-discreto', type: 'button',
-      onclick: () => { toque(); abrirFormularioReceta(ctx, r.id); },
+      onclick: () => { toque(); abrirFormularioReceta(ctx, r.id, delPlato); },
     }, ['Corregir la receta']));
   };
   pintar(receta);
@@ -741,188 +755,349 @@ export function abrirElegirReceta(ctx, { actual = null, alElegir }) {
   });
 }
 
-/**
- * El formulario de una receta. Con `plato` es la de un plato del menú que no
- * tenía (`specs/propuesta-receta-en-un-plato.html`, B1): nace con su nombre y
- * para sus comensales, se puede elegir una del recetario en vez de escribirla, y
- * `alElegir` recibe el identificador de la que quede.
- */
-export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null, alElegir = null } = {}) {
-  const receta = id ? recetaPorId(ctx.vista.datos, id) : null;
+/** Cuánto y cómo dice el menú que es un plato, tal como se lee en su receta. */
+const resumenDelMenu = ({ cantidad, nota }) => [
+  el('p', { class: 'receta-menu-cantidad', texto: cantidad || 'Sin cantidad' }),
+  nota ? el('p', { class: 'receta-menu-nota', texto: nota }) : null,
+];
 
-  abrirFormulario(receta ? receta.nombre : 'Una receta', (cuerpo) => {
+/**
+ * El formulario de una receta. Con `plato` es la de un plato del menú
+ * (`specs/propuesta-afinar-la-receta.html`, E1): `{ id, nombre, leer, alGuardar,
+ * dia }`, y lo que el menú dice de él va arriba y se guarda con la receta. Si el
+ * plato no tenía, nace con su nombre y para sus comensales, se puede elegir una
+ * del recetario en vez de escribirla, y `alElegir` recibe el identificador de la
+ * que quede. Con `hablar` se abre con la barra lista para escribir.
+ */
+export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null, alElegir = null, hablar = false } = {}) {
+  const receta = id ? recetaPorId(ctx.vista.datos, id) : null;
+  const nueva = Boolean(plato && !receta);
+
+  abrirFormulario(receta ? receta.nombre : 'Una receta', (cuerpo, capa) => {
     const nombre = entrada({ value: receta?.nombre || plato?.nombre || '', placeholder: 'Lubina a la plancha' });
     const como = entrada({ value: receta?.como || '', placeholder: 'Plancha' });
     const tiempo = entrada({ value: receta?.tiempo ?? '', placeholder: '15', inputmode: 'numeric' });
     const etiquetas = entrada({ value: receta?.etiquetas || '', placeholder: 'ligera, proteína, verdura' });
-    const nota = el('textarea', { rows: '3', placeholder: 'Sal a la lubina, plancha fuerte y limón al final' });
-    nota.value = receta?.nota || '';
-    const ingredientes = el('textarea', { rows: '4', placeholder: 'Uno por línea' });
-    ingredientes.value = receta?.ingredientes || '';
-    const pasos = el('textarea', { rows: '5', placeholder: 'Un paso por línea' });
-    pasos.value = receta?.pasos || '';
+    const cuadro = (valor, rows, placeholder, maxlength) => {
+      const nodo = el('textarea', { rows, placeholder, maxlength });
+      nodo.value = valor || '';
+      return nodo;
+    };
+    const cuando = cuadro(receta?.cuando, '1', 'Todo el mismo día', 200);
+    const nota = cuadro(receta?.nota, '3', 'Sal a la lubina, plancha fuerte y limón al final');
+    const ingredientes = cuadro(receta?.ingredientes, '4', 'Uno por línea');
+    const pasos = cuadro(receta?.pasos, '5', 'Un paso por línea');
+    const delMenu = plato?.leer() || {};
+    const menuCantidad = cuadro(delMenu.cantidad, '1', '2 kg, 3 bandejas', TOPE_DE_CUANTO);
+    const menuNota = cuadro(delMenu.nota, '1', 'Se hornea la víspera', TOPE_DE_NOTA_DE_PLATO);
     // Se leen enteros aunque el formulario quede largo.
-    const medir = [ingredientes, pasos, nota].map(crecerConTexto);
+    const medir = [cuando, ingredientes, pasos, nota, menuCantidad, menuNota].map(crecerConTexto);
 
     // Para invitados: se ofrece en las comidas con gente y no en las cenas de
     // diario (`specs/compra-y-comidas-con-invitados.md` §6).
-    let paraInvitados = Boolean(plato || receta?.para_invitados);
-    const cuando = el('div', { class: 'seg', role: 'group', 'aria-label': 'Para cuándo' });
-    const pintarCuando = () => {
-      vaciar(cuando);
+    let paraInvitados = Boolean(nueva || receta?.para_invitados);
+    const paraQue = el('div', { class: 'seg', role: 'group', 'aria-label': 'Para cuándo' });
+    const pintarParaQue = () => {
+      vaciar(paraQue);
       for (const [valor, texto] of [[false, 'De diario'], [true, 'Para invitados']]) {
-        cuando.append(el('button', {
+        paraQue.append(el('button', {
           type: 'button', 'aria-pressed': valor === paraInvitados ? 'true' : 'false',
-          onclick: () => { paraInvitados = valor; pintarCuando(); },
+          onclick: () => { paraInvitados = valor; pintarParaQue(); },
         }, [texto]));
       }
     };
-    pintarCuando();
+    pintarParaQue();
 
-    const raciones = entrada({ value: receta?.raciones || comensales || '', placeholder: 'Los de casa', inputmode: 'numeric' });
-
-    // Ingredientes y pasos se escriben a mano o se piden a la IA, y lo pedido cae
-    // en los campos para corregirlo antes de guardar. Sin receta, el campo de
-    // arriba dice cómo se quiere; con ella, qué cambiar, y un cambio lo corrige
-    // todo a la vez (`specs/propuesta-refinar-la-receta.html`, A1 · B1 · C2 · D1).
-    const campos = { nombre, como, tiempo, raciones, etiquetas, ingredientes, pasos };
-    const enPantalla = () => Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, c.value]));
+    // ---- Para cuántos: lo único que se ajusta sin hablar (B3) ----
     const deCasa = (ctx.vista.datos.personas || []).filter((p) => p.circulo === 'familia').length;
-    const cuantosSon = () => Number.parseInt(raciones.value, 10) || deCasa;
-    // Para cuántos son las cantidades que hay escritas, que no siempre es lo que
-    // dice el campo: entre uno y otro sale «Ajustar».
-    let escritasPara = cuantosSon();
-    let vuelta = null;
-    let ocupada = false;
+    const raciones = entrada({
+      value: receta?.raciones || (nueva && comensales) || '', placeholder: 'Los de casa', inputmode: 'numeric', 'aria-label': 'Para cuántos',
+    });
+    const cuantosSon = () => Math.min(Number.parseInt(raciones.value, 10) || deCasa, 200);
+    // De donde sale la proporción: siempre de lo escrito y no de lo ya
+    // redondeado, para que subir y bajar deje lo mismo que había.
+    let base;
+    const fijarBase = () => { base = { para: cuantosSon(), ingredientes: ingredientes.value, menu: menuCantidad.value }; };
+    fijarBase();
+    // Los pasos nombran cantidades que solo sabe corregir la IA.
+    let pasosPara = cuantosSon();
+    let cuandoCopiado = cuando.value.trim();
 
-    const orientacion = entrada({ maxlength: 300, autocomplete: 'off' });
-    const campoOrientacion = campo('Cómo la quieres', orientacion);
-    const rotulo = el('span');
-    const pedir = el('button', { class: 'boton-mini receta-pedir', type: 'button' }, [icono('destello'), rotulo]);
-    const deshacer = el('button', { class: 'boton-mini', type: 'button', hidden: true });
-    const queHaCambiado = el('p', { class: 'pista', role: 'status' });
-    const rotuloAjustar = el('span');
-    const ajustar = el('button', { class: 'boton-mini receta-pedir', type: 'button', hidden: true }, [icono('destello'), rotuloAjustar]);
-
-    /** Qué haría el botón ahora mismo: es también lo que dice. */
-    const queHace = () => {
-      const [conIngredientes, conPasos] = [ingredientes.value.trim(), pasos.value.trim()];
-      if (!conIngredientes && !conPasos) return 'escribir';
-      if (orientacion.value.trim()) return 'cambiar';
-      return conIngredientes && conPasos ? 'otra' : 'completar';
-    };
-    const ponerRotulos = () => {
-      if (ocupada) return;
-      const hace = queHace();
-      const escrita = hace !== 'escribir';
-      if (!ingredientes.value.trim()) escritasPara = cuantosSon();
-      campoOrientacion.querySelector('label').textContent = escrita ? 'Qué cambiarías' : 'Cómo la quieres';
-      orientacion.placeholder = escrita ? 'Sin nata, más rápida…' : 'Sin queso, al horno…';
-      rotulo.textContent = { escribir: 'Escribirla con IA', cambiar: 'Cambiarla', otra: 'Otra versión', completar: 'Completarla' }[hace];
-      ajustar.hidden = !ingredientes.value.trim() || !escritasPara || cuantosSon() === escritasPara;
-      rotuloAjustar.textContent = `Ajustar de ${escritasPara} a ${cuantosSon()}`;
-    };
+    const campos = { nombre, como, tiempo, raciones, etiquetas, ingredientes, pasos, cuando, nota, menuCantidad, menuNota };
+    const enPantalla = () => Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, c.value]));
     const quitarSenales = () => {
       for (const c of Object.values(campos)) { c.classList.remove('cambiado'); c.quitarSenal?.(); }
+      resumen?.classList.remove('cambiado');
     };
     const poner = (valores) => {
       for (const [k, c] of Object.entries(campos)) if (k in valores) c.value = valores[k];
       medir.forEach((m) => m());
+      pintarMenu();
     };
+
+    // ---- En el menú: lo que dirá el plato al volver (E1) ----
+    let resumen = null;
+    const camposDelMenu = el('div', { hidden: true }, [campo('Cantidad', menuCantidad), campo('Nota', menuNota)]);
+    const pintarMenu = () => {
+      if (resumen) vaciar(resumen.firstChild).append(...resumenDelMenu({ cantidad: menuCantidad.value.trim(), nota: menuNota.value.trim() }).filter(Boolean));
+    };
+    if (plato) {
+      resumen = el('div', { class: 'receta-menu' }, [
+        el('div'),
+        botonIcono('editar', {
+          etiqueta: 'Corregir lo que dice el menú',
+          onclick: () => {
+            toque();
+            resumen.hidden = true;
+            camposDelMenu.hidden = false;
+            medir.forEach((m) => m());
+            menuCantidad.focus();
+          },
+        }),
+      ]);
+      pintarMenu();
+      cuerpo.append(el('div', { class: 'grupo' }, [el('p', { class: 'grupo-titulo', texto: 'En el menú' }), resumen, camposDelMenu]));
+    }
+    const copiarCuando = () => {
+      const dice = cuando.value.trim();
+      if (!plato || dice === cuandoCopiado) return;
+      menuNota.value = notaConCuando(menuNota.value, cuandoCopiado, dice).slice(0, TOPE_DE_NOTA_DE_PLATO);
+      cuandoCopiado = dice;
+      medir.forEach((m) => m());
+      pintarMenu();
+    };
+    cuando.addEventListener('change', copiarCuando);
+
+    const avisoDePasos = el('div', { class: 'receta-ajustar', hidden: true }, [
+      el('p', { class: 'pista', role: 'status' }),
+      el('button', { class: 'boton-mini receta-pedir', type: 'button', onclick: () => { toque(); charla.abrir(); pedir(ponerPasos().pide, ponerPasos().texto); } }, [
+        icono('destello'), 'Poner los pasos al día',
+      ]),
+    ]);
+    const ponerPasos = () => ({ texto: `Los pasos, para ${cuantosSon()}`, pide: `Pon los pasos al día para ${cuantosSon()}, y deja los ingredientes como están` });
+    const ajustar = () => {
+      const para = cuantosSon();
+      if (para > 0 && base.para > 0) {
+        const factor = para / base.para;
+        quitarSenales();
+        ingredientes.value = ingredientesEnProporcion(base.ingredientes, factor);
+        menuCantidad.value = cantidadEnProporcion(base.menu, factor).slice(0, TOPE_DE_CUANTO);
+        medir.forEach((m) => m());
+        pintarMenu();
+      }
+      mirarPasos();
+    };
+    const mirarPasos = () => {
+      if (!pasos.value.trim()) pasosPara = cuantosSon();
+      avisoDePasos.hidden = pasosPara === cuantosSon();
+      avisoDePasos.firstChild.textContent = `Las cantidades son para ${cuantosSon()}; los pasos siguen escritos para ${pasosPara}.`;
+      charla?.actualizar();
+    };
+    const mover = (cuanto) => () => {
+      toque();
+      raciones.value = String(Math.max(1, Math.min(200, cuantosSon() + cuanto)));
+      ajustar();
+    };
+    const paso = el('div', { class: 'paso receta-para' }, [
+      el('button', { type: 'button', 'aria-label': 'Uno menos', onclick: mover(-1) }, ['−']),
+      raciones,
+      el('button', { type: 'button', 'aria-label': 'Uno más', onclick: mover(1) }, ['+']),
+    ]);
+    raciones.addEventListener('input', ajustar);
+    raciones.addEventListener('focus', () => raciones.select());
+    // Lo que se corrige a mano es la medida nueva de la que partir.
+    for (const c of [ingredientes, menuCantidad]) c.addEventListener('input', () => fijarBase());
+    menuCantidad.addEventListener('input', pintarMenu);
+    menuNota.addEventListener('input', pintarMenu);
+    pasos.addEventListener('input', () => mirarPasos());
+
+    // ---- Afinarla hablando (A1 · D1) ----
+    // Cada turno guarda cómo estaba todo antes: deshacerlo vuelve ahí, y se lleva
+    // también lo que se pidió después.
+    let turnos = [];
+    let deshechos = null;
+    const foto = () => ({ valores: enPantalla(), base, pasosPara, cuandoCopiado });
+    const revelar = ({ valores, ...resto }) => {
+      ({ base, pasosPara, cuandoCopiado } = resto);
+      quitarSenales();
+      poner(valores);
+      mirarPasos();
+    };
+    const queHace = () => {
+      const [conIngredientes, conPasos] = [ingredientes.value.trim(), pasos.value.trim()];
+      if (!conIngredientes && !conPasos) return 'escribir';
+      return conIngredientes && conPasos ? 'cambiar' : 'completar';
+    };
+    const atajos = () => {
+      const hace = queHace();
+      if (hace === 'escribir') return [{ texto: 'Escribirla con IA', pide: '', destello: true }];
+      const otros = comensales && comensales !== cuantosSon()
+        ? { texto: `Para los ${comensales} que sois`, pide: `Para ${comensales}` } : { texto: 'Menos gente' };
+      return [
+        hace === 'completar' ? { texto: 'Completarla', pide: '', destello: true } : null,
+        pasosPara !== cuantosSon() ? ponerPasos() : null,
+        otros,
+        { texto: 'La víspera', pide: 'Hacerla la víspera y el mismo día solo terminarla' },
+        { texto: 'Más rápida', pide: 'Más rápida de hacer' },
+        { texto: 'Otra versión', pide: null },
+      ].filter(Boolean);
+    };
+    const NOMBRES = {
+      nombre: 'el nombre', ingredientes: 'los ingredientes', pasos: 'los pasos', tiempo: 'los minutos',
+      como: 'cómo se cocina', raciones: 'para cuántos', etiquetas: 'las etiquetas', cuando: 'cuándo se hace',
+      nota: 'la nota', menuCantidad: 'la cantidad del menú', menuNota: 'la nota del menú',
+    };
+    const CON_LINEAS = ['ingredientes', 'pasos', 'nota'];
     /** Señala lo que es distinto de `antes` y dice qué campos son. */
     const senalar = (antes) => {
       quitarSenales();
-      const nombres = {
-        nombre: 'el nombre', ingredientes: 'los ingredientes', pasos: 'los pasos', tiempo: 'los minutos',
-        como: 'cómo se cocina', raciones: 'para cuántos', etiquetas: 'las etiquetas',
-      };
-      const cambiados = Object.keys(nombres).filter((k) => campos[k].value.trim() !== antes[k].trim());
+      const cambiados = Object.keys(NOMBRES).filter((k) => campos[k].value.trim() !== antes[k].trim());
       for (const k of cambiados) {
-        if (k !== 'ingredientes' && k !== 'pasos') { campos[k].classList.add('cambiado'); continue; }
+        if (k.startsWith('menu')) resumen?.classList.add('cambiado');
+        if (!CON_LINEAS.includes(k)) { campos[k].classList.add('cambiado'); continue; }
         const habia = new Set(lineasDe(antes[k]));
-        senalarLineas(campos[k], new Set(lineasDe(campos[k].value).filter((l) => !habia.has(l))));
+        senalarLineas(campos[k], new Set(campos[k].value.split('\n').filter((l) => l.trim() && !habia.has(l.trim()))));
       }
-      queHaCambiado.textContent = cambiados.length
-        ? `Ha cambiado ${new Intl.ListFormat('es').format(cambiados.map((k) => nombres[k]))}.`
-        : 'No ha cambiado nada.';
+      return cambiados.map((k) => NOMBRES[k]);
+    };
+    /** Lo contestado, en los campos. Al escribirla o completarla, lo que ya
+     *  estaba puesto se respeta; un resumen o una nota no se vacían nunca. */
+    const aplicar = (escrita, hace, antes) => {
+      const nuevo = { ingredientes: escrita.ingredientes.join('\n'), pasos: escrita.pasos.join('\n') };
+      const datos = { tiempo: escrita.tiempo, como: escrita.como, etiquetas: escrita.etiquetas };
+      if (hace === 'cambiar') {
+        Object.assign(datos, { nombre: escrita.nombre, raciones: escrita.raciones });
+        // Una nota más larga de lo que viaja volvería cortada.
+        if (antes.nota.trim() && antes.nota.length <= TOPE_DE_NOTA_QUE_VIAJA) datos.nota = escrita.nota;
+      }
+      for (const [k, valor] of Object.entries(datos)) {
+        if (valor && (hace === 'cambiar' || !antes[k].trim())) nuevo[k] = String(valor);
+      }
+      if (escrita.cuando !== undefined && (hace === 'cambiar' || !antes.cuando.trim())) nuevo.cuando = escrita.cuando;
+      if (plato) {
+        if (escrita.menu_cantidad) nuevo.menuCantidad = escrita.menu_cantidad;
+        if (escrita.menu_nota) nuevo.menuNota = escrita.menu_nota;
+      }
+      // El campo vacío ya dice «los de casa»: no hace falta escribirlo.
+      if (!antes.raciones.trim() && Number(nuevo.raciones) === deCasa) delete nuevo.raciones;
+      poner(nuevo);
+      copiarCuando();
+      fijarBase();
+      pasosPara = cuantosSon();
+    };
+    const ensenarLoCambiado = () => {
+      // Los ingredientes antes que nada: es lo que se quiere ver de un cambio.
+      const primero = [ingredientes.parentElement.querySelector('mark'), cuando.classList.contains('cambiado') ? cuando : null,
+        capa.desplazador.querySelector('.senal-de-lineas mark'), capa.desplazador.querySelector('.cambiado')].find(Boolean);
+      const caja = capa.desplazador.getBoundingClientRect();
+      const suya = primero?.getBoundingClientRect();
+      if (suya && (suya.top < caja.top || suya.bottom > caja.bottom)) primero.scrollIntoView({ block: 'center', behavior: 'smooth' });
     };
 
-    const pedirla = async (hace) => {
+    const deshacer = (turno) => {
+      const donde = turnos.indexOf(turno);
+      if (donde < 0) return;
+      const ahora = foto();
+      const fuera = turnos.splice(donde);
+      deshechos?.remove();
+      revelar(turno.antes);
+      const nodos = [];
+      for (let n = turno.nodo; n;) { const otro = n.nextSibling; nodos.push(n); n.remove(); n = otro; }
+      const linea = charla.deshecho(`Como antes de «${turno.dicho}».`, () => {
+        linea.remove();
+        deshechos = null;
+        charla.reponer(nodos);
+        turnos.push(...fuera);
+        revelar(ahora);
+        senalar(turno.antes.valores);
+      });
+      deshechos = linea;
+    };
+
+    let ocupada = false;
+    const pedir = async (pide, dicho) => {
       if (ocupada) return;
       if (!nombre.value.trim()) { avisar('Ponle antes un nombre'); nombre.focus(); return; }
-      toque();
-      const antes = enPantalla();
-      const pedido = orientacion.value;
-      ocupada = true;
-      for (const boton of [pedir, ajustar, deshacer]) boton.disabled = true;
-      (hace === 'ajustar' ? rotuloAjustar : rotulo).textContent = hace === 'ajustar' ? 'Ajustando…'
-        : hace === 'cambiar' ? 'Cambiando la receta…' : 'Escribiendo la receta…';
-      try {
-        const escrita = await pedirReceta(id, {
-          ...antes, nombre: antes.nombre.trim(), raciones: String(cuantosSon() || ''),
-          cantidad: plato?.cantidad, nota: nota.value.trim() || plato?.nota, para_invitados: paraInvitados,
-          orientacion: hace === 'cambiar' || hace === 'escribir' ? pedido : '',
-          otra: hace === 'otra', ajustar_desde: hace === 'ajustar' ? escritasPara : null,
-        });
-        if (!escrita.ingredientes.length) throw new Error('sin receta');
-        if (JSON.stringify(antes) !== JSON.stringify(enPantalla())) {
-          // Lo que se haya escrito mientras tanto es de quien lo escribe.
-          avisar('Has cambiado la receta mientras se escribía: se queda la tuya');
-        } else {
-          const nuevo = { ingredientes: escrita.ingredientes.join('\n'), pasos: escrita.pasos.join('\n') };
-          const datos = { tiempo: escrita.tiempo, como: escrita.como, etiquetas: escrita.etiquetas };
-          if (hace === 'cambiar') Object.assign(datos, { nombre: escrita.nombre, raciones: escrita.raciones });
-          for (const [k, valor] of Object.entries(datos)) {
-            // Al escribirla o completarla, lo que ya estaba puesto se respeta.
-            if (valor && (!['escribir', 'completar'].includes(hace) || !antes[k].trim())) nuevo[k] = String(valor);
-          }
-          // El campo vacío ya dice «los de casa»: no hace falta escribirlo.
-          if (!antes.raciones.trim() && Number(nuevo.raciones) === deCasa) delete nuevo.raciones;
-          vuelta = { valores: antes, escritasPara, orientacion: pedido, deshecho: false };
-          poner(nuevo);
-          escritasPara = cuantosSon();
-          orientacion.value = '';
-          deshacer.textContent = 'Deshacer';
-          deshacer.hidden = false;
-          if (hace === 'escribir') { quitarSenales(); queHaCambiado.textContent = 'Escrita. Corrígela, o di arriba qué cambiarías.'; }
-          else senalar(antes);
-        }
-      } catch {
-        avisar('No se ha podido escribir la receta; prueba otra vez');
+      deshechos?.remove();
+      deshechos = null;
+      const hace = queHace();
+      // «Menos gente» no dice cuánta: se pregunta sin gastar una petición.
+      if (pide === 'Menos gente') {
+        charla.mio(dicho);
+        const menos = [0.75, 0.5, 0.25].map((f) => Math.max(1, Math.round(cuantosSon() * f)));
+        charla.suyo('¿Para cuántos?', { opciones: [...new Set(menos)].filter((n) => n < cuantosSon()).map((n) => `Para ${n}`) });
+        return;
       }
+      const antes = foto();
+      const mia = charla.mio(dicho);
+      charla.vaciarCuadro();
+      ocupada = true;
+      charla.ocupar(true);
+      const espera = charla.suyo(hace === 'escribir' ? 'Escribiendo la receta…' : 'Cambiando la receta…', { pensando: true });
+      let contestado;
+      let fallo = null;
+      try {
+        const v = antes.valores;
+        contestado = await pedirReceta(id, {
+          nombre: v.nombre.trim(), como: v.como, tiempo: v.tiempo, etiquetas: v.etiquetas, ingredientes: v.ingredientes, pasos: v.pasos,
+          raciones: String(cuantosSon() || ''), para_invitados: paraInvitados, conversa: true,
+          cuando: v.cuando, nota: v.nota.length <= TOPE_DE_NOTA_QUE_VIAJA ? v.nota : '',
+          menu: plato ? { cantidad: v.menuCantidad, nota: v.menuNota } : null, dia: plato?.dia,
+          pasos_para: pasosPara, hablado: turnos.map((t) => ({ pide: t.pide || t.dicho, dice: t.dice })),
+          orientacion: pide || '', otra: pide === null,
+        });
+        if (!contestado.pregunta && !contestado.ingredientes.length) throw new Error('sin receta');
+      } catch (error) { fallo = error; }
       ocupada = false;
-      for (const boton of [pedir, ajustar, deshacer]) boton.disabled = false;
-      ponerRotulos();
+      espera.remove();
+      charla.ocupar(false);
+      if (!charla.nodo.isConnected) return;
+      const turno = { pide, dicho, antes, nodo: mia, dice: '' };
+      if (fallo) {
+        charla.suyo(navigator.onLine === false ? 'No hay conexión. Para cuántos sí se puede cambiar aquí mismo.' : 'No he podido; prueba otra vez.');
+        if (pide && pide === dicho) charla.devolver(pide);
+        return;
+      }
+      if (contestado.pregunta) {
+        turno.dice = contestado.pregunta;
+        turnos.push(turno);
+        charla.suyo(contestado.pregunta, { opciones: contestado.opciones });
+        return;
+      }
+      if (JSON.stringify(antes.valores) !== JSON.stringify(enPantalla())) {
+        // Lo que se haya escrito mientras tanto es de quien lo escribe.
+        charla.suyo('Has cambiado la receta mientras la leía, así que dejo la tuya. Pídemelo otra vez.');
+        if (pide && pide === dicho) charla.devolver(pide);
+        return;
+      }
+      aplicar(contestado, hace, antes.valores);
+      const cambiado = senalar(antes.valores);
+      if (hace === 'escribir') quitarSenales();
+      turno.dice = contestado.dice || (hace === 'escribir' ? 'Escrita. Corrígela, o dime qué cambiarías.'
+        : cambiado.length ? `He cambiado ${new Intl.ListFormat('es').format(cambiado)}.` : 'No hay nada que cambiar.');
+      turnos.push(turno);
+      mirarPasos();
+      charla.suyo(turno.dice, { alDeshacer: cambiado.length ? () => deshacer(turno) : null });
+      ensenarLoCambiado();
     };
-    pedir.onclick = () => pedirla(queHace());
-    ajustar.onclick = () => pedirla('ajustar');
-    // Va y vuelve entre la de antes y la de ahora, así que no se pierde ninguna.
-    deshacer.onclick = () => {
-      toque();
-      const ahora = { valores: enPantalla(), escritasPara, orientacion: orientacion.value, deshecho: !vuelta.deshecho };
-      quitarSenales();
-      poner(vuelta.valores);
-      ({ escritasPara } = vuelta);
-      orientacion.value = vuelta.orientacion;
-      vuelta = ahora;
-      deshacer.textContent = vuelta.deshecho ? 'Rehacer' : 'Deshacer';
-      if (vuelta.deshecho) queHaCambiado.textContent = 'Está como antes del cambio.';
-      else senalar(vuelta.valores);
-      ponerRotulos();
-    };
-    for (const c of [...Object.values(campos), orientacion]) {
-      c.addEventListener('input', () => { c.classList.remove('cambiado'); ponerRotulos(); });
+    let charla = null;
+    charla = conversacion(capa, {
+      alPedir: pedir,
+      estado: () => ({
+        marcador: queHace() === 'escribir' ? 'Cómo la quieres' : 'Qué cambiarías', atajos: atajos(), siempre: queHace() === 'escribir',
+      }),
+    });
+    if (hablar) setTimeout(charla.enfocar, 340);
+    for (const [k, c] of Object.entries(campos)) {
+      c.addEventListener('input', () => {
+        c.classList.remove('cambiado');
+        if (k === 'ingredientes' || k === 'pasos') charla.actualizar();
+      });
     }
-    queHaCambiado.textContent = 'La IA rellena la receta y tú la corriges. Lo que cambie en una cosa lo cambia en las demás.';
-    ponerRotulos();
 
-    const campoRaciones = campo('Para cuántos', raciones);
-    campoRaciones.append(el('div', { class: 'receta-ajustar' }, [ajustar]));
-    cuerpo.append(
-      campoOrientacion,
-      el('div', { class: 'receta-con-ia' }, [el('div', { class: 'receta-verbos' }, [pedir, deshacer]), queHaCambiado]),
-    );
-    if (plato && recetas(ctx.vista.datos).length) {
+    const campoRaciones = campo('Para cuántos', paso);
+    campoRaciones.append(avisoDePasos);
+    if (nueva && recetas(ctx.vista.datos).length) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         filaConFlecha('Elegir del recetario', () => {
           toque();
@@ -933,29 +1108,32 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
 
     cuerpo.append(
       campo('Nombre', nombre),
-      campo('Cómo se cocina', como, 'Plancha, horno, vapor…'),
-      campo('Minutos', tiempo),
       campoRaciones,
+      campo('Minutos', tiempo),
+      campo('Cuándo se hace', cuando),
       campo('Ingredientes', ingredientes),
       campo('Pasos', pasos),
-      campo('Para cuándo', cuando, 'Las de invitados no se proponen para las cenas de diario.'),
-      campo('Etiquetas', etiquetas, 'Separadas por comas.'),
       campo('Nota', nota),
+      campo('Cómo se cocina', como, 'Plancha, horno, vapor…'),
+      campo('Para cuándo', paraQue, 'Las de invitados no se proponen para las cenas de diario.'),
+      campo('Etiquetas', etiquetas, 'Separadas por comas.'),
       el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', type: 'button',
           onclick: async () => {
             const texto = nombre.value.trim();
             if (!texto) { avisar('Ponle un nombre'); return; }
-            if (plato && recetas(ctx.vista.datos).some((r) => mismoNombre(r.nombre, texto))) {
+            if (nueva && recetas(ctx.vista.datos).some((r) => mismoNombre(r.nombre, texto))) {
               avisar('Ya hay una receta con ese nombre: elígela del recetario o cambia el nombre');
               return;
             }
+            copiarCuando();
             const minutos = Number.parseInt(tiempo.value, 10);
             const escritos = lineasDe(ingredientes.value).join('\n').slice(0, 4000) || null;
             const cuantos = Number.parseInt(raciones.value, 10);
             const para = Number.isFinite(cuantos) && cuantos > 0 ? Math.min(cuantos, 200) : null;
             const suya = id || nuevoId();
+            const otras = !(escritos === (receta?.ingredientes || null) && para === (receta?.raciones || null));
             await guardar('receta', suya, {
               nombre: texto,
               como: como.value.trim() || null,
@@ -965,11 +1143,15 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
               ingredientes: escritos,
               raciones: para,
               // Las cantidades calculadas eran de los ingredientes de antes.
-              ...(escritos === (receta?.ingredientes || null) && para === (receta?.raciones || null) ? {} : { ingredientes_datos: null }),
+              ...(otras ? { ingredientes_datos: null } : {}),
               para_invitados: paraInvitados ? 1 : 0,
               pasos: lineasDe(pasos.value).join('\n').slice(0, 4000) || null,
+              cuando: cuando.value.trim() || null,
               autor_id: receta?.autor_id || ctx.vista.yo.id,
               activo: 1,
+            });
+            await plato?.alGuardar({
+              cantidad: menuCantidad.value.trim(), nota: menuNota.value.trim(), otrasCantidades: otras,
             });
             toque('media');
             cerrarFormulario();

@@ -607,6 +607,7 @@ function detalleDeReceta(receta) {
     ...ingredientes.map((i) => `  - ${i}`),
     pasos.length ? 'Pasos:' : null,
     ...pasos.map((p, i) => `  ${i + 1}. ${p}`),
+    receta.cuando ? `Cuándo se hace: ${receta.cuando}` : null,
     receta.nota ? `Nota: ${receta.nota}` : null,
   ].filter(Boolean).join('\n');
 }
@@ -675,6 +676,7 @@ async function apuntarReceta(argumentos, contexto) {
       ingredientes_datos: ingredientes.map((i) => i.limpio),
       pasos: enTexto(argumentos.pasos, 'pasos'),
       tiempo: entero('minutos', 10000),
+      ...(llega(argumentos, 'cuando') ? { cuando: textoDe(argumentos.cuando, 'cuando', 200) || null } : {}),
       como: textoDe(argumentos.como, 'como', TOPE_DE_NOMBRE) || null,
       nota: textoDe(argumentos.nota, 'nota') || null,
       para_invitados: argumentos.para_invitados === true ? 1 : 0,
@@ -918,6 +920,7 @@ export function herramientasDeCompra(con) {
             },
           },
           pasos: { type: 'array', items: { type: 'string' }, description: 'Los pasos, uno por elemento.' },
+          cuando: cadena('Qué se hace cada día, si no se hace todo el mismo: «Hornear la víspera, regenerar el mismo día».'),
           minutos: { type: 'integer', minimum: 1, description: 'Lo que se tarda.' },
           como: cadena('Cómo se cocina, en una palabra: «Horno».'),
           nota: cadena('Una nota.'),

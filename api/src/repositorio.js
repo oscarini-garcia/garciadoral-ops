@@ -83,6 +83,8 @@ const CAMPOS = {
     // Para comidas con invitados, y sus ingredientes con cantidades
     // (`api/migraciones/0034_compra.unavez.sql`).
     'para_invitados', 'raciones', 'ingredientes_datos',
+    // Qué día se hace cada cosa (`0041_cuando_se_hace.unavez.sql`).
+    'cuando',
   ],
   // El menú de una comida con invitados y la compra, General o de esa comida
   // (`specs/compra-y-comidas-con-invitados.md` §10).

@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componerMaterialDeBorrador, componerMaterialDeReceta, interpretarReceta } from '../src/redaccion.js';
+import { componerMaterialDeBorrador, componerMaterialDeReceta, interpretarConversa, interpretarReceta } from '../src/redaccion.js';
 
 test('lee ingredientes, pasos y tiempo', () => {
   const texto = [
@@ -87,4 +87,37 @@ test('ajustar dice de cuántos a cuántos', () => {
     nombre: 'Sopa', ingredientes: '4 puerros', raciones: '20', ajustar_desde: 8,
   });
   assert.match(lineas.at(-1), /son para 8 personas: pásalas todas a 20/);
+});
+
+test('al conversar viajan el menú, el día, lo hablado y si los pasos son para otros', () => {
+  const { lineas } = componerMaterialDeBorrador({ cenas: [] }, {
+    nombre: 'Gratinado', conversa: true, dia: '2026-12-31', raciones: '20', pasos_para: 40,
+    ingredientes: '2,5 kg de patata', pasos: 'Hornear.', nota: 'Una.\n\nDos.', cuando: 'La víspera',
+    menu: { cantidad: '5 kg de patata, 2 fuentes', nota: '' }, orientacion: 'más queso',
+    hablado: [{ pide: 'Sin nata', dice: 'Quito la nata.' }, { pide: '' }, { pide: 'Más corta' }],
+  });
+  for (const linea of [
+    'La comida es el Jueves 31 de Diciembre.', 'Lo que dice el menú de cuánto se hace: 5 kg de patata, 2 fuentes',
+    'La nota del menú: nada todavía', 'La nota de la receta: Una. ¶ Dos.', 'Cuándo se hace: La víspera',
+    'Pidió: Sin nata', 'Contestaste: Quito la nata.', 'Pidió: Más corta', 'Lo que pide ahora: más queso',
+  ]) assert.ok(lineas.some((l) => l.toLowerCase() === linea.toLowerCase()), linea);
+  assert.ok(lineas.some((l) => /pasos se escribieron para 40/.test(l)));
+  assert.match(lineas.at(-1), /^Cambia lo escrito/);
+});
+
+test('la conversación trae qué ha cambiado y el resumen del menú, o una pregunta', () => {
+  const receta = interpretarConversa([
+    '**DICE:** Quito la nata y subo la leche a 2,25 l.', 'NOMBRE: Gratinado', 'PARA: 20', 'TIEMPO: 90 minutos',
+    'CUÁNDO: «Hornear la víspera»', 'MENÚ: 2,5 kg de patata, 1 fuente', 'NOTA MENÚ: Hornear la víspera ¶ La trae Ana', 'NOTA RECETA: -',
+    'INGREDIENTES', '- 2,5 kg de patata', 'PASOS', '1. Hornear.', '2. Dice: esperar.',
+  ].join('\n'));
+  assert.deepEqual(receta, {
+    ingredientes: ['2,5 kg de patata'], pasos: ['Hornear.', 'Dice: esperar.'], tiempo: 90, nombre: 'Gratinado', raciones: 20,
+    dice: 'Quito la nata y subo la leche a 2,25 l.', cuando: 'Hornear la víspera', menu_cantidad: '2,5 kg de patata, 1 fuente',
+    menu_nota: 'Hornear la víspera\nLa trae Ana', nota: '',
+  });
+  assert.deepEqual(interpretarConversa('PREGUNTA: ¿Más corta o con menos cosas?\nOPCIONES: Más corta | Menos cosas'), {
+    ingredientes: [], pasos: [], tiempo: null, pregunta: '¿Más corta o con menos cosas?', opciones: ['Más corta', 'Menos cosas'],
+  });
+  assert.deepEqual(interpretarConversa('DICE: No puedo.').ingredientes, []);
 });

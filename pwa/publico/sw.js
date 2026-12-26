@@ -14,7 +14,7 @@
 // Los módulos y los estilos se sirven de la caché antes que de la red, así que
 // un cambio en ellos no llega a quien ya tiene la aplicación abierta hasta que
 // esta constante cambia: es lo que reinstala el armazón y borra el anterior.
-const VERSION = 'agenda-v140';
+const VERSION = 'agenda-v141';
 
 // Lo que se espera a la red al abrir antes de enseñar lo guardado. Con mala
 // cobertura la petición no falla: se queda colgada, y la pantalla en blanco.
@@ -61,6 +61,7 @@ const ARMAZON = [
   '/js/sincronizacion.js',
   '/js/compra.js',
   '/js/compra-reglas.js',
+  '/js/receta-cantidades.js',
   '/js/celebraciones-reglas.js',
   '/js/sitios.js',
   '/js/pantallas.js',
@@ -79,6 +80,7 @@ const ARMAZON = [
   '/js/vistas/comensales.js',
   '/js/vistas/quien-lo-trae.js',
   '/js/vistas/sitios.js',
+  '/js/vistas/afinar.js',
   '/iconos/icono.svg',
   '/iconos/icono-192.png',
   '/iconos/icono-512.png',

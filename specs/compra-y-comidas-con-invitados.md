@@ -50,7 +50,7 @@ Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, P
 - **Quién viene** (2.7.0): se elige por familias o persona a persona, y lo elegido son los participantes del evento. Los comensales pasan a ser los que tienen nombre más los que no: poner nombre a alguien gasta uno de los que venían sin él. Son los de Gente; no se invita a nadie desde aquí.
 - **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.
 - **Cantidad y nota** en cada plato (2.7.0): un texto libre, «2 kg» o «9 a 10 litros», que se lee en el menú y no entra en la cuenta de la compra. La receta del plato, si la tiene, se abre desde su hoja.
-- **La receta desde el plato** (2.10.0; `specs/propuesta-receta-en-un-plato.html`, A1 · B1 · C2). La fila «Receta» está siempre: sin receta dice «Añadir» y abre el formulario con el nombre del plato y sus comensales. Se escribe a mano, se pide a la IA o se elige del recetario, y queda enlazada; «Cambiar de receta» pone otra o ninguna. La IA rellena los campos y no guarda nada. «Cómo la quieres» la orienta y, sobre algo ya escrito, pide un cambio. Tampoco aquí se envía la dieta de casa.
+- **La receta desde el plato** (2.10.0; `specs/propuesta-receta-en-un-plato.html`, A1 · B1 · C2). La fila «Receta» está siempre: sin receta dice «Añadir» y abre el formulario con el nombre del plato y sus comensales. Se escribe a mano, se pide a la IA o se elige del recetario, y queda enlazada; «Cambiar de receta» pone otra o ninguna. La IA rellena los campos y no guarda nada. Se afina hablando (§6). Tampoco aquí se envía la dieta de casa.
 - **«Lo trae…»:** se elige entre la gente (2.8.0; `specs/propuesta-pantallas-y-quien-lo-trae.html`, C4 · D1): una persona, varias, una familia entera o la casa donde se come, que va siempre la primera. Arriba están los tres últimos elegidos en ese teléfono; debajo, el buscador y todos por familias. Quien está en varias sale una sola vez (2.14.1), en la que encabeza o, si no encabeza ninguna, en la primera; una familia cuya gente sale toda en otras se sigue pudiendo elegir entera. El plato sigue en el menú y no suma nada a la compra.
 - **«Repasar los ingredientes»** y **«Compra · 12 por comprar»**, que abre la lista de esa comida.
 
@@ -77,13 +77,15 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 
 «Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa. Al editar, los ingredientes, los pasos y la nota se ven enteros: el cuadro crece con el texto y solo se desplaza el formulario (2.11.0).
 
-**Refinar una receta con IA** (2.11.0; `specs/propuesta-refinar-la-receta.html`, A1 · B1 · C2 · D1), en el formulario de cualquier receta:
+**Afinar una receta hablando** (2.15.0; `specs/propuesta-afinar-la-receta.html`, A1 · B3 · C2 · D1 · E1; sustituye al campo y los botones de la 2.11.0), en el formulario de cualquier receta:
 
-- sin receta, el campo dice «Cómo la quieres»; ya escrita, «Qué cambiarías», y el botón dice lo que hará: «Escribirla con IA», «Completarla», «Cambiarla» u «Otra versión»;
-- un cambio corrige a la vez ingredientes, pasos, minutos, cómo se cocina, para cuántos, etiquetas y, si deja de ser verdad, el nombre. La nota no se toca. Al escribirla o completarla, lo que ya estaba puesto se respeta;
-- lo cambiado sale señalado hasta que se toca, y «Deshacer» y «Rehacer» van y vienen entre la de antes y la de ahora;
-- al cambiar «Para cuántos» sale «Ajustar de 8 a 20»; si solo se corregía el número, se ignora;
-- una respuesta cortada se descarta entera, para no perder los últimos pasos.
+- **la barra** está al pie, con lo hablado justo encima: cerrada, a media altura o entera. Sin receta dice «Cómo la quieres» y ofrece «Escribirla con IA»; ya escrita, «Qué cambiarías», con atajos. También está en la receta que solo se lee, y abre el formulario ya hablando;
+- **la IA recuerda** lo pedido antes, contesta en una frase qué ha cambiado y, si algo se entiende de dos maneras, pregunta con respuestas de un toque. Una respuesta cortada se descarta entera;
+- un cambio corrige a la vez ingredientes, pasos, minutos, cómo se cocina, para cuántos, cuándo se hace, etiquetas y, si deja de ser verdad, el nombre y la nota. Al escribirla o completarla, lo que ya estaba puesto se respeta;
+- **se aplica en el acto** y sale señalado. Cada respuesta lleva un icono que vuelve a como estaba antes de ella, y se lleva lo pedido después; lo deshecho se puede rehacer hasta la siguiente petición;
+- **«Para cuántos»** lleva − y +, y ajusta en proporción los ingredientes y la cantidad del menú, sin IA ni conexión (`pwa/publico/js/receta-cantidades.js`). Los pasos solo los corrige la IA: si nombran cantidades para otros, se dice y se ofrece «Poner los pasos al día». Un solo ingrediente se cambia hablando o escribiéndolo;
+- **«Cuándo se hace»** es una frase para toda la receta, y se copia a la nota del plato;
+- **«En el menú»**, arriba, solo si se abrió desde un plato: su cantidad y su nota, que cambian a la vez que la receta, se corrigen con el lápiz y se guardan con ella. En los demás platos con la misma receta no cambia nada. La compra tampoco cambia sola: si ya estaba hecha, el plato ofrece «Repasar la compra».
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 
@@ -108,7 +110,7 @@ Claude tiene que poder llevar la lista entera, no solo apuntar en ella: consulta
 | `quitar_comprado` (nueva) | Vacía lo comprado de General. Pide confirmación. |
 | `ver_menu` (nueva) | Los comensales y los platos de una comida, con quién trae cada uno, sus ingredientes y lo que falta por comprar. |
 | `apuntar_plato`, `editar_plato` (nuevas) | Añade o cambia un plato: parte, orden, receta, «lo trae…», cantidad y nota. `lo_trae` es una lista de nombres de Gente, de familias o «la casa»; un nombre dudoso o que no está se rechaza. |
-| `ver_recetas`, `apuntar_receta` (2.7.0) | Consulta el recetario y escribe una receta entera, con cantidades, pasos y nota. Si el nombre ya existe, solo la sustituye con `reemplazar`. |
+| `ver_recetas`, `apuntar_receta` (2.7.0) | Consulta el recetario y escribe una receta entera, con cantidades, pasos, cuándo se hace y nota. Si el nombre ya existe, solo la sustituye con `reemplazar`. |
 | `apuntar_evento`, `editar_evento` | Aceptan el tipo «Comida o cena» y los comensales. |
 | `borrar`, `ver_detalle` | Aceptan `[compra:…]` y `[plato:…]`. |
 
@@ -134,7 +136,7 @@ Migración `0034`, `.unavez`.
 | `evento` | Sin columnas nuevas: los comensales van en `extra`. |
 | `plato` (nueva) | `evento_id`, `nombre`, `parte`, `orden`, `receta_id`, `lo_traen` (migración `0040`) y `lo_trae`, `cantidad` y `nota` (migración `0039`), `raciones`, `ingredientes_datos`, `autor_id`, `activo` y fechas. |
 | `compra` (nueva) | `evento_id` (vacío es General), `nombre`, `cantidad`, `unidad`, `seccion`, `nota`, `platos`, `origen` (`propuesta` o `mano`), `comprado_en`, `comprado_por_id`, `autor_id`, `activo` y fechas. |
-| `receta` | `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
+| `receta` | `cuando` (migración `0041`), `para_invitados`, `raciones` e `ingredientes_datos` (nombre, cantidad, unidad y sección de cada uno). |
 
 `lo_traen` es una lista de identificadores: una persona, `familia:<id>` o `casa`. `lo_trae` guarda además los nombres por escrito, que se leen si alguien deja de estar en Gente y sirven al teléfono sin actualizar; si uno de esos lo cambia, `lo_traen` se vacía.
 

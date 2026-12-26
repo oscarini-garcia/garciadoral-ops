@@ -18,6 +18,18 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.15.0',
+    fecha: '2026-12-26',
+    titulo: 'Afinar una receta, hablando',
+    lineas: [
+      'Abajo de cada receta hay una barra: dile qué cambiarías y la ves cambiar. Puedes pedir varias cosas seguidas, y si duda, pregunta.',
+      'Cada cambio tiene su icono para deshacerlo.',
+      '«Para cuántos» lleva − y +, y ajusta todas las cantidades al momento, también sin conexión.',
+      'Las recetas dicen cuándo se hacen: «Hornear la víspera, regenerar el mismo día».',
+      'Si la abres desde un plato, arriba ves lo que dirá el menú, y se guarda con la receta.',
+    ],
+  },
+  {
     version: '2.14.1',
     fecha: '2026-12-26',
     titulo: 'Quién lo trae, sin repetir',

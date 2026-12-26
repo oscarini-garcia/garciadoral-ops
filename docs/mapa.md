@@ -102,7 +102,7 @@ tener que recorrer la aplicación entera cada vez.
   INSTRUCCION_FELICITACION_POR_DEFECTO · INSTRUCCION_APUNTE_POR_DEFECTO
   INSTRUCCION_CHISPA_POR_DEFECTO · INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO
   INSTRUCCION_SANTO_POR_DEFECTO · INSTRUCCION_EMOJI_POR_DEFECTO
-  INSTRUCCION_RECETA_POR_DEFECTO · …y 39 más
+  INSTRUCCION_RECETA_POR_DEFECTO · …y 41 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · RELACIONES_DE_FAMILIA · aplicarCambio
@@ -193,6 +193,9 @@ tener que recorrer la aplicación entera cada vez.
 - **plugins.js** — Los plugins de la agenda: qué hay, en qué familia está cada uno y qué mandos comparten…
   PLUGINS · IDS_PLUGIN · pluginPorId · CON_CIRCULO · CON_NOMBRE · CIRCULO_POR_DEFECTO
   circuloAdmite · AVISO_CUMPLES_POR_DEFECTO · ajustesDe · nombreDePlugin · …y 27 más
+- **receta-cantidades.js** — Las cantidades de una receta escrita, llevadas de unos comensales a otros sin IA…
+  lineasDe · lineaEnProporcion · ingredientesEnProporcion · cantidadEnProporcion
+  notaConCuando
 - **semana.js** — La semana como marco fijo de siete días.
   INICIALES_DIA · NOMBRES_DIA · MESES_LARGOS · TECHO_EVENTOS_DIA · indiceDia · parsearMomento
   soloFecha · iso · isoConHora · sumarDias · …y 21 más
@@ -215,6 +218,8 @@ tener que recorrer la aplicación entera cada vez.
 
 ### `pwa/publico/js/vistas/` · Las cinco secciones de la aplicación
 
+- **afinar.js** — La conversación con la que se afina una receta: una barra al pie de su formulario, con lo…
+  conversacion · barraParaAfinar
 - **celebraciones.js** — El cuaderno de celebraciones: los años, las notas de cada una y lo que vuelve al preparar…
   hayCuaderno · nuevoEnCelebraciones · pintarCelebraciones · abrirCelebracion · abrirComoFue
   avisoDeOtrosAnios · resumenDeOtrosAnios · filaDeComoFue · filaDeOtrosAnios
@@ -340,9 +345,10 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `api/src/repositorio.js` §8, §10 · `api/test/compra.test.js` §8, §9, §11
   `pwa/publico/js/app.js` §3 · `pwa/publico/js/cenas.js` §6
   `pwa/publico/js/compra-reglas.js` §3, §5, §9 · `pwa/publico/js/compra.js` §3
-  `pwa/publico/js/sincronizacion.js` §5 · `pwa/publico/js/vistas/cenas.js` §6
-  `pwa/publico/js/vistas/comensales.js` §4 · `pwa/publico/js/vistas/compra.js` §3
-  `pwa/publico/js/vistas/quien-lo-trae.js` §4 · `pwa/publico/js/vistas/semana.js` §4
+  `pwa/publico/js/receta-cantidades.js` §6 · `pwa/publico/js/sincronizacion.js` §5
+  `pwa/publico/js/vistas/cenas.js` §6 · `pwa/publico/js/vistas/comensales.js` §4
+  `pwa/publico/js/vistas/compra.js` §3 · `pwa/publico/js/vistas/quien-lo-trae.js` §4
+  `pwa/publico/js/vistas/semana.js` §4
 - **`specs/despachador.md`**
   `scripts/agenda/__init__.py` §8 · `scripts/agenda/modelo.py` §5
   `scripts/agenda/semana.py` §8 · `scripts/callmebot.py` §6 · `scripts/despachar.py`
@@ -406,7 +412,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**502** en total.
+**504** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -438,7 +444,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/modelos.test.js` — 8
 - `api/test/plugins.test.js` — 12
 - `api/test/quien-lo-ve.test.js` — 2
-- `api/test/receta.test.js` — 7
+- `api/test/receta.test.js` — 9
 - `api/test/recordatorios.test.js` — 8
 - `api/test/redaccion-chispa.test.js` — 9
 - `api/test/redaccion-cumple.test.js` — 10

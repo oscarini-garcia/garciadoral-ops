@@ -112,10 +112,10 @@ import {
   configuracionPublica,
   guardarConfiguracion,
   INSTRUCCION_EMOJI_POR_DEFECTO,
-  INSTRUCCION_BORRADOR_POR_DEFECTO, INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_NOTAS_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
+  INSTRUCCION_BORRADOR_POR_DEFECTO, INSTRUCCION_CONVERSA_POR_DEFECTO, INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_NOTAS_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
   INSTRUCCION_SANTO_POR_DEFECTO,
   interpretarCenas,
-  interpretarIngredientes, interpretarNotas, interpretarReceta,
+  interpretarConversa, interpretarIngredientes, interpretarNotas, interpretarReceta,
   interpretarChispas,
   interpretarSanto,
   interpretarEmojis,
@@ -1065,6 +1065,7 @@ async function escribirReceta(peticion, env) {
   if (borrador && !String(borrador.nombre || '').trim()) return json({ error: 'falta el nombre del plato' }, 400);
   if (!recetaId && !borrador) return json({ error: 'falta la receta' }, 400);
 
+  const conversa = borrador?.conversa === true;
   const registro = await leerRegistro(env.DB);
   const instantanea = componerInstantanea(registro, lector);
   const material = borrador
@@ -1078,12 +1079,13 @@ async function escribirReceta(peticion, env) {
   const resultado = await redactar({
     configuracion,
     material,
-    instruccion: borrador ? INSTRUCCION_BORRADOR_POR_DEFECTO : INSTRUCCION_RECETA_POR_DEFECTO,
+    instruccion: conversa ? INSTRUCCION_CONVERSA_POR_DEFECTO : borrador ? INSTRUCCION_BORRADOR_POR_DEFECTO : INSTRUCCION_RECETA_POR_DEFECTO,
     tarea: borrador ? 'borrador' : 'receta',
-    tope: borrador ? 4000 : 1200,
+    tope: conversa ? 5000 : borrador ? 4000 : 1200,
   });
   // A medias no vale: sustituiría a una entera y se llevaría los últimos pasos.
-  const receta = interpretarReceta(resultado.cortado ? '' : resultado.texto);
+  const receta = (conversa ? interpretarConversa : interpretarReceta)(resultado.cortado ? '' : resultado.texto);
+  if (receta.pregunta) return json({ pregunta: receta.pregunta, opciones: receta.opciones, modelo: resultado.modelo });
   if (!receta.ingredientes.length) {
     console.warn('receta fallida', JSON.stringify(resultado.intentos));
     return json(
