@@ -417,8 +417,9 @@ export const racionesDe = (datos, receta) => Number(receta?.raciones)
  *
  * Se compara antes con lo escrito en la receta que con sus ingredientes ya
  * calculados. `sabidos` son estos si vienen de otro sitio, como la IA.
+ * `raciones` son los comensales en raciones de adulto (`racionesDeLaComida`).
  */
-export function paraDelPlato(plato, datos, comensales, sabidos = ingredientesDelPlato(plato, datos.recetas)) {
+export function paraDelPlato(plato, datos, comensales, sabidos = ingredientesDelPlato(plato, datos.recetas), raciones = comensales) {
   if (Number(plato.para) > 0) return Number(plato.para);
   const receta = plato.receta_id ? (datos.recetas || []).find((r) => r.id === plato.receta_id) : null;
   const escrita = {
@@ -427,7 +428,19 @@ export function paraDelPlato(plato, datos, comensales, sabidos = ingredientesDel
   };
   return segunElMenu(plato, escrita)
     || (sabidos && segunElMenu(plato, { ...sabidos, raciones: sabidos.raciones || comensales }))
-    || comensales;
+    // Una cantidad del menú que solo ha leído la IA ya manda: no se reduce.
+    || (plato.cantidad && !receta?.ingredientes ? comensales : raciones);
+}
+
+/** Lo del repaso por plato, cada línea una sola vez: lo que sirve a varios va
+ *  aparte, porque su cantidad es la suma. */
+export function repasoPorPlato(lineas, menu) {
+  const ids = new Set(menu.map((p) => p.id));
+  const suyos = (l) => (l.platos || []).filter((id) => ids.has(id));
+  const grupos = menu.map((p) => ({ nombre: p.nombre, lineas: lineas.filter((l) => suyos(l).length === 1 && suyos(l)[0] === p.id) }));
+  grupos.push({ nombre: 'Para varios platos', lineas: lineas.filter((l) => suyos(l).length > 1) });
+  grupos.push({ nombre: 'Para toda la comida', lineas: lineas.filter((l) => !suyos(l).length) });
+  return grupos.filter((g) => g.lineas.length);
 }
 
 // -------------------------------------------------------------- La lista --
@@ -487,6 +500,56 @@ export const comensalesDe = (evento) => {
   const n = Number(evento?.extra?.comensales);
   return Number.isInteger(n) && n > 0 ? n : null;
 };
+
+/**
+ * Cuánto cuenta cada edad, en raciones de adulto. Sale de la energía diaria que
+ * da la EFSA (2013, actividad moderada): unas 1.550 kcal a los 6 años, 2.100 a
+ * los 12, 2.600 a los 17 y 2.300 un adulto. Es una orientación, no una regla.
+ */
+export const RACION_DE_NINO = 0.7;
+export const RACION_DE_ADOLESCENTE = 1.1;
+
+/** `nino` hasta los 11 años, `adolescente` de 12 a 17 y `null` si es mayor o no
+ *  consta cuándo nació. */
+export function edadEn(persona, dia) {
+  const [nacio, fecha] = [persona?.fecha_nacimiento, dia].map((x) => /^(\d{4})-(\d{2}-\d{2})/.exec(String(x || '')));
+  if (!nacio || !fecha) return null;
+  const anios = fecha[1] - nacio[1] - (fecha[2] < nacio[2] ? 1 : 0);
+  if (anios < 0 || anios > 17) return null;
+  return anios < 12 ? 'nino' : 'adolescente';
+}
+
+/** Los comensales por edades: lo dicho a mano (`extra.ninos`,
+ *  `extra.adolescentes`) y, como poco, los elegidos que lo son por su fecha. */
+export function repartoPorEdad(personas, dia, total, dicho = {}) {
+  const conocidos = { nino: 0, adolescente: 0 };
+  for (const p of personas) { const edad = edadEn(p, dia); if (edad) conocidos[edad] += 1; }
+  const entero = (n) => (Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : 0);
+  const ninos = Math.min(total, Math.max(conocidos.nino, entero(dicho.ninos)));
+  const adolescentes = Math.min(total - ninos, Math.max(conocidos.adolescente, entero(dicho.adolescentes)));
+  return { ninos, adolescentes, adultos: total - ninos - adolescentes, conocidos };
+}
+
+export function edadesDe(datos, evento) {
+  const ids = new Set((evento?.participantes || []).map((p) => p.persona_id));
+  return repartoPorEdad((datos.personas || []).filter((p) => ids.has(p.id)), evento?.inicio, comensalesDe(evento) || 0, evento?.extra || {});
+}
+
+/** Los comensales en raciones de adulto, que es lo que se compra cuando el menú
+ *  no dice cuánto. */
+export function racionesDeLaComida(datos, evento) {
+  if (!comensalesDe(evento)) return null;
+  const { ninos, adolescentes, adultos } = edadesDe(datos, evento);
+  return Number((adultos + ninos * RACION_DE_NINO + adolescentes * RACION_DE_ADOLESCENTE).toFixed(1));
+}
+
+/** «30 adultos, 8 niños y 4 adolescentes», o `null` si son todos adultos. */
+export function textoDeEdades({ ninos, adolescentes, adultos }) {
+  if (!ninos && !adolescentes) return null;
+  const partes = [[adultos, 'adulto', 'adultos'], [ninos, 'niño', 'niños'], [adolescentes, 'adolescente', 'adolescentes']]
+    .filter(([n]) => n).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+  return [partes.slice(0, -1).join(', '), partes[partes.length - 1]].filter(Boolean).join(' y ');
+}
 
 /** ¿Lleva este evento el bloque de la comida? Por su tipo, o porque lo tuvo y
  *  todavía tiene platos o artículos. */

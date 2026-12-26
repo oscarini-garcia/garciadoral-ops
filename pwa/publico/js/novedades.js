@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.19.0',
+    fecha: '2026-12-26',
+    titulo: 'La compra cuenta con las edades',
+    lineas: [
+      'En «Quién viene» se dice cuántos sois niños, adolescentes y adultos, y la compra se ajusta. Las cantidades que escribes en el menú siguen mandando.',
+      'El repaso de la compra se ve por plato o por sección.',
+    ],
+  },
+  {
     version: '2.18.5',
     fecha: '2026-12-26',
     titulo: 'Los comensales, en «Quién viene»',

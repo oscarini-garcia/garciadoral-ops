@@ -11,7 +11,7 @@
 
 import {
   TOPE_DE_NOMBRE, articulosDe, claveDeNombre, comensalesDe, esBasico, estaComprado, ingredientesDelPlato,
-  lineaIgual, menuDe, necesidades, paraDelPlato, partirArticulo, platosDe, racionesDe, repasar, seCompra, seccionDe,
+  lineaIgual, menuDe, necesidades, paraDelPlato, partirArticulo, platosDe, racionesDe, racionesDeLaComida, repasar, seCompra, seccionDe,
 } from './compra-reglas.js';
 import { estaActivo, nuevoId } from './modelo.js';
 
@@ -78,7 +78,7 @@ export const platosQueSeCompran = (datos, eventoId) => menuDe(datos, eventoId).f
  * y si ya no coincide es que hay algo que actualizar.
  */
 export function huellaDeCompra(datos, evento) {
-  const texto = JSON.stringify([comensalesDe(evento), ...platosQueSeCompran(datos, evento.id).map((p) => [
+  const texto = JSON.stringify([racionesDeLaComida(datos, evento), ...platosQueSeCompran(datos, evento.id).map((p) => [
     p.id, p.nombre, p.receta_id || null, Number(p.para) || null, p.cantidad || null,
     (datos.recetas || []).find((r) => r.id === p.receta_id)?.ingredientes || null,
   ]).sort((a, b) => a[0].localeCompare(b[0]))]);
@@ -119,7 +119,7 @@ export function componerRepaso(datos, evento, propuestos = new Map()) {
     if (sabidos) {
       platos.push({
         id: plato.id, ...sabidos, raciones: sabidos.raciones || comensales,
-        para: paraDelPlato(plato, datos, comensales, sabidos),
+        para: paraDelPlato(plato, datos, comensales, sabidos, racionesDeLaComida(datos, evento) || undefined),
       });
     }
     else sinDatos.push(plato);
