@@ -1050,6 +1050,33 @@ export function entrada(atributos = {}) {
   return el('input', { type: 'text', ...atributos });
 }
 
+/**
+ * Un cuadro de texto que crece con lo que lleva dentro, para leerlo entero sin
+ * desplazarlo aparte: lo que se desplaza es el formulario. Mide también al
+ * aparecer y al cambiar de ancho; quien le ponga el texto por código llama a lo
+ * que devuelve.
+ */
+export function crecerConTexto(cuadro) {
+  cuadro.classList.add('crece');
+  const medir = () => {
+    if (!cuadro.isConnected) return;
+    // Encoger para medir acorta la página un instante, y se movería al escribir.
+    const fuera = cuadro.closest('.desplazador');
+    const arriba = fuera?.scrollTop;
+    cuadro.style.height = 'auto';
+    cuadro.style.height = `${cuadro.scrollHeight}px`;
+    if (fuera && fuera.scrollTop !== arriba) fuera.scrollTop = arriba;
+  };
+  cuadro.addEventListener('input', medir);
+  let ancho = 0;
+  new ResizeObserver(() => {
+    if (cuadro.clientWidth === ancho) return;
+    ancho = cuadro.clientWidth;
+    medir();
+  }).observe(cuadro);
+  return medir;
+}
+
 export function seleccion(opciones, valor, atributos = {}) {
   const nodo = el('select', atributos);
   for (const opcion of opciones) {

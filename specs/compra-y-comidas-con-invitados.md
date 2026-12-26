@@ -75,7 +75,7 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - sí se ofrece al escribir el menú de otra comida con invitados;
 - la marca se cambia desde la receta.
 
-«Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa.
+«Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa. Al editar, los ingredientes, los pasos y la nota se ven enteros: el cuadro crece con el texto y solo se desplaza el formulario (2.10.1).
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 

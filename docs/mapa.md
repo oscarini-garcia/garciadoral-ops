@@ -204,7 +204,7 @@ tener que recorrer la aplicación entera cada vez.
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
-  abrirHoja · subirVerbos · …y 22 más
+  abrirHoja · subirVerbos · …y 23 más
 - **version.js** — La versión de la aplicación, escrita donde la web puede leerla.
   VERSION_APP
 - **viajes.js** — Los viajes de cada uno, emparejados a partir de sus vuelos.

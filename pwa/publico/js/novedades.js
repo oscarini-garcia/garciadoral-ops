@@ -18,6 +18,14 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.10.1',
+    fecha: '2026-12-26',
+    titulo: 'La receta, entera a la vista',
+    lineas: [
+      'Los ingredientes, los pasos y la nota de una receta se ven enteros al editarla: el cuadro crece con el texto.',
+    ],
+  },
+  {
     version: '2.10.0',
     fecha: '2026-12-26',
     titulo: 'La receta, desde el plato',

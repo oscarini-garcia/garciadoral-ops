@@ -14,7 +14,7 @@
  */
 
 import {
-  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
+  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, crecerConTexto, el, entrada, filaConFlecha, icono, vaciar,
 } from '../ui.js';
 import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { toque } from '../native.js';
@@ -744,6 +744,8 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     ingredientes.value = receta?.ingredientes || '';
     const pasos = el('textarea', { rows: '5', placeholder: 'Un paso por línea' });
     pasos.value = receta?.pasos || '';
+    // Se leen enteros aunque el formulario quede largo.
+    const medir = [ingredientes, pasos, nota].map(crecerConTexto);
 
     // Para invitados: se ofrece en las comidas con gente y no en las cenas de
     // diario (`specs/compra-y-comidas-con-invitados.md` §6).
@@ -792,6 +794,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
           } else {
             ingredientes.value = escrita.ingredientes.join('\n');
             pasos.value = escrita.pasos.join('\n');
+            medir.forEach((m) => m());
             if (escrita.tiempo && (!tiempo.value || tiempo.value === deLaIA?.tiempo)) tiempo.value = String(escrita.tiempo);
             deLaIA = { ingredientes: ingredientes.value, pasos: pasos.value, tiempo: String(escrita.tiempo || '') };
           }
