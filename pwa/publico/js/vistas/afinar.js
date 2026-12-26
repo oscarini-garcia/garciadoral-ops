@@ -85,28 +85,8 @@ export function conversacion(capa, { alPedir, estado }) {
     return burbuja;
   };
 
-  // Con el teclado abierto la pantalla visible es más corta que la capa, y la
-  // barra quedaría debajo: la capa se ciñe a lo que se ve.
-  const visible = globalThis.visualViewport;
-  const cenir = () => {
-    if (!capa.nodo.isConnected || !nodo.isConnected) {
-      if (colocada) { visible.removeEventListener('resize', cenir); visible.removeEventListener('scroll', cenir); }
-      capa.nodo.style.top = '';
-      capa.nodo.style.bottom = '';
-      return;
-    }
-    colocada = true;
-    const caja = capa.nodo.parentElement.getBoundingClientRect();
-    const falta = caja.bottom - (visible.offsetTop + visible.height);
-    const teclado = visible.scale === 1 && falta > 60;
-    capa.nodo.style.top = teclado ? `${Math.max(0, visible.offsetTop - caja.top)}px` : '';
-    capa.nodo.style.bottom = teclado ? `${falta}px` : '';
-    nodo.dataset.teclado = teclado ? 'si' : 'no';
-    hilo.scrollTop = hilo.scrollHeight;
-  };
-  let colocada = false;
-  visible?.addEventListener('resize', cenir);
-  visible?.addEventListener('scroll', cenir);
+  // Al cambiar de alto —se abre el teclado, crece el cuadro— sigue a la vista lo último.
+  globalThis.ResizeObserver && new ResizeObserver(() => { hilo.scrollTop = hilo.scrollHeight; }).observe(hilo);
 
   capa.desplazador.after(nodo);
   poner('cerrada');
@@ -122,8 +102,8 @@ export function conversacion(capa, { alPedir, estado }) {
     mio: (texto) => anadir(el('p', { class: 'afinar-mio', texto })),
     /** Lo que contesta la IA. `alDeshacer` lleva su icono, y `opciones` son
      *  respuestas de un toque a lo que pregunta. */
-    suyo: (texto, { alDeshacer = null, opciones = [], pensando = false } = {}) => {
-      const burbuja = el('div', { class: 'afinar-suyo', 'data-pensando': pensando ? 'si' : 'no' }, [
+    suyo: (texto, { alDeshacer = null, opciones = [] } = {}) => {
+      const burbuja = el('div', { class: 'afinar-suyo' }, [
         el('p', { texto }),
         alDeshacer ? botonIcono('deshacer', { etiqueta: 'Deshacer este cambio', onclick: () => { toque(); alDeshacer(); } }) : null,
       ]);
@@ -132,6 +112,21 @@ export function conversacion(capa, { alPedir, estado }) {
           class: 'boton-mini', type: 'button', onclick: () => { if (!ocupada) { toque(); alPedir(o, o); } },
         }, [o]))));
       }
+      return anadir(burbuja);
+    },
+    /** Mientras contesta: tres puntos que se mueven y, si tarda, los segundos que
+     *  lleva. Quien la pide la quita. */
+    pensando: () => {
+      const cuanto = el('span', { class: 'afinar-segundos', 'aria-hidden': 'true' });
+      const burbuja = el('div', { class: 'afinar-suyo afinar-pensando' }, [
+        'Pensando', el('span', { class: 'afinar-puntos', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')]), cuanto,
+      ]);
+      const inicio = Date.now();
+      const reloj = setInterval(() => {
+        if (!burbuja.isConnected) { clearInterval(reloj); return; }
+        const van = Math.round((Date.now() - inicio) / 1000);
+        if (van >= 5) cuanto.textContent = `${van} s`;
+      }, 1000);
       return anadir(burbuja);
     },
     /** La línea de lo deshecho, con su vuelta atrás. */

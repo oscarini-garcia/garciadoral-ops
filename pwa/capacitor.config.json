@@ -7,6 +7,9 @@
     "contentInset": "never"
   },
   "plugins": {
+    "Keyboard": {
+      "resize": "none"
+    },
     "CapacitorHttp": {
       "enabled": true
     },

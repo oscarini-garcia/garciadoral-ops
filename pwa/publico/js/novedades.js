@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.16.1',
+    fecha: '2026-12-26',
+    titulo: 'Sitio para escribir',
+    lineas: [
+      'Con el teclado abierto se esconde la barra de abajo y la cabecera se queda en su sitio.',
+      'Al afinar una receta se ve que la IA está pensando, y si solo le preguntas algo contesta antes.',
+    ],
+  },
+  {
     version: '2.16.0',
     fecha: '2026-12-26',
     titulo: 'La receta, en texto',

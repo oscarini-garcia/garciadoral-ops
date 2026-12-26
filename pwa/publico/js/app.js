@@ -13,6 +13,7 @@
  * captura rápida trata de evitar.
  */
 
+import { atenderTeclado } from './teclado.js';
 import {
   el, vaciar, abrirHoja, agruparCampos, cerrarDeslizada, cerrarHoja, avisar, campo, enfocarAlAbrir, entrada,
   filaConFlecha, icono, seleccion,
@@ -202,6 +203,8 @@ async function arrancarDemostracion(observadorId) {
   await iniciar({ demostracion: true, inicial: componerDemo(registro, observadorId) });
   prepararInterfaz();
 }
+
+atenderTeclado(document.getElementById('aplicacion'));
 
 /** Si algo del arranque se cuelga, a los dos segundos se pinta con lo que haya. */
 const VIGILANTE_MS = 2000;

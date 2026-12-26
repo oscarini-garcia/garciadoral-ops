@@ -214,6 +214,8 @@ tener que recorrer la aplicación entera cada vez.
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
+- **teclado.js** — El sitio que deja el teclado (`specs/aplicacion-nativa.md` §3).
+  sitioConTeclado · atenderTeclado
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
   abrirHoja · subirVerbos · …y 23 más
@@ -330,8 +332,8 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
 
 - **`specs/aplicacion-nativa.md`**
   `pwa/publico/js/app.js` §5 · `pwa/publico/js/pantallas.js` §2
-  `pwa/publico/js/ui.js` §2, §3, §4 · `pwa/publico/js/vistas/familia.js` §7
-  `pwa/publico/js/vistas/semana.js` §6
+  `pwa/publico/js/teclado.js` §3 · `pwa/publico/js/ui.js` §2, §3, §4
+  `pwa/publico/js/vistas/familia.js` §7 · `pwa/publico/js/vistas/semana.js` §6
 - **`specs/autenticacion.md`**
   `api/src/index.js` §7 · `api/src/portero/solicitudes.js` §2, §9
   `pwa/publico/js/acceso.js` §5, §8 · `pwa/publico/js/native.js` §8

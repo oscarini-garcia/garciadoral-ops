@@ -27,6 +27,17 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Con el teclado abierto (2.16.1).** iOS no encoge la página, la sube: la
+  cabecera se iba y la barra de pestañas quedaba sobre las teclas. `teclado.js`
+  ciñe `.aplicacion` a lo que se ve y pone `data-teclado` en la raíz, que esconde
+  la barra; vale para toda la aplicación y sustituye a `cenir` de `afinar.js`. La
+  barra de flechas y visto la pone iOS: la quita `@capacitor/keyboard`
+  (`resize: none`) y **solo llega con una build nueva desde el Mac**, la 4. Queda:
+  archivarla, y confirmar las dos cosas en el teléfono.
+- **Preguntar no es cambiar (2.16.1).** En la conversación de una receta, una
+  pregunta vuelve como `RESPUESTA:` y viaja en `pregunta` sin opciones, así que
+  no reescribe nada y tarda menos. La espera es `charla.pensando()`. Queda: ver
+  con preguntas de verdad si la IA las distingue de un encargo.
 - **La receta, en texto (2.16.0).** Decidido como A1 · B1 · C1 · D1 en
   `specs/propuesta-receta-en-texto.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. `abrirReceta` (`vistas/cenas.js`)
@@ -54,8 +65,7 @@ pendiente. El hook lo inyecta al final del mapa.
   desde lo escrito y no desde lo ya redondeado (`base`). `plato` es ahora
   `{ id, nombre, dia, leer, alGuardar }` y lo pone `abrirPlato`. `receta.cuando`
   es la migración `0041`. Sustituye a los botones de la 2.11.0 y la 2.10.0. Queda:
-  ver en el teléfono la barra con el teclado abierto (`cenir`, sobre
-  `visualViewport`), y con recetas de verdad si respeta lo que no cambia.
+  con recetas de verdad, si respeta lo que no cambia.
 - **Celebraciones, en la barra (2.14.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
   F3 en `specs/propuesta-celebraciones-en-el-menu.html`; manda
   `specs/celebraciones.md` §4 y §5. La pestaña (`pintarCelebraciones`) junta las
@@ -275,7 +285,7 @@ pendiente. El hook lo inyecta al final del mapa.
   `SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`: la app de iPhone corre tal
   cual en un Mac con Apple Silicon, sin Mac Catalyst y sin dejar de ser solo de
   iPhone. Y fija la versión de la app en **1.3** (`VERSION_DE_LA_APP`,
-  `MARKETING_VERSION`) y el build en **3** (`BUILD_DE_LA_APP`,
+  `MARKETING_VERSION`) y el build en **4** (`BUILD_DE_LA_APP`,
   `CURRENT_PROJECT_VERSION`), que hay que subir en el script antes de cada
   subida a TestFlight. **Y regenerar el proyecto (`cap add ios`) ya no pierde
   nada**: el entitlement de Sign in with Apple lo pone el parche —sin él, entrar

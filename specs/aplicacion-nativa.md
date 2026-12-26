@@ -43,6 +43,8 @@ En el código son `abrirFormulario` (`pantallas.js`) y `abrirHoja` (`ui.js`). Qu
 
 ---
 
+**Con el teclado abierto**, la aplicación ocupa solo lo que se ve: la cabecera sigue arriba, el campo queda a la vista y la barra de pestañas se esconde hasta que se cierra (`pwa/publico/js/teclado.js`).
+
 ## 4. Los formularios
 
 Un campo es una fila: el nombre a la izquierda y el valor a la derecha. Las filas seguidas forman un grupo.
