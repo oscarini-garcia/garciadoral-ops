@@ -25,7 +25,7 @@ import { borrarSesion, guardarSesion, leerSesion, olvidarTodo } from './almacen.
 import { crearVista, nuevoId } from './modelo.js';
 import {
   crearEnlaceDeClaude, cuantosPendientes, darDeAltaLosAvisos, darDeBajaLosAvisos, detener, estado, guardar, guardarAjustesDeIa,
-  iniciar, instantanea, leerAjustesDeIa, leerEnlaceDeClaude, probarRedaccion, quitarEnlaceDeClaude,
+  iniciar, instantanea, leerAjustesDeIa, leerEnlaceDeClaude, probarRedaccion, quitarEnlaceDeClaude, revisarModelosDeIa,
   refrescarViajes, retirar, sincronizar, suscribir,
 } from './sincronizacion.js';
 import { cargarConfiguracion, codigoDeAutorizacion, eliminarLaCuenta } from './sesion.js';
@@ -1425,12 +1425,23 @@ function formularioDeRedaccion(ajustes) {
     placeholder: ajustes.hay_clave ? `Guardada, termina en ${ajustes.cola}` : 'sk-ant-…',
   });
 
-  // Los modelos los da Anthropic para esa cuenta; si no contesta, la lista de
-  // reserva. El configurado se preselecciona aunque ya no esté en la lista.
-  const lista = ajustes.modelos.some((m) => m.id === ajustes.modelo)
-    ? ajustes.modelos
-    : [{ id: ajustes.modelo, nombre: ajustes.modelo }, ...ajustes.modelos];
-  const modelo = seleccion(lista.map((m) => ({ valor: m.id, texto: m.nombre })), ajustes.modelo);
+  // Los modelos no se eligen: cada encargo tiene su familia y el servidor pone
+  // el último de cada una. Aquí se dice cuáles son y se puede buscar ya.
+  const modelos = el('div');
+  const pintarModelos = (datos) => vaciar(modelos).append(
+    ...datos.modelos.map((m) => el('div', { class: 'modelo-de-ia' }, [
+      el('strong', { texto: m.nombre }), el('span', { class: 'pista', texto: m.para || '' }),
+    ])),
+    ...(datos.modelos_pendientes || []).map((m) => el('p', {
+      class: 'pista', texto: `Ha salido ${m.nombre}, pero aún no contesta: se vuelve a probar mañana.`,
+    })),
+    el('p', {
+      class: 'pista',
+      texto: `Son los últimos de cada familia. Se comprueba una vez al mes y se cambian solos.${
+        datos.modelos_revisados ? ` Última comprobación, ${formatearHace(new Date(datos.modelos_revisados))}.` : ''}`,
+    }),
+  );
+  pintarModelos(ajustes);
 
   const traza = el('pre', { class: 'traza', hidden: true });
   const contar = (texto, clase = 'traza') => {
@@ -1441,28 +1452,26 @@ function formularioDeRedaccion(ajustes) {
 
   const guardar = el('button', { class: 'boton crecer', type: 'button' }, ['Guardar']);
   const probar = el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button' }, ['Probar']);
+  const buscar = el('button', { class: 'boton', 'data-tono': 'discreto', type: 'button' }, ['Buscar modelos nuevos']);
 
   const conBotonesQuietos = async (activo, trabajo) => {
     const antes = activo.textContent;
-    guardar.disabled = true;
-    probar.disabled = true;
+    for (const boton of [guardar, probar, buscar]) boton.disabled = true;
     activo.textContent = 'Un momento…';
     try {
       await trabajo();
     } finally {
       activo.textContent = antes;
-      guardar.disabled = false;
-      probar.disabled = false;
+      for (const boton of [guardar, probar, buscar]) boton.disabled = false;
     }
   };
 
   guardar.onclick = () => conBotonesQuietos(guardar, async () => {
     try {
       // La clave solo se manda si se ha escrito una: el campo en blanco no borra
-      // la que hay, que es lo que esperaría cualquiera al cambiar solo el modelo.
+      // la que hay.
       const guardado = await guardarAjustesDeIa({
         clave: clave.value.trim() || undefined,
-        modelo: modelo.value,
       });
       clave.value = '';
       clave.placeholder = guardado.hay_clave ? `Guardada, termina en ${guardado.cola}` : 'sk-ant-…';
@@ -1482,16 +1491,26 @@ function formularioDeRedaccion(ajustes) {
     }
   });
 
+  buscar.onclick = () => conBotonesQuietos(buscar, async () => {
+    try {
+      pintarModelos(await revisarModelosDeIa());
+      avisar('Comprobado');
+    } catch (error) {
+      contar(`No he podido buscarlos: ${error.message}`, 'traza mal');
+    }
+  });
+
+  // La fecha la escribe SQLite, «AAAA-MM-DD HH:MM:SS» y en UTC sin decirlo.
   return [
-    campo('Clave', clave, ajustes.guardada_en ? `Guardada ${formatearHace(ajustes.guardada_en)}. Vacía, no cambia.` : 'La de Anthropic. Vale para los siete encargos.'),
-    campo('Modelo', modelo, ajustes.modelos_de === 'reserva'
-      ? 'Lista de reserva: Anthropic no ha respondido con los modelos de la cuenta.'
-      : 'Si falla, se prueba con los demás por orden.'),
+    campo('Clave', clave, ajustes.guardada_en ? `Guardada ${formatearHace(new Date(`${ajustes.guardada_en.replace(' ', 'T')}Z`))}. Vacía, no cambia.` : 'La de Anthropic. Vale para los siete encargos.'),
     el('div', { class: 'acciones en-su-sitio' }, [guardar, probar]),
     traza,
+    el('p', { class: 'grupo-titulo', texto: 'Modelos' }),
+    modelos,
+    ...(ajustes.hay_clave ? [el('div', { class: 'acciones en-su-sitio' }, [buscar])] : []),
     el('p', { class: 'grupo-titulo', texto: 'Lo que se le pide' }),
     ...ENCARGOS.map(({ id, nombre, pista }) => filaConFlecha(nombre, () => abrirEncargo(ajustes, id, nombre, pista))),
-    el('p', { class: 'pista', texto: '«Probar» cuenta el día de hoy, que es lo que comprueba que la clave y el modelo responden.' }),
+    el('p', { class: 'pista', texto: '«Probar» cuenta el día de hoy, que es lo que comprueba que la clave responde, y de paso pregunta a los tres modelos.' }),
   ];
 }
 

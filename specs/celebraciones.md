@@ -1,6 +1,6 @@
 # El cuaderno de celebraciones
 
-**Estado:** aprobada y construida en la 2.2.0; pestaña propia y «¿Cómo fue?» en la 2.13.0.
+**Estado:** aprobada y construida en la 2.2.0; pestaña propia y «¿Cómo fue?» en la 2.14.0.
 **Fecha:** 25 de diciembre de 2026
 **Decidido en:** `propuesta-celebraciones.html` (A2 · B1 · C1 · D1, con el texto original de B3).
 
@@ -36,7 +36,7 @@ Topes: 80 caracteres el nombre, 120 el título, 500 el detalle y 8000 el texto d
 
 ## 4. Las pantallas
 
-Desde la 2.13.0 es una pestaña, entre Sitios y Cenas, solo para quien lleva el cuaderno. Decidido en `propuesta-celebraciones-en-el-menu.html` (A1 · B1 · C1 · D1 · E1 · F3).
+Desde la 2.14.0 es una pestaña, entre Sitios y Cenas, solo para quien lleva el cuaderno. Decidido en `propuesta-celebraciones-en-el-menu.html` (A1 · B1 · C1 · D1 · E1 · F3).
 
 **El listado** junta las comidas con invitados y las fichas del cuaderno.
 

@@ -88,6 +88,9 @@ tener que recorrer la aplicación entera cada vez.
 - **lio.js** — Lío: el cuadro semanal de paseos y las reglas que lo gobiernan en el servidor.
   CLAVE_CUADRO · TURNOS · IDS_TURNO · cuadroVacio · normalizarCuadro · normalizarVersiones
   cuadroEn · tramoLocal · inicioDeVentana · leerCuadro · …y 7 más
+- **modelos.js** — Con qué modelo de Claude se hace cada encargo, y cómo se está siempre en el último de cada…
+  MODELOS_DE_RESERVA · FAMILIAS · PARA_QUE · TAREAS · leerId · ultimosDeCada
+  interpretarModelos · cadenaDeModelos · intentar · probarModelo · …y 3 más
 - **plugins.js** — Los plugins de la agenda en el servidor: qué hay, de qué círculo es cada uno y cómo se…
   PREFIJO · IDS_PLUGIN · CIRCULO_POR_DEFECTO · circuloAdmite · circuloDe · pluginDeEvento
   normalizarPlugin · leerPlugins · guardarPlugin
@@ -95,11 +98,11 @@ tener que recorrer la aplicación entera cada vez.
   arranquesEntre · derivadosDe · antelacionDe · avisosDelAparato · recordatoriosDe
   empujarRecordatorios
 - **redaccion.js** — Lo que la agenda le pide a un modelo de Anthropic: contar un día, proponer un regalo,…
-  MODELOS_DE_RESERVA · MODELO_POR_DEFECTO · INSTRUCCION_POR_DEFECTO
-  INSTRUCCION_REGALO_POR_DEFECTO · INSTRUCCION_FELICITACION_POR_DEFECTO
-  INSTRUCCION_APUNTE_POR_DEFECTO · INSTRUCCION_CHISPA_POR_DEFECTO
-  INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO · INSTRUCCION_SANTO_POR_DEFECTO
-  …y 43 más
+  INSTRUCCION_POR_DEFECTO · INSTRUCCION_REGALO_POR_DEFECTO
+  INSTRUCCION_FELICITACION_POR_DEFECTO · INSTRUCCION_APUNTE_POR_DEFECTO
+  INSTRUCCION_CHISPA_POR_DEFECTO · INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO
+  INSTRUCCION_SANTO_POR_DEFECTO · INSTRUCCION_EMOJI_POR_DEFECTO
+  INSTRUCCION_RECETA_POR_DEFECTO · …y 39 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · RELACIONES_DE_FAMILIA · aplicarCambio
@@ -198,7 +201,7 @@ tener que recorrer la aplicación entera cada vez.
   codigoDeAutorizacion · eliminarLaCuenta
 - **sincronizacion.js** — Motor de sincronización: interfaz optimista sobre una cola persistente.
   instantanea · estado · suscribir · iniciar · detener · guardar · guardarVarios · retirar
-  listarSolicitudes · resolverSolicitud · …y 29 más
+  listarSolicitudes · resolverSolicitud · …y 30 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
@@ -291,9 +294,10 @@ tener que recorrer la aplicación entera cada vez.
 - `GET  /api/adjunto` — los bytes de un adjunto (?id=…, &miniatura=1)
 - `POST /api/cumple/felicitar` — cinco felicitaciones para quien cumple
 - `GET  /api/ia` — configuración de la redacción (administradores)
-- `POST /api/ia` — guarda clave, modelo e instrucción (administradores)
+- `POST /api/ia` — guarda clave e instrucciones (administradores)
 - `POST /api/ia/chispa` — cinco frases para la pantalla de Hoy
 - `POST /api/ia/lio` — cinco frases dichas por el perro
+- `POST /api/ia/modelos` — busca ya los últimos modelos (administradores)
 - `POST /api/ia/probar` — redacta y devuelve la traza entera (administradores)
 - `GET  /api/mcp/enlace` — el enlace propio para conectar Claude, si lo hay
 - `POST /api/mcp/enlace` — crea el enlace propio, y apaga el anterior
@@ -402,7 +406,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**499** en total.
+**502** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -431,6 +435,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/lio.test.js` — 23
 - `api/test/mcp.test.js` — 34
 - `api/test/mejoras.test.js` — 4
+- `api/test/modelos.test.js` — 8
 - `api/test/plugins.test.js` — 12
 - `api/test/quien-lo-ve.test.js` — 2
 - `api/test/receta.test.js` — 7
@@ -441,7 +446,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/redaccion-emoji.test.js` — 9
 - `api/test/redaccion-lio.test.js` — 8
 - `api/test/redaccion-regalo.test.js` — 14
-- `api/test/redaccion.test.js` — 13
+- `api/test/redaccion.test.js` — 8
 - `api/test/rutas.test.js` — 6
 - `api/test/sitios-archivados.test.js` — 1
 - `api/test/sitios.test.js` — 5
