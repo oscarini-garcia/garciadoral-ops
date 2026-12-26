@@ -87,6 +87,9 @@ tener que recorrer la aplicación entera cada vez.
 - **ical.js** — Parser de iCalendar (RFC 5545), reducido a lo que un calendario de viajes necesita…
   ZONA · inspeccionarICal · parsearICal
 - **index.js** — API de la Agenda Familiar sobre Cloudflare Workers y D1.
+- **invitados.js** — La página de un evento para quien no tiene la aplicación: un enlace por invitado, y qué se…
+  PARA_TODOS · direccionDe · validaHasta · admitePagina · gruposDelEvento · enSeguido
+  invitadosDe · crearEnlaceDeInvitado · quitarEnlacesDeEvento · filaDelInvitado · …y 2 más
 - **lio.js** — Lío: el cuadro semanal de paseos y las reglas que lo gobiernan en el servidor.
   CLAVE_CUADRO · TURNOS · IDS_TURNO · cuadroVacio · normalizarCuadro · normalizarVersiones
   cuadroEn · tramoLocal · inicioDeVentana · leerCuadro · …y 7 más
@@ -179,6 +182,8 @@ tener que recorrer la aplicación entera cada vez.
   eventosDeFestivos · esDeFestivos · previsionesDe
 - **gente.js** — El campo con el que se elige gente, en todas las pantallas que lo piden.
   campoDeGente
+- **invitado.js** — La página que abre un invitado: un evento en solo lectura, sin cuenta y sin la aplicación.
+  cuandoEs
 - **lio.js** — Lío: los turnos de paseo, sus estados y el trato que los cambia de dueño.
   TURNOS · IDS_TURNO · turnoPorId · nombreDeTurno · rotuloDeTurno · idPaseo · cuadroVacio
   versionesDe · cuadroEn · cuadroDe · …y 20 más
@@ -210,7 +215,7 @@ tener que recorrer la aplicación entera cada vez.
   codigoDeAutorizacion · eliminarLaCuenta
 - **sincronizacion.js** — Motor de sincronización: interfaz optimista sobre una cola persistente.
   instantanea · estado · suscribir · iniciar · detener · guardar · guardarVarios · retirar
-  listarSolicitudes · resolverSolicitud · …y 30 más
+  listarSolicitudes · resolverSolicitud · …y 33 más
 - **sitios.js** — Sitios: las clases de un apunte, el voto y el orden en que se leen.
   CLASES · esLista · CLASE_POR_DEFECTO · IDS_CLASE · clasePorId · idVoto · haySitios
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
@@ -246,6 +251,8 @@ tener que recorrer la aplicación entera cada vez.
   abrirFormularioFamilia · abrirPegarLista
 - **hoy.js** — Hoy: la pantalla con la que abre la aplicación.
   reiniciarHoy · tituloDeHoy · pintarHoy · cuerpoDelDia · tituloDelDia · nuevoPieDeVersion
+- **invitados.js** — «Página para invitados»: el enlace de cada uno para ver un evento sin la aplicación.
+  filaDePagina
 - **plugins.js** — «Qué hay en la agenda»: la hoja de los plugins, la de cada uno, y los dos formularios que…
   abrirPlugins · actividadesDe · escapadasDe · abrirHojaDePlugin · TIPOS_DE_OTROS_PLUGINS
   tiposVisibles · quienesVan · opcionesDeNuevo · abrirFormularioActividad
@@ -316,6 +323,10 @@ tener que recorrer la aplicación entera cada vez.
 - `GET  /api/mcp/enlace` — el enlace propio para conectar Claude, si lo hay
 - `POST /api/mcp/enlace` — crea el enlace propio, y apaga el anterior
 - `DELETE /api/mcp/enlace` — quita el enlace propio
+- `GET  /api/evento/enlaces` — los invitados de un evento, con el enlace de cada uno
+- `POST /api/evento/enlaces` — crea el enlace de un invitado, si no lo tenía
+- `DELETE /api/evento/enlaces` — quita el de un invitado, o todos los del evento
+- `GET  /api/invitado` — el evento que ve un invitado, con su enlace por credencial
 
 ## Workflows
 
@@ -379,6 +390,10 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `scripts/agenda/lio.py` §2.6 · `scripts/agenda/modelo.py` §4
   `scripts/agenda/semana.py` §2.4, §7.4 · `scripts/agenda/visibilidad.py`
   `tests/test_modelo.py` §4 · `tests/test_visibilidad.py` §6
+- **`specs/pagina-para-invitados.md`**
+  `api/src/index.js` §3 · `api/src/invitados.js` §2 · `pwa/publico/js/invitado.js` §2
+  `pwa/publico/js/sincronizacion.js` §3 · `pwa/publico/js/vistas/invitados.js` §3
+  `pwa/publico/js/vistas/semana.js`
 - **`specs/plan-semanal.md`**
   `api/src/index.js` §9 · `api/src/visibilidad.js` §5
   `scripts/agenda/__init__.py` §3, §4, §6 · `scripts/agenda/fuente.py` §12.1
@@ -421,7 +436,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**509** en total.
+**518** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -448,6 +463,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19
+- `api/test/invitados.test.js` — 9
 - `api/test/lio.test.js` — 23
 - `api/test/mcp.test.js` — 34
 - `api/test/mejoras.test.js` — 4

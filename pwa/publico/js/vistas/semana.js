@@ -36,6 +36,7 @@ import { bloqueDeComentarios } from '../comentarios.js';
 import { campoDeGente, recordarElegidos } from '../gente.js';
 import { compartir, toque } from '../native.js';
 import { bloqueDeComida, llevaBloqueDeComida } from './compra.js';
+import { filaDePagina } from './invitados.js';
 import { TIPO_COMIDA, comensalesDe } from '../compra-reglas.js';
 import { cuerpoDelDia, tituloDelDia } from './hoy.js';
 import {
@@ -1373,6 +1374,11 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
     // Una comida con invitados: comensales, menú y compra
     // (`specs/compra-y-comidas-con-invitados.md` §4).
     if (llevaBloqueDeComida(ctx.vista.datos, evento)) cuerpo.append(bloqueDeComida(evento, ctx));
+
+    // La página para quien no tiene la aplicación (`specs/pagina-para-invitados.md`).
+    // En una comida va dentro de su bloque, bajo la compra.
+    const pagina = llevaBloqueDeComida(ctx.vista.datos, evento) ? null : filaDePagina(evento, ctx);
+    if (pagina) cuerpo.append(el('div', { class: 'grupo' }, [pagina]));
 
     // En una comida las notas se quedan en su formulario: lo que hace falta ver
     // está en cada plato (`specs/propuesta-celebraciones-en-el-menu.html`, A1).

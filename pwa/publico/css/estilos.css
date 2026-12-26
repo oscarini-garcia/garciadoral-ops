@@ -2291,3 +2291,9 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 .fila-relacion { display: block; font-size: 13px; color: var(--ink-soft); }
 .fila-ajuste.fila-quieta:has(.fila-relacion) .fila-ajuste-nota { padding-right: 6px; white-space: normal; text-align: right; }
 .fila-ajuste.fila-quieta:has(.fila-relacion) .fila-ajuste-nombre { flex: 0 1 auto; max-width: 62%; overflow-wrap: anywhere; }
+/* Los invitados de un evento, con el enlace de cada uno (js/vistas/invitados.js). */
+.invitados { display: flex; flex-direction: column; gap: 14px; }
+.invitado { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+.invitado-quien { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.invitado-verbos { display: flex; gap: 20px; }
+.invitado .boton-mini { flex: none; }

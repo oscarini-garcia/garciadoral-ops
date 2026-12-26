@@ -28,6 +28,7 @@ import {
   pendientes, platosDe, porPlato, porSeccion, quienLoTrae, seCompra, textoDeCantidad,
   textoParaCompartir,
 } from '../compra-reglas.js';
+import { filaDePagina } from './invitados.js';
 import {
   TOPE_DE_COMENSALES, alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, compraAntigua, componerRepaso,
   faltaDelPlato, hayCompra, huellaDeCompra, ordenDelUltimo, platosSinIngredientes,
@@ -402,6 +403,7 @@ export function bloqueDeComida(evento, ctx) {
         nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
       }),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : 'Sin hacer' }),
+      filaDePagina(fresco, ctx),
       filaDeOtrosAnios(ctx, fresco),
     ]), ...verboDeCompra(ctx, fresco));
 

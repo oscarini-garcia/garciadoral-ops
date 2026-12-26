@@ -21,3 +21,8 @@
 
 /config.json
   Cache-Control: no-cache
+
+# La página de un invitado, fuera de los buscadores.
+/e/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-cache

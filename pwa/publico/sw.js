@@ -14,7 +14,7 @@
 // Los módulos y los estilos se sirven de la caché antes que de la red, así que
 // un cambio en ellos no llega a quien ya tiene la aplicación abierta hasta que
 // esta constante cambia: es lo que reinstala el armazón y borra el anterior.
-const VERSION = 'agenda-v146';
+const VERSION = 'agenda-v147';
 
 // Lo que se espera a la red al abrir antes de enseñar lo guardado. Con mala
 // cobertura la petición no falla: se queda colgada, y la pantalla en blanco.
@@ -33,6 +33,7 @@ const ARMAZON = [
   '/manifest.webmanifest',
   '/css/estilos.css',
   '/css/fuentes.css',
+  '/css/invitado.css',
   '/fuentes/ibm-plex-mono-400.woff2',
   '/fuentes/ibm-plex-mono-500.woff2',
   '/fuentes/instrument-sans.woff2',
@@ -63,6 +64,7 @@ const ARMAZON = [
   '/js/compra.js',
   '/js/compra-reglas.js',
   '/js/encargo.js',
+  '/js/invitado.js',
   '/js/receta-cambios.js',
   '/js/receta-cantidades.js',
   '/js/celebraciones-reglas.js',
@@ -81,6 +83,7 @@ const ARMAZON = [
   '/js/vistas/plugins.js',
   '/js/vistas/compra.js',
   '/js/vistas/comensales.js',
+  '/js/vistas/invitados.js',
   '/js/vistas/quien-lo-trae.js',
   '/js/vistas/sitios.js',
   '/js/vistas/afinar.js',

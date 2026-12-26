@@ -27,6 +27,14 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Un evento en un enlace (2.18.0).** Decidido como A3 · B1+B2+B3+B4 · C3 · D1 ·
+  E1 en `specs/propuesta-evento-en-un-enlace.html`; manda
+  `specs/pagina-para-invitados.md`. La página es `pwa/publico/e/` con
+  `js/invitado.js` y `css/invitado.css`; los enlaces, `vistas/invitados.js` y
+  `api/src/invitados.js` (tabla `enlace_evento`, migración `0044`). **Lo que ve un
+  invitado se escribe campo a campo en `paginaDe`**: no se recorta la
+  instantánea, y las notas no salen. Queda: abrirla desde un teléfono de fuera de
+  casa, y decidir si el invitado podrá contestar.
 - **Hacer la compra de una comida (2.17.0).** Decidido como A1 · B1 · C1 · D2 en
   `specs/propuesta-compra-desde-la-comida.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §5. `verboDeCompra` y `hacerLaCompra`

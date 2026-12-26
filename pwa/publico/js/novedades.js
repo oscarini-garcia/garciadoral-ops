@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.0',
+    fecha: '2026-12-26',
+    titulo: 'Un evento, en un enlace',
+    lineas: [
+      'En un evento, «Página para invitados» da a cada invitado un enlace para verlo desde su móvil, sin la aplicación.',
+      'Ve cuándo es, dónde, quién viene, el menú con lo que trae él, las cantidades y las recetas. Solo puede mirar.',
+      'Enseña siempre lo último y se cierra sola al día siguiente. También puedes quitarla antes.',
+    ],
+  },
+  {
     version: '2.17.0',
     fecha: '2026-12-26',
     titulo: 'Hacer la compra de una comida',

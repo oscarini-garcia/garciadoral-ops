@@ -177,7 +177,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     lugares, apuntes, votos, vistos, calendarios, mejoras,
     diasDeEvento, ausencias, plugins,
     recetas, cenas, cocina, adjuntos, platos, compras,
-    celebraciones, notasDeCelebracion, familias, miembros,
+    celebraciones, notasDeCelebracion, familias, miembros, enlaces,
   ] = await Promise.all([
     filas(db, `SELECT * FROM persona ${activo('activa')} ORDER BY nombre`),
     filas(db, `SELECT * FROM atributo_persona ${activo('activo')}`),
@@ -240,6 +240,9 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     // Las familias de Gente llegan con la 0036.
     filasSiLaTablaEsta(db, `SELECT * FROM familia ${activo('activo')} ORDER BY nombre`),
     filasSiLaTablaEsta(db, `SELECT * FROM familia_miembro ${activo('activo')}`),
+    // Cuántas páginas para invitados tiene abiertas cada evento: cuántas, nunca
+    // cuáles, que cada una es una credencial (llegan con la 0044).
+    filasSiLaTablaEsta(db, 'SELECT evento_id, COUNT(*) AS cuantos FROM enlace_evento WHERE activo = 1 GROUP BY evento_id'),
   ]);
 
   const agrupar = (lista, clave) => {
@@ -355,6 +358,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     notas_celebracion: notasDeCelebracion.map((n) => ({ ...n, activo: bool(n.activo) })),
     familias: familias.map((f) => ({ ...f, activo: bool(f.activo) })),
     familia_miembros: miembros.map((m) => ({ ...m, activo: bool(m.activo) })),
+    enlaces_evento: enlaces,
     cenas: cenas.map((c) => ({ ...c, activo: bool(c.activo) })),
     cenas_casa: cocina,
     // Lo visto no se recorta por visibilidad sino por dueño, y eso lo hace
