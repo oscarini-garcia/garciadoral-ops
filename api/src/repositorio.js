@@ -91,7 +91,7 @@ const CAMPOS = {
   plato: [
     'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'lo_traen', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
     // Si entra en la compra, y para cuántos (`0043_que_se_compra.unavez.sql`).
-    'se_compra', 'para',
+    'se_compra', 'para', 'para_edades',
     'autor_id', 'activo',
   ],
   compra: [
@@ -352,7 +352,7 @@ export async function leerRegistro(db, { soloActivos = true } = {}) {
     recetas: recetas.map((r) => ({
       ...r, activo: bool(r.activo), para_invitados: bool(r.para_invitados), ingredientes_datos: extraDe(r.ingredientes_datos),
     })),
-    platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos), lo_traen: extraDe(p.lo_traen) })),
+    platos: platos.map((p) => ({ ...p, activo: bool(p.activo), ingredientes_datos: extraDe(p.ingredientes_datos), lo_traen: extraDe(p.lo_traen), para_edades: extraDe(p.para_edades) })),
     compras: compras.map((c) => ({ ...c, activo: bool(c.activo), platos: extraDe(c.platos) || [] })),
     celebraciones: celebraciones.map((c) => ({ ...c, activo: bool(c.activo) })),
     notas_celebracion: notasDeCelebracion.map((n) => ({ ...n, activo: bool(n.activo) })),
@@ -897,6 +897,12 @@ export async function aplicarCambio(db, actor, cambio) {
   // `extra` llega como objeto y la base guarda texto.
   if ('extra' in propuestos && propuestos.extra !== null && typeof propuestos.extra === 'object') {
     propuestos.extra = JSON.stringify(propuestos.extra);
+  }
+  // Quién come un plato: tres cuentas, y nada más.
+  if ('para_edades' in propuestos) {
+    const { adultos, adolescentes, ninos } = propuestos.para_edades || {};
+    propuestos.para_edades = [adultos, adolescentes, ninos].every((n) => Number.isInteger(n) && n >= 0 && n <= 200)
+      ? JSON.stringify({ adultos, adolescentes, ninos }) : null;
   }
   // Y lo mismo las listas de la compra: para qué platos es, y los ingredientes.
   for (const campo of ['platos', 'ingredientes_datos', 'lo_traen']) {

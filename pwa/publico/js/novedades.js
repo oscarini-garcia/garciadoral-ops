@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.21.0',
+    fecha: '2026-12-26',
+    titulo: 'Quién viene y quién come cada plato',
+    lineas: [
+      '«Quién viene» es una sola lista, más corta. Tocar la familia pone o quita a todos.',
+      'En «Edades» se ven los años de quien tiene fecha, y se puede corregir si es niño, adolescente o adulto.',
+      'Al preparar la compra, cada plato dice cuántos adultos, niños y adolescentes lo comen, y se cambia plato a plato.',
+    ],
+  },
+  {
     version: '2.20.0',
     fecha: '2026-12-26',
     titulo: 'Quién viene, de un toque',

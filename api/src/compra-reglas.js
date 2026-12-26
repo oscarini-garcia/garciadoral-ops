@@ -515,15 +515,27 @@ export const EDADES = [
   { id: 'adulto', nombre: 'Adulto', corto: 'Adulto' },
 ];
 
-/** `nino` hasta los 11 años, `adolescente` de 12 a 17 y `null` si es mayor. Manda
- *  la fecha de nacimiento; sin ella, lo marcado en su ficha (`persona.edad`). */
-export function edadEn(persona, dia) {
+/** Los años que tiene alguien un día, o `null` si no consta su fecha. */
+export function aniosEn(persona, dia) {
   const [nacio, fecha] = [persona?.fecha_nacimiento, dia].map((x) => /^(\d{4})-(\d{2}-\d{2})/.exec(String(x || '')));
-  if (!nacio) return ['nino', 'adolescente'].includes(persona?.edad) ? persona.edad : null;
-  if (!fecha) return null;
+  if (!nacio || !fecha) return null;
   const anios = fecha[1] - nacio[1] - (fecha[2] < nacio[2] ? 1 : 0);
-  if (anios < 0 || anios > 17) return null;
+  return anios < 0 ? null : anios;
+}
+
+/** Lo que dice la fecha: `nino` hasta los 11 años, `adolescente` de 12 a 17 y
+ *  `null` si es mayor o no consta. */
+export function edadPorFecha(persona, dia) {
+  const anios = aniosEn(persona, dia);
+  if (anios === null || anios > 17) return null;
   return anios < 12 ? 'nino' : 'adolescente';
+}
+
+/** Lo mismo, pero manda lo marcado en su ficha (`persona.edad`): la fecha solo
+ *  propone, y hay niños que comen como un adolescente. */
+export function edadEn(persona, dia) {
+  if (['nino', 'adolescente'].includes(persona?.edad)) return persona.edad;
+  return persona?.edad === 'adulto' ? null : edadPorFecha(persona, dia);
 }
 
 /** Los comensales por edades. Quien viene sin nombre cuenta como adulto. */
@@ -543,13 +555,24 @@ export function edadesDe(datos, evento) {
 export const acompanantesDe = (evento) => Object.fromEntries(Object.entries(evento?.extra?.acompanantes || {})
   .filter(([, n]) => Number.isInteger(n) && n > 0));
 
+/** Un reparto por edades, en raciones de adulto. */
+export const enRaciones = ({ ninos, adolescentes, adultos }) =>
+  Number((adultos + ninos * RACION_DE_NINO + adolescentes * RACION_DE_ADOLESCENTE).toFixed(1));
+
 /** Los comensales en raciones de adulto, que es lo que se compra cuando el menú
  *  no dice cuánto. */
-export function racionesDeLaComida(datos, evento) {
-  if (!comensalesDe(evento)) return null;
-  const { ninos, adolescentes, adultos } = edadesDe(datos, evento);
-  return Number((adultos + ninos * RACION_DE_NINO + adolescentes * RACION_DE_ADOLESCENTE).toFixed(1));
+export const racionesDeLaComida = (datos, evento) => (comensalesDe(evento) ? enRaciones(edadesDe(datos, evento)) : null);
+
+/** Quién come un plato, si se ha dicho en él, o `null`. Deja de valer si `para`
+ *  se ha cambiado después sin él. */
+export function edadesDelPlato(plato) {
+  const dicho = plato.para_edades;
+  if (!dicho || !['ninos', 'adolescentes', 'adultos'].every((k) => Number.isInteger(dicho[k]) && dicho[k] >= 0)) return null;
+  return paraDeEdades(dicho) === Number(plato.para) ? dicho : null;
 }
+
+/** El `para` que se guarda con un reparto. */
+export const paraDeEdades = (reparto) => Math.max(1, Math.round(enRaciones(reparto)));
 
 /** «30 adultos, 8 niños y 4 adolescentes», o `null` si son todos adultos. */
 export function textoDeEdades({ ninos, adolescentes, adultos }) {

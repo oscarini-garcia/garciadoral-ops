@@ -1800,11 +1800,8 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 
 /* Qué se compra: cada plato con su «para cuántos», que también se escribe. */
 .compra-platos .compra-nota { font-size: 14px; }
-.compra-para {
-  width: 42px; min-height: 36px; padding: 4px 2px; text-align: center; background: none; border: 0; border-radius: 8px;
-  color: var(--ink); font: 600 17px/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums;
-}
-.compra-para:focus { background: var(--hueco); }
+.compra-cuantos { flex: none; display: flex; align-items: center; gap: 8px; min-width: var(--toque); min-height: var(--toque); justify-content: flex-end; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.compra-cuantos::after { content: ''; width: 7px; height: 7px; border: solid var(--ink-faint); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
 .compra-hacer { margin-top: 8px; }
 .grupo + .compra-hacer { margin-top: 12px; }
 .acordeon-lista > .compra-repaso { border-radius: 0; }
@@ -1822,15 +1819,31 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
   width: 100%; min-height: 40px; padding: 7px 12px; font-size: 17px;
   background: var(--paper-3); border: 0; border-radius: 8px;
 }
-div.quien-viene-familia[role="group"] { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px 12px; }
-.quien-viene-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.quien-viene-nombre { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.quien-viene-todos { flex: none; min-height: var(--toque); color: var(--tinta); font-size: 15px; }
+div.quien-viene-familia[role="group"] { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: start; padding: 6px 14px; }
+.quien-viene:has(> [role="group"]) { gap: 0; background: var(--grupo); border: 1px solid var(--line); border-radius: 12px; }
+div.quien-viene-familia[role="group"] + .quien-viene-familia { border-top: 1px solid var(--line); }
+.quien-viene-nombre { min-height: var(--toque); padding: 4px 0; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--ink-soft); overflow-wrap: anywhere; }
+.quien-viene-nombre[data-viene="si"] { color: var(--ink); }
+.quien-viene-familia .opciones { gap: 0 4px; }
+.quien-viene-familia .opcion {
+  position: relative; min-height: var(--toque); padding: 0 10px; border: 0; background: none; color: var(--ink-soft); font-size: 15px; isolation: isolate;
+}
+.quien-viene-familia .opcion[aria-pressed="true"] { color: var(--tinta); font-weight: 600; background: none; }
+/* La pastilla se ve de 32 y se toca de 44. */
+.quien-viene-familia .opcion[aria-pressed="true"]::before { content: ''; position: absolute; inset: 6px 0; z-index: -1; border-radius: 9px; background: color-mix(in srgb, var(--tinta) 13%, transparent); }
+.quien-viene-familia .opcion[data-vacia] { color: var(--tinta); }
 .quien-viene-edades { margin-top: 14px; }
 .quien-viene-edad { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 14px; }
+.quien-viene-quien { display: flex; flex-direction: column; min-width: 0; font-size: 17px; overflow-wrap: anywhere; }
+.quien-viene-anios { font-size: 13px; color: var(--ink-soft); }
+.quien-viene-edad select {
+  flex: none; width: auto; min-height: var(--toque); padding: 0 20px 0 8px; border: 0; appearance: none; -webkit-appearance: none; text-align: right; text-align-last: right;
+  font: inherit; font-size: 16px; font-weight: 600; color: var(--tinta);
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 7px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, currentColor 50%) right 2px center / 5px 5px no-repeat;
+}
+.quien-viene-edad select[data-edad="adulto"] { font-weight: 400; color: var(--ink-soft); }
+.quien-viene-edad select:disabled { background: none; padding-right: 0; opacity: 1; }
 .quien-viene-pista { margin-top: 10px; }
-.quien-viene-edad > .fila-ajuste-nombre { min-width: 0; overflow-wrap: anywhere; }
-.quien-viene-edad > .seg { flex: none; }
 .quien-viene .llevar-casilla { border-radius: 50%; border-color: var(--ink-faint); }
 .quien-viene .llevar-casilla[aria-checked="true"], .quien-viene .llevar-casilla[aria-checked="mixed"] { background: var(--tinta); border-color: var(--tinta); }
 .quien-viene-parte { width: 10px; height: 2px; border-radius: 1px; background: var(--paper); }

@@ -434,3 +434,19 @@ test('Claude escribe una receta entera, el plato la usa y no se pisa sin permiso
   assert.ok((await usar('apuntar_receta', { nombre: 'Nada', ingredientes: [] })).error);
   assert.ok((await (await claude(env, 'p-tia'))('ver_recetas')).error);
 });
+
+test('quién come un plato va y vuelve por edades, y Claude manda si cambia para cuántos', async () => {
+  const env = casa();
+  const para_edades = { adultos: 5, adolescentes: 1, ninos: 2 };
+  await cambiar(env, 'p-ana',
+    ['evento', 'ev', { titulo: 'Cena', inicio: `${dentroDe(5)}T21:00:00`, tipo_id: 'comida', extra: { comensales: 12 } }],
+    ['plato', 'pl', { evento_id: 'ev', nombre: 'Sopa', parte: 'entrante', cantidad: '12 raciones', activo: 1, para: 8, para_edades }]);
+  const fila = () => ({ ...env.DB.sqlite.prepare("SELECT para, para_edades FROM plato WHERE id = 'pl'").get() });
+  assert.deepEqual(JSON.parse(fila().para_edades), para_edades);
+  const usar = await claude(env, 'p-ana');
+  assert.match((await usar('ver_menu')).texto, /Se compra para 8\./);
+  await usar('editar_plato', { ref: 'plato:pl', para: 4 });
+  assert.equal(fila().para, 4);
+  await cambiar(env, 'p-ana', ['plato', 'pl', { para_edades: { adultos: -1 } }]);
+  assert.equal(fila().para_edades, null, 'un reparto que no se entiende no se guarda');
+});
