@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  aniosDe, claveDeCelebracion, fichaDe, fichasDe, fichasDelTitulo, limpiarNota, notaIgual, notasDelPlato, notasDeRegalos,
+  aniosDe, cambiosDeComoFue, claveDeCelebracion, enElCuaderno, faltaValorar, fichaDe, fichasDe, fichasDelTitulo, limpiarNota,
+  listadoDeCelebraciones, notaIgual, notasDelPlato, notasDeRegalos,
   porAnios, porVerbo, sinAnio,
 } from '../publico/js/celebraciones-reglas.js';
 
@@ -92,4 +93,63 @@ test('una propuesta sin verbo o sin título no entra, y un tema raro es lo demá
   assert.equal(limpiarNota({ verbo: 'guardar', titulo: 'X' }), null);
   assert.equal(limpiarNota({ verbo: 'quitar', titulo: '  ' }), null);
   assert.deepEqual(limpiarNota({ verbo: 'quitar', tema: 'vajilla', titulo: ' Dos  postres ' }), { verbo: 'quitar', tema: 'otro', titulo: 'Dos postres', detalle: null });
+});
+
+const comida = (id, titulo, inicio, campos = {}) => ({ id, titulo, inicio, tipo_id: 'comida', origen: 'manual', activo: true, ...campos });
+const CON_COMIDAS = {
+  ...DATOS,
+  eventos: [
+    comida('e1', 'Cena de Nochebuena', '2026-12-24'), comida('e2', 'Cena de Nochevieja', '2026-12-31'),
+    comida('e3', 'Comida de Año Nuevo', '2027-01-01'), comida('e4', 'Cena con amigos', '2026-03-07T21:00:00'),
+    comida('e5', 'Cena con amigos', '2026-10-03T21:00:00'), comida('e6', 'Borrada', '2026-10-03', { activo: false }),
+    { ...comida('e7', 'Dentista', '2026-10-03'), tipo_id: 'cita_medica' },
+  ],
+  platos: [
+    { id: 'p1', evento_id: 'e1', nombre: 'Quesos', parte: 'entrante', activo: true },
+    { id: 'p2', evento_id: 'e1', nombre: 'Sopa', parte: 'entrante', activo: true },
+  ],
+};
+
+test('el listado junta las comidas y el cuaderno: lo que viene delante y lo pasado por años', () => {
+  const { porVenir, pasadas } = listadoDeCelebraciones(CON_COMIDAS, '2026-12-26');
+  assert.deepEqual(porVenir.map((c) => [c.evento.id, c.nombre, c.anio]), [['e2', 'Nochevieja', 2026], ['e3', 'Año Nuevo', 2027]]);
+  assert.deepEqual(pasadas.map((g) => g.anio), [2026, 2025]);
+  // La cena y sus notas son una fila, y dos cenas del mismo nombre, dos.
+  assert.deepEqual(pasadas[0].entradas.map((c) => [c.nombre, c.evento?.id || null]), [
+    ['Nochebuena', 'e1'], ['Navidad', null], ['Cena con amigos 3/10', 'e5'], ['Cena con amigos', 'e4'],
+  ]);
+  assert.deepEqual(pasadas[0].entradas.map((c) => faltaValorar(c.ficha)), [false, true, true, true]);
+});
+
+test('una comida pasa al acabar su día, no antes', () => {
+  assert.equal(listadoDeCelebraciones(CON_COMIDAS, '2026-12-31').porVenir[0].evento.id, 'e2');
+  assert.equal(listadoDeCelebraciones(CON_COMIDAS, '2027-01-01').porVenir[0].evento.id, 'e3');
+});
+
+test('valorar corrige la nota que ya había de un plato y solo escribe lo tocado', () => {
+  let n = 0;
+  const con = (campos) => cambiosDeComoFue(CON_COMIDAS, { nombre: 'Nochebuena', anio: 2026, eventoId: 'e1', autorId: 'yo', nuevoId: () => `n${n += 1}`, ...campos });
+  assert.deepEqual(con({}), []);
+  assert.deepEqual(con({ platos: { p1: { verbo: 'repetir', detalle: '' } } }), []);
+  assert.deepEqual(con({ platos: { p1: { verbo: 'cambiar', detalle: ' menos ' } } }), [{ tipo: 'nota_celebracion', id: '1', campos: { verbo: 'cambiar', detalle: 'menos' } }]);
+  assert.deepEqual(con({ platos: { p1: { verbo: null } } }), [{ tipo: 'nota_celebracion', id: '1', campos: { activo: 0 } }]);
+  const [sopa] = con({ platos: { p2: { verbo: 'quitar', detalle: '' } } });
+  assert.equal(sopa.campos.celebracion_id, 'a');
+  assert.deepEqual([sopa.campos.verbo, sopa.campos.titulo, sopa.campos.detalle], ['quitar', 'Sopa', null]);
+});
+
+test('valorar una comida sin ficha la crea, con sus comentarios sueltos y el texto', () => {
+  let n = 0;
+  const { nombre, anio } = enElCuaderno(CON_COMIDAS, 'e5');
+  const cambios = cambiosDeComoFue(CON_COMIDAS, {
+    nombre, anio, eventoId: 'e5', autorId: 'yo', nuevoId: () => `n${n += 1}`, texto: 'Faltaron sillas',
+    sueltas: [{ verbo: 'organizar', tema: 'otro', titulo: 'Sillas', detalle: null, duda: { pregunta: '¿?' } }],
+  });
+  assert.deepEqual(cambios.map((c) => [c.tipo, c.campos.nombre || c.campos.titulo]), [['celebracion', 'Cena con amigos 3/10'], ['nota_celebracion', 'Sillas']]);
+  assert.equal(cambios[1].campos.celebracion_id, cambios[0].id);
+  assert.equal('duda' in cambios[1].campos, false);
+  // Y con ella guardada, la comida la encuentra.
+  const despues = { ...CON_COMIDAS, celebraciones: [...DATOS.celebraciones, { id: cambios[0].id, ...cambios[0].campos }] };
+  assert.equal(enElCuaderno(despues, 'e5').ficha.id, cambios[0].id);
+  assert.equal(enElCuaderno(despues, 'e4').ficha, null);
 });

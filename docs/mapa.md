@@ -64,7 +64,7 @@ tener que recorrer la aplicación entera cada vez.
   empujarSolicitud · empujar
 - **celebraciones-reglas.js** — Las reglas del cuaderno de celebraciones: cómo se juntan los años y qué nota vuelve al…
   VERBOS · TEMAS · TOPE_DE_CELEBRACION · TOPE_DE_TITULO_DE_NOTA · TOPE_DE_DETALLE
-  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 10 más
+  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 17 más
 - **cenas.js** — Cenas en el servidor: con qué se cocina en casa y qué dieta se sigue.
   PREFIJO · CAMPOS_DE_LA_CASA · TOPE_DE_CASILLA · VEREDICTOS · idCena · leerCocina
   guardarCocina
@@ -153,7 +153,7 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeSolicitudes · abrirBandeja
 - **celebraciones-reglas.js** — Las reglas del cuaderno de celebraciones: cómo se juntan los años y qué nota vuelve al…
   VERBOS · TEMAS · TOPE_DE_CELEBRACION · TOPE_DE_TITULO_DE_NOTA · TOPE_DE_DETALLE
-  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 10 más
+  TOPE_DE_CUADERNO · esAnio · claveDeCelebracion · sinAnio · fichasDe · …y 17 más
 - **cenas.js** — Cenas: el recetario de la casa, lo que se cena cada noche y su veredicto.
   VEREDICTOS · idCena · hayCenas · recetas · recetaPorId · cenaDe · platoDe · platoDeLasNinas
   nochesDeLaSemana · veredictoDeReceta · …y 7 más
@@ -216,8 +216,9 @@ tener que recorrer la aplicación entera cada vez.
 ### `pwa/publico/js/vistas/` · Las cinco secciones de la aplicación
 
 - **celebraciones.js** — El cuaderno de celebraciones: los años, las notas de cada una y lo que vuelve al preparar…
-  hayCuaderno · abrirCelebraciones · abrirCelebracion · avisoDeOtrosAnios
-  resumenDeOtrosAnios · filaDeOtrosAnios · regalosDeOtrosAnios
+  hayCuaderno · nuevoEnCelebraciones · pintarCelebraciones · abrirCelebracion · abrirComoFue
+  avisoDeOtrosAnios · resumenDeOtrosAnios · filaDeComoFue · filaDeOtrosAnios
+  regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
   reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirReceta · abrirElegirReceta
   abrirFormularioReceta
@@ -332,7 +333,7 @@ Leído de las citas a `specs/` que el código lleva en sus comentarios.
   `api/src/redaccion.js` §5 · `api/src/repositorio.js` §2, §3
   `api/test/celebraciones.test.js` §2, §5, §7 · `pwa/publico/js/app.js` §2
   `pwa/publico/js/celebraciones-reglas.js` §4, §6 · `pwa/publico/js/sincronizacion.js` §5
-  `pwa/publico/js/vistas/celebraciones.js` §4
+  `pwa/publico/js/vistas/celebraciones.js` §4, §5
 - **`specs/compra-y-comidas-con-invitados.md`**
   `api/src/asistente-compra.js` §9 · `api/src/compra-reglas.js` §3, §5, §9
   `api/src/filtrado.js` §8 · `api/src/index.js` §5 · `api/src/redaccion.js` §5, §6

@@ -81,7 +81,7 @@ export function componerDemo(registro, observadorId) {
   if (!observador) throw new Error(`observador desconocido: ${observadorId}`);
 
   const comida = comidaDeDemostracion();
-  const eventos = [...registro.eventos, comida.evento].filter((e) => visible(registro, e, 'evento', observador));
+  const eventos = [...registro.eventos, comida.evento, comida.pasada].filter((e) => visible(registro, e, 'evento', observador));
   const ideas = registro.ideas.filter((i) => visible(registro, i, 'idea', observador));
   const regalos = registro.regalos.filter((r) => visible(registro, r, 'regalo', observador));
 
@@ -156,12 +156,22 @@ function comidaDeDemostracion() {
     comprado_en: null, activo: true, ...campos,
   });
   const de = (platos, cantidad, unidad) => ({ evento_id: 'ev-invitados', platos, cantidad, unidad, origen: 'propuesta' });
+  const antes = new Date();
+  antes.setDate(antes.getDate() - 2);
+  const pasada = `${antes.getFullYear()}-${dos(antes.getMonth() + 1)}-${dos(antes.getDate())}`;
   return {
+    pasada: {
+      id: 'ev-pasada', titulo: 'Comida con los primos', tipo_id: 'comida', inicio: pasada, jornada_completa: true,
+      origen: 'manual', repeticion: 'ninguna', activo: true, participantes: [], extra: { comensales: 10 },
+      notas: 'Diez, dos de ellos niños.',
+    },
     evento: {
       id: 'ev-invitados', titulo: 'Cena con los del tercero', tipo_id: 'comida', inicio, jornada_completa: false,
       origen: 'manual', repeticion: 'ninguna', activo: true, participantes: [], extra: { comensales: 8 },
     },
     platos: [
+      ...[['pl-sopa', 'Sopa de pescado', 'entrante'], ['pl-asado', 'Pollo asado', 'principal'], ['pl-flan', 'Flan', 'postre']]
+        .map(([id, nombre, parte]) => plato(id, nombre, parte, { evento_id: 'ev-pasada' })),
       plato('pl-jamon', 'Jamón y queso', 'aperitivo'),
       plato('pl-ensalada', 'Ensalada de tomate', 'entrante'),
       plato('pl-cordero', 'Cordero al horno', 'principal', {
