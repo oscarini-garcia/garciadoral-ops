@@ -75,7 +75,7 @@ export const platosQueSeCompran = (datos, eventoId) => menuDe(datos, eventoId).f
 /**
  * La marca de con qué se hizo la compra: los platos que entraban, su receta, lo
  * que decía el menú y cuántos erais. Se guarda en `extra.compra_de` del evento,
- * y si ya no coincide es que hay algo que actualizar.
+ * y si ya no coincide puede que haya algo que actualizar.
  */
 export function huellaDeCompra(datos, evento) {
   const texto = JSON.stringify([racionesDeLaComida(datos, evento), ...platosQueSeCompran(datos, evento.id).map((p) => [
@@ -88,9 +88,14 @@ export function huellaDeCompra(datos, evento) {
   return suma.toString(36);
 }
 
-/** ¿Ha cambiado el menú o los comensales desde que se hizo la compra? */
-export const compraAntigua = (datos, evento) => Boolean(evento.extra?.compra_de)
-  && evento.extra.compra_de !== huellaDeCompra(datos, evento);
+/** ¿Hay algo que actualizar en la compra? Que el menú o los comensales hayan
+ *  cambiado no basta: tiene que faltar, sobrar o cambiar algo. Lo que el repaso
+ *  propone sin marcar, como la sal, no cuenta. */
+export function compraAntigua(datos, evento) {
+  if (!evento.extra?.compra_de || evento.extra.compra_de === huellaDeCompra(datos, evento)) return false;
+  const { lineas, sobran, sinDatos } = componerRepaso(datos, evento);
+  return lineas.some((l) => l.marcada) || sobran.length > 0 || sinDatos.length > 0;
+}
 
 /** Los platos que se compran y de los que no se sabe qué llevan. */
 export const platosSinIngredientes = (datos, eventoId) => platosQueSeCompran(datos, eventoId)

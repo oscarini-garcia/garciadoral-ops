@@ -294,6 +294,22 @@ test('avisa si el menú, los comensales o lo elegido cambian, y no por lo demás
   assert.ok(compraAntigua(datos, evento));
 });
 
+test('la compra no avisa si el cambio no altera nada de la lista', () => {
+  const evento = cena('ev', '2026-12-31');
+  const datos = {
+    eventos: [evento], personas: [], platos: [plato('p1', 'Asado', { receta_id: 'r' })],
+    recetas: [{ id: 'r', nombre: 'Asado', raciones: 8, ingredientes: '2 piernas', ingredientes_datos: [ing('Piernas', 2, 'ud'), ing('Sal', 10, 'g')], activo: 1 }],
+    compras: [art('a', 'Piernas', { evento_id: 'ev', cantidad: 2, unidad: 'ud', origen: 'propuesta', platos: ['p1'] })],
+  };
+  evento.extra.compra_de = huellaDeCompra(datos, evento);
+  datos.platos[0].para = 7;
+  assert.ok(!compraAntigua(datos, evento), 'siguen siendo 2 piernas, y la sal viene sin marcar');
+  datos.platos[0].para = 12;
+  assert.ok(compraAntigua(datos, evento), 'ahora son 3');
+  datos.platos[0].se_compra = 0;
+  assert.ok(compraAntigua(datos, evento), 'ahora sobran');
+});
+
 test('Los comensales por edades: lo dicho, lo que dicen las fechas y las raciones que hacen', () => {
   assert.equal(edadEn({ fecha_nacimiento: '2015-01-01' }, '2026-12-31'), 'nino');
   assert.equal(edadEn({ fecha_nacimiento: '2014-12-31' }, '2026-12-31'), 'adolescente');
