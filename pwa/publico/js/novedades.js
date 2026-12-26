@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.20.0',
+    fecha: '2026-12-26',
+    titulo: 'Quién viene, de un toque',
+    lineas: [
+      'En una comida con invitados, cada familia enseña sus nombres: un toque pone o quita a alguien, y «Todos» a la familia entera.',
+      'Las edades se marcan una vez, persona a persona, y valen para todas las comidas.',
+      'Quien viene sin estar en Gente se añade como acompañante de su familia.',
+    ],
+  },
+  {
     version: '2.19.0',
     fecha: '2026-12-26',
     titulo: 'La compra cuenta con las edades',

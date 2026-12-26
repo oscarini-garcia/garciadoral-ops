@@ -1815,15 +1815,22 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 .comida-comensales { display: flex; align-items: center; justify-content: space-between; }
 .comida-cuantos { min-width: 34px; text-align: center; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .comida-paso button:disabled { opacity: .35; }
-/* Quién viene: una familia por fila, y su gente al abrirla. */
+/* Quién viene: cada familia con sus nombres a la vista. «Lo trae» usa la misma lista. */
 .quien-viene { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .quien-viene-buscar { margin-top: 14px; }
-.quien-viene-edades { margin-top: 14px; }
-.quien-viene-edad { font-size: 13px; color: var(--ink-soft); }
 .quien-viene-buscar input {
   width: 100%; min-height: 40px; padding: 7px 12px; font-size: 17px;
   background: var(--paper-3); border: 0; border-radius: 8px;
 }
+div.quien-viene-familia[role="group"] { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 2px 14px 12px; }
+.quien-viene-cabecera { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quien-viene-nombre { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.quien-viene-todos { flex: none; min-height: var(--toque); color: var(--tinta); font-size: 15px; }
+.quien-viene-edades { margin-top: 14px; }
+.quien-viene-edad { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 0 14px; }
+.quien-viene-pista { margin-top: 10px; }
+.quien-viene-edad > .fila-ajuste-nombre { min-width: 0; overflow-wrap: anywhere; }
+.quien-viene-edad > .seg { flex: none; }
 .quien-viene .llevar-casilla { border-radius: 50%; border-color: var(--ink-faint); }
 .quien-viene .llevar-casilla[aria-checked="true"], .quien-viene .llevar-casilla[aria-checked="mixed"] { background: var(--tinta); border-color: var(--tinta); }
 .quien-viene-parte { width: 10px; height: 2px; border-radius: 1px; background: var(--paper); }

@@ -72,7 +72,7 @@ tener que recorrer la aplicación entera cada vez.
   COMENTABLES · esComentable · comentariosVisibles
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 43 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 45 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -166,7 +166,7 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeComentarios
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 43 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 45 más
 - **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
   hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosQueSeCompran · huellaDeCompra
   compraAntigua · platosSinIngredientes · componerRepaso · alAceptarElRepaso · …y 7 más
@@ -239,7 +239,7 @@ tener que recorrer la aplicación entera cada vez.
   regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
   reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirElegirReceta · abrirReceta
-- **comensales.js** — Quién viene a una comida con invitados: se elige la familia entera o persona a persona.
+- **comensales.js** — Quién viene a una comida con invitados: cada familia con sus nombres a la vista.
   abrirQuienViene
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
   abrirCesta · abrirCompraDeComida · llevaBloqueDeComida · bloqueDeComida

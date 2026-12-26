@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  edadEn, edadesDe, racionesDeLaComida, repasoPorPlato, textoDeEdades, esBasico, necesidades, numeroDeLaCesta, paraDelPlato, seCompra, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
+  acompanantesDe, edadEn, edadesDe, racionesDeLaComida, repasoPorPlato, textoDeEdades, esBasico, necesidades, numeroDeLaCesta, paraDelPlato, seCompra, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
   textoParaCompartir,
 } from '../publico/js/compra-reglas.js';
 import {
@@ -300,16 +300,19 @@ test('Los comensales por edades: lo dicho, lo que dicen las fechas y las racione
   assert.equal(edadEn({ fecha_nacimiento: '2009-01-01' }, '2026-12-31'), 'adolescente');
   assert.equal(edadEn({ fecha_nacimiento: '2008-12-31' }, '2026-12-31'), null);
   assert.equal(edadEn({}, '2026-12-31'), null);
-  const datos = { personas: [{ id: 'a', fecha_nacimiento: '2020-05-01' }, { id: 'b' }] };
+  assert.equal(edadEn({ edad: 'nino' }, '2026-12-31'), 'nino', 'sin fecha, lo marcado');
+  assert.equal(edadEn({ edad: 'nino', fecha_nacimiento: '1980-01-01' }, '2026-12-31'), null, 'con fecha, la fecha');
+  assert.equal(edadEn({ edad: 'otra' }, '2026-12-31'), null);
+  const datos = { personas: [{ id: 'a', fecha_nacimiento: '2020-05-01' }, { id: 'b', edad: 'adolescente' }, { id: 'c', edad: 'nino' }] };
   const comida = (extra) => ({ inicio: '2026-12-31', participantes: [{ persona_id: 'a' }, { persona_id: 'b' }], extra });
   assert.equal(racionesDeLaComida(datos, comida({})), null);
   assert.equal(racionesDeLaComida({ personas: [] }, comida({ comensales: 42 })), 42);
-  assert.equal(edadesDe(datos, comida({ comensales: 10 })).ninos, 1, 'quien tiene fecha cuenta solo');
-  const todas = edadesDe(datos, comida({ comensales: 20, ninos: 5, adolescentes: 5 }));
-  assert.deepEqual([todas.adultos, todas.ninos, todas.adolescentes], [10, 5, 5]);
-  assert.equal(racionesDeLaComida(datos, comida({ comensales: 20, ninos: 5, adolescentes: 5 })), 19);
-  assert.equal(textoDeEdades(todas), '10 adultos, 5 niños y 5 adolescentes');
-  assert.equal(edadesDe(datos, comida({ comensales: 3, ninos: 5, adolescentes: 5 })).adultos, 0);
+  const todas = edadesDe(datos, comida({ comensales: 10 }));
+  assert.deepEqual([todas.adultos, todas.ninos, todas.adolescentes], [8, 1, 1], 'solo cuenta quien viene');
+  assert.equal(racionesDeLaComida(datos, comida({ comensales: 10 })), 9.8);
+  assert.equal(textoDeEdades(todas), '8 adultos, 1 niño y 1 adolescente');
+  assert.equal(edadesDe(datos, comida({ comensales: 1 })).adultos, 0);
+  assert.deepEqual(acompanantesDe({ extra: { acompanantes: { f1: 2, f2: 0, f3: 'x' } } }), { f1: 2 });
 });
 
 test('Las raciones ajustan lo que el menú no dice, y no lo que sí', () => {

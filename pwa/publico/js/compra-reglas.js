@@ -509,31 +509,39 @@ export const comensalesDe = (evento) => {
 export const RACION_DE_NINO = 0.7;
 export const RACION_DE_ADOLESCENTE = 1.1;
 
-/** `nino` hasta los 11 años, `adolescente` de 12 a 17 y `null` si es mayor o no
- *  consta cuándo nació. */
+export const EDADES = [
+  { id: 'nino', nombre: 'Niño', corto: 'Niño' },
+  { id: 'adolescente', nombre: 'Adolescente', corto: 'Adol.' },
+  { id: 'adulto', nombre: 'Adulto', corto: 'Adulto' },
+];
+
+/** `nino` hasta los 11 años, `adolescente` de 12 a 17 y `null` si es mayor. Manda
+ *  la fecha de nacimiento; sin ella, lo marcado en su ficha (`persona.edad`). */
 export function edadEn(persona, dia) {
   const [nacio, fecha] = [persona?.fecha_nacimiento, dia].map((x) => /^(\d{4})-(\d{2}-\d{2})/.exec(String(x || '')));
-  if (!nacio || !fecha) return null;
+  if (!nacio) return ['nino', 'adolescente'].includes(persona?.edad) ? persona.edad : null;
+  if (!fecha) return null;
   const anios = fecha[1] - nacio[1] - (fecha[2] < nacio[2] ? 1 : 0);
   if (anios < 0 || anios > 17) return null;
   return anios < 12 ? 'nino' : 'adolescente';
 }
 
-/** Los comensales por edades: lo dicho a mano (`extra.ninos`,
- *  `extra.adolescentes`) y, como poco, los elegidos que lo son por su fecha. */
-export function repartoPorEdad(personas, dia, total, dicho = {}) {
-  const conocidos = { nino: 0, adolescente: 0 };
-  for (const p of personas) { const edad = edadEn(p, dia); if (edad) conocidos[edad] += 1; }
-  const entero = (n) => (Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : 0);
-  const ninos = Math.min(total, Math.max(conocidos.nino, entero(dicho.ninos)));
-  const adolescentes = Math.min(total - ninos, Math.max(conocidos.adolescente, entero(dicho.adolescentes)));
-  return { ninos, adolescentes, adultos: total - ninos - adolescentes, conocidos };
+/** Los comensales por edades. Quien viene sin nombre cuenta como adulto. */
+export function repartoPorEdad(personas, dia, total) {
+  const edades = personas.map((p) => edadEn(p, dia));
+  const ninos = Math.min(total, edades.filter((e) => e === 'nino').length);
+  const adolescentes = Math.min(total - ninos, edades.filter((e) => e === 'adolescente').length);
+  return { ninos, adolescentes, adultos: total - ninos - adolescentes };
 }
 
 export function edadesDe(datos, evento) {
   const ids = new Set((evento?.participantes || []).map((p) => p.persona_id));
-  return repartoPorEdad((datos.personas || []).filter((p) => ids.has(p.id)), evento?.inicio, comensalesDe(evento) || 0, evento?.extra || {});
+  return repartoPorEdad((datos.personas || []).filter((p) => ids.has(p.id)), evento?.inicio, comensalesDe(evento) || 0);
 }
+
+/** Los acompañantes sin nombre de cada familia: `{ idDeGrupo: cuántos }`. */
+export const acompanantesDe = (evento) => Object.fromEntries(Object.entries(evento?.extra?.acompanantes || {})
+  .filter(([, n]) => Number.isInteger(n) && n > 0));
 
 /** Los comensales en raciones de adulto, que es lo que se compra cuando el menú
  *  no dice cuánto. */
