@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La compra desde la comida</title>
+<meta name="claude:search" content="Ronda de opciones con cuatro preguntas sobre cómo generar la lista de la compra desde el menú de una comida con invitados: dónde está el botón, qué platos cuentan, para cuántos y cómo se juntan varias comidas. Se toca para elegir, se envía o se copia la decisión.">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  html { color-scheme: light dark; }
+  .par { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .solo { display: block; max-width: 250px; margin: 0 auto; }
+  .tel { display: flex; flex-direction: column; position: relative; min-height: 236px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-hard); border-radius: 14px; padding: 8px; font-size: 12px; line-height: 1.35; }
+  .nav { display: flex; justify-content: space-between; gap: 6px; color: var(--ac); padding: 2px 2px 8px; }
+  .nav b { color: var(--ink); }
+  .gr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 7px; }
+  .fi { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  .fi:first-child { border-top: 0; }
+  .fi > span { flex: none; max-width: 72%; } .fi i { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-style: normal; color: var(--sub); text-align: right; }
+  .fi.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+  .gt { display: block; font-size: 16px; font-weight: 650; padding: 0 2px 7px; }
+  .sub { display: block; color: var(--sub); padding: 2px 2px 5px; }
+  .velo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lift); border-top: 1px solid var(--line-hard); border-radius: 14px 14px 0 0; padding: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 8px; }
+  .chip { border: 1px solid var(--line-hard); border-radius: 99px; padding: 3px 8px; }
+  .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink); }
+  .pie { display: block; margin-top: 7px; color: var(--sub); font-size: 13px; }
+  .obody, .mock { display: block; }
+  .nav > * { white-space: nowrap; }
+  .nav { font-size: 11px; } @media (max-width: 420px) { .tel { padding: 6px; } .nav { font-size: 9.5px; gap: 3px; } }
+  .hoja .nav { font-size: 10px; gap: 3px; }
+  #bloque { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  @media (max-width: 420px) { .optrow { flex-wrap: wrap; } .mock { padding: 8px; } }
+  .cambia { background: color-mix(in srgb, var(--ac) 24%, transparent); border-radius: 4px; padding: 0 3px; }
+  .lin { display: block; padding: 2px 8px; overflow-wrap: anywhere; } .lin:last-child { padding-bottom: 7px; }
+  .tit { padding: 5px 8px 1px; } .lin s { color: var(--sub); }
+
+  .opc { opacity: .55; }
+  .sig { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--line); font-size: 10px; }
+  .sig.on { background: var(--ac); color: var(--ac-ink); }
+  .tres { display: flex; gap: 4px; flex: none; }
+  .ac, .dos.ac { color: var(--ac); }
+  .seg2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 8px; padding: 2px; margin-bottom: 7px; text-align: center; }
+  .seg2 > span { padding: 3px; border-radius: 6px; } .seg2 .on { background: var(--card); }
+  .dos { display: block; color: var(--sub); font-size: 11px; }
+  .pq { display: block; color: var(--sub); font-size: 11px; padding: 3px 4px; }
+  .barra6 { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 0 6px; font-size: 11px; line-height: 1.3; text-align: center; color: var(--sub); max-width: 390px; margin: 0 auto; }
+  .barra6 span { min-width: 0; white-space: nowrap; } .barra6 svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; }
+  .barra6 .on { color: var(--ac); }
+  @media (max-width: 420px) { .barra6 { margin: 0 -4px; font-size: 10px; } }
+
+  .fi i:has(.mm) { flex: none; overflow: visible; }
+  .ca { background: color-mix(in srgb, var(--ac) 18%, transparent); border-radius: 4px; }
+  .fi.ca { border-radius: 0; }
+  .yo, .ia { display: block; width: fit-content; max-width: 88%; border-radius: 11px; padding: 5px 9px; margin: 0 0 6px; }
+  .yo { background: var(--ac); color: var(--ac-ink); margin-left: auto; }
+  .ia { background: var(--card); border: 1px solid var(--line); }
+  .pie2 { display: block; margin-top: auto; padding-top: 6px; }
+  .esc { display: flex; justify-content: space-between; border: 1px solid var(--line-hard); border-radius: 99px; background: var(--card); padding: 5px 10px; color: var(--sub); }
+  .esc b { color: var(--ac); }
+  .mm { display: inline-flex; gap: 7px; align-items: center; color: var(--ink); }
+  .mm u { text-decoration: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--line); color: var(--ac); }
+  .chips.j { flex-wrap: nowrap; overflow: hidden; padding-bottom: 6px; } .chips.j .chip { flex: none; }
+  .tel s { color: var(--sub); }
+  .fi.hoy2 > span { max-width: 80%; }
+  .done { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: grid; place-content: center; gap: 14px; justify-items: center; text-align: center; padding: 24px; overflow: auto; }
+  .done[hidden] { display: none; }
+  .done h2 { font-size: 24px; margin: 0; }
+  .done p { margin: 0; color: var(--sub); max-width: 38ch; }
+  .done pre { margin: 0; max-width: min(560px, 100%); white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 13.5px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  .done button { background: none; border: 0; color: var(--ac); font: inherit; min-height: 44px; padding: 0 14px; cursor: pointer; }
+
+  :root { --mk: #a8560a; } @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --mk: #f2ad55; } } :root[data-theme="dark"] { --mk: #f2ad55; }
+  .n { color: var(--mk); font-weight: 600; } .n2 { color: #8d63d6; font-weight: 600; } .nf { background: color-mix(in srgb, var(--mk) 24%, transparent); border-radius: 3px; } .ns { color: color-mix(in srgb, var(--mk) 62%, var(--sub)); }
+  .tel s { color: var(--sub); opacity: .85; } .t { display: block; padding: 1px 2px; overflow-wrap: anywhere; } .t b { font-weight: 650; }
+  .h { display: block; color: var(--sub); font-size: 11px; padding: 6px 2px 2px; } .d { display: block; color: var(--sub); font-size: 11px; padding: 0 2px 2px; }
+  .escribe { display: block; border: 1.5px solid var(--ac); border-radius: 6px; padding: 2px 5px; margin: 1px -2px; background: var(--card); }
+  .yo.u1 { background: var(--mk); color: var(--bg); } .yo.u2 { background: #8d63d6; color: #fff; } .tel { min-height: 262px; }
+
+  /* Moving previews: an element is on screen from step data-from until step
+     data-to; .swap stacks a before and an after in the same place. */
+  .swap { display: grid; } .swap > * { grid-area: 1 / 1; }
+  [data-from], [data-to] { transition: opacity .35s ease, transform .35s ease; }
+  .off { opacity: 0; transform: translateY(4px); }
+  .play { background: none; border: 0; padding: 0 0 4px; color: var(--sub); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; min-height: 36px; }
+  .copy.second { background: none; color: var(--ac); padding-inline: 6px; }
+  @media (prefers-reduced-motion: reduce) { [data-from], [data-to] { transition: none; } }
+
+  .tel { min-height: 0; } .fi .ok { color: var(--ac); font-weight: 650; } .bot { display: block; text-align: center; background: var(--ac); color: var(--ac-ink); border-radius: 8px; padding: 7px; font-weight: 620; margin-bottom: 7px; }
+  .cs { display: inline-block; width: 13px; height: 13px; border: 1.5px solid var(--line-hard); border-radius: 50%; margin-right: 6px; vertical-align: -2px; } .cs.on { background: var(--ac); border-color: var(--ac); }
+  .fi { align-items: center; } .fi:has(.mm) { flex-wrap: wrap; } .fi i { flex: none; } .fi > span { flex: 1 1 0; min-width: 0; max-width: none; } .fi:has(.mm) > span { flex: 1 0 100%; } .fi:has(.mm) i { margin-left: auto; } .seg2 { grid-auto-columns: auto; font-size: 10.5px; } .seg2 > span { white-space: nowrap; padding: 3px 2px; } .dos.ac { font-weight: 650; } .play[hidden] { display: none; } .hoy li { margin: 0 0 6px; } .hoy { padding-left: 20px; color: var(--sub); max-width: 62ch; } .hoy b { color: var(--ink); }
+</style></head><body>
+<div class="wrap"><h1>La compra desde la comida</h1>
+<p class="stand">La lista ya se puede generar desde el menú, pero cuesta encontrarla y deja fuera platos que hay que comprar. Aquí se decide cómo arreglarlo.</p>
+<button class="play" id="play" type="button" hidden></button>
+<p class="qhead" style="margin-top:22px">El recorrido de hoy</p>
+<ol class="hoy"><li>Cesta › Con invitados: la comida dice «sin compra todavía» y <b>no ofrece hacerla</b>.</li><li>Se entra en la comida y se baja hasta el final. Con quince platos, el botón queda <b>fuera de la vista, más de una pantalla por debajo</b> del principio.</li><li>«Repasar los ingredientes» enseña lo que falta, se corrige y se añade. <b>Esta parte funciona bien</b> y se conserva.</li></ol>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · Dónde se genera</p><p class="qtitle">¿Desde dónde haces la compra de una comida?</p><p class="qwhy">Hoy el botón se llama «Repasar los ingredientes» y está debajo de todo el menú. En la compra vacía no aparece.</p>
+<div class="opts"><button class="opt" type="button" data-t="A1" aria-pressed="false"><span class="optrow"><span class="tok">A1</span><span class="oname">En la propia compra, y arriba en la comida</span><span class=rec>RECOMENDADA</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>La compra</b><span></span></span><span class="seg2"><span class="">General</span><span class="on">Con invitados</span></span><span class="gr"><span class="fi "><span>Cena de fin de año<span class="dos">jueves 31</span><span class="dos ac">Hacer la compra</span></span><i>›</i></span><span class="fi "><span>Comida de Año Nuevo<span class="dos">viernes 1 · 12 por comprar</span></span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="gr"><span class="fi "><span>Comensales</span><i>42</i></span><span class="fi "><span>Compra</span><i>sin hacer ›</i></span></span><span class="bot">Hacer la compra</span><span class="sub">Menú</span><span class="gr"><span class="fi "><span>Sopa</span><i>›</i></span><span class="fi "><span>Gratinado</span><i>›</i></span></span></span></span></span><span class="obody">La acción se llama igual en los dos sitios. Con la compra ya hecha pasa a «Actualizar la compra», y avisa si el menú o los comensales han cambiado. <b>Cuesta</b> un botón más en la cesta.</span></button>
+<button class="opt" type="button" data-t="A2" aria-pressed="false"><span class="optrow"><span class="tok">A2</span><span class="oname">Solo en la comida, arriba</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>La compra</b><span></span></span><span class="seg2"><span class="">General</span><span class="on">Con invitados</span></span><span class="gr"><span class="fi "><span>Cena de fin de año<span class="dos">jueves 31 · sin compra</span></span><i>›</i></span><span class="fi "><span>Comida de Año Nuevo<span class="dos">viernes 1 · 12 por comprar</span></span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="gr"><span class="fi "><span>Comensales</span><i>42</i></span><span class="fi "><span>Compra</span><i>sin hacer ›</i></span></span><span class="bot">Hacer la compra</span><span class="sub">Menú</span><span class="gr"><span class="fi "><span>Sopa</span><i>›</i></span><span class="fi "><span>Gratinado</span><i>›</i></span></span></span></span></span><span class="obody">El cambio mínimo: otro nombre y otro sitio. <b>Cuesta</b> que, desde la cesta, sigue habiendo que entrar en la comida para encontrarlo.</span></button>
+<button class="opt" type="button" data-t="A3" aria-pressed="false"><span class="optrow"><span class="tok">A3</span><span class="oname">Se hace sola al apuntar los platos</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="sub">Menú</span><span class="gr"><span class="fi "><span>Gratinado<span class="dos">recién añadido</span></span><i>›</i></span></span><span class="sub">Añadidos 7 artículos a la compra</span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Compra</b><span></span></span><span class="gr"><span class="fi "><span><span class="cs"></span>Patatas</span><i>5 kg</i></span><span class="fi "><span><span class="cs"></span>Leche</span><i>1,5 l</i></span><span class="fi "><span><span class="cs"></span>Sal</span><i>5 cdtas</i></span></span></span></span></span><span class="obody">No hay que pulsar nada. <b>Cuesta</b> que entra también lo que ya tienes en casa, que un menú a medias llena la lista, y que cada plato sin receta gasta una petición a la IA.</span></button>
+<button class="opt none" type="button" data-t="A0" aria-pressed="false"><span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota sobre A</summary><textarea id="notaA" data-n="A" aria-label="Nota sobre A"></textarea></details></section>
+<section class="q" data-q="B"><p class="qhead">Pregunta B · Qué platos cuentan</p><p class="qtitle">¿Qué se compra, si un plato lo trae alguien?</p><p class="qwhy">Hoy, en cuanto un plato dice «Lo trae…», no suma nada, aunque lo traigas tú y tengas que comprarlo. Además, a veces quien lo trae no es quien lo compra.</p>
+<div class="opts"><button class="opt" type="button" data-t="B1" aria-pressed="false"><span class="optrow"><span class="tok">B1</span><span class="oname">Eliges los platos al hacer la compra</span><span class=rec>RECOMENDADA</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Platos</b><span>Seguir</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Gratinado<span class="dos">Receta con cantidades</span></span><i></i></span><span class="fi "><span><span class="cs on"></span>Solomillo<span class="dos">Lo trae Ana, de casa</span></span><i></i></span><span class="fi "><span><span class="cs on"></span>Pan<span class="dos">Sin receta: lo calcula la IA</span></span><i></i></span><span class="fi "><span><span class="cs"></span>Sopa<span class="dos">Lo trae Marta</span></span><i></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Repasar</b><span>Añadir 9</span></span><span class="sub">Carne</span><span class="gr"><span class="fi "><span><span class="cs on"></span>Solomillo</span><i>7,5 kg</i></span></span><span class="sub">Verdura</span><span class="gr"><span class="fi "><span><span class="cs on"></span>Patatas</span><i>5 kg</i></span></span><span class="sub">Panadería</span><span class="gr"><span class="fi "><span><span class="cs on"></span>Pan</span><i>6</i></span></span></span></span></span><span class="obody">Vienen marcados los de nadie y los de alguien de casa; los demás, no. Se corrige con un toque y se recuerda. Vale también para lo ya comprado. <b>Cuesta</b> un paso antes del repaso.</span></button>
+<button class="opt" type="button" data-t="B2" aria-pressed="false"><span class="optrow"><span class="tok">B2</span><span class="oname">Por regla, sin preguntar</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="gr"><span class="fi "><span>Gratinado</span><i>cuenta</i></span><span class="fi "><span>Solomillo<span class="dos">Lo trae Ana, de casa</span></span><i>cuenta</i></span><span class="fi "><span>Sopa<span class="dos">Lo trae Marta</span></span><i>no cuenta</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Repasar</b><span>Añadir 8</span></span><span class="sub">Carne</span><span class="gr"><span class="fi "><span><span class="cs on"></span>Solomillo</span><i>7,5 kg</i></span></span><span class="sub">Verdura</span><span class="gr"><span class="fi "><span><span class="cs on"></span>Patatas</span><i>5 kg</i></span></span></span></span></span><span class="obody">Lo de casa cuenta y lo de los demás no. El camino más corto. <b>Cuesta</b> que no resuelve lo que trae otro y compras tú, ni lo que ya tienes.</span></button>
+<button class="opt" type="button" data-t="B3" aria-pressed="false"><span class="optrow"><span class="tok">B3</span><span class="oname">Un interruptor en cada plato</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Solomillo</b><span></span></span><span class="gr"><span class="fi "><span>Lo trae</span><i>Ana</i></span><span class="fi "><span>Lo compramos</span><i><span class="ok">Sí</span></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Sopa</b><span></span></span><span class="gr"><span class="fi "><span>Lo trae</span><i>Marta</i></span><span class="fi "><span>Lo compramos</span><i>No</i></span></span></span></span></span><span class="obody">Queda escrito en el plato y se puede decidir al apuntarlo. <b>Cuesta</b> abrir los platos de uno en uno: con quince, quince pantallas.</span></button>
+<button class="opt none" type="button" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota sobre B</summary><textarea id="notaB" data-n="B" aria-label="Nota sobre B"></textarea></details></section>
+<section class="q" data-q="C"><p class="qhead">Pregunta C · Para cuántos</p><p class="qtitle">¿Cuánto se compra de cada plato?</p><p class="qwhy">Hoy todo se ajusta a los comensales. Si el menú dice 5 kg y sois dos más que en la receta, la lista pide 5,25 kg. Y con quince platos, no todos comen de todo.</p>
+<div class="opts"><button class="opt" type="button" data-t="C1" aria-pressed="false"><span class="optrow"><span class="tok">C1</span><span class="oname">Manda el menú, y se corrige por plato</span><span class=rec>RECOMENDADA</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Platos</b><span>Seguir</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Gratinado<span class="dos">Menú: 5 kg de patata</span></span><i><span class="mm"><u>−</u>40<u>+</u></span></i></span><span class="fi "><span><span class="cs on"></span>Gambas<span class="dos">Menú: 4 kg</span></span><i><span class="mm"><u>−</u>32<u>+</u></span></i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i><span class="mm"><u>−</u>42<u>+</u></span></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Repasar</b><span>Añadir 3</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Patatas</span><i>5 kg</i></span><span class="fi "><span><span class="cs on"></span>Gambas</span><i>4 kg</i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i>6</i></span></span></span></span></span><span class="obody">Si el menú dice una cantidad que se puede comparar con la receta, la compra la respeta. Si no, se parte de los comensales. El «para cuántos» de cada plato se corrige ahí. <b>Cuesta</b> una cifra más por fila.</span></button>
+<button class="opt" type="button" data-t="C2" aria-pressed="false"><span class="optrow"><span class="tok">C2</span><span class="oname">Siempre los comensales, como ahora</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Platos</b><span>Seguir</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Gratinado<span class="dos">Menú: 5 kg de patata</span></span><i>42</i></span><span class="fi "><span><span class="cs on"></span>Gambas<span class="dos">Menú: 4 kg</span></span><i>42</i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i>42</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Repasar</b><span>Añadir 3</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Patatas</span><i>5,25 kg</i></span><span class="fi "><span><span class="cs on"></span>Gambas</span><i>5,25 kg</i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i>6</i></span></span></span></span></span><span class="obody">Una sola cifra para todo. <b>Cuesta</b> comprar de más cuando hay muchos platos, y que la lista no diga lo mismo que el menú.</span></button>
+<button class="opt" type="button" data-t="C3" aria-pressed="false"><span class="optrow"><span class="tok">C3</span><span class="oname">Lo que diga la receta, sin ajustar</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Platos</b><span>Seguir</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Gratinado<span class="dos">Menú: 5 kg de patata</span></span><i>40</i></span><span class="fi "><span><span class="cs on"></span>Gambas<span class="dos">Menú: 4 kg</span></span><i>8</i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i>42</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Repasar</b><span>Añadir 3</span></span><span class="gr"><span class="fi "><span><span class="cs on"></span>Patatas</span><i>5 kg</i></span><span class="fi "><span><span class="cs on"></span>Gambas</span><i>1 kg</i></span><span class="fi "><span><span class="cs on"></span>Pan</span><i>6</i></span></span></span></span></span><span class="obody">Vale cuando la receta ya está escrita para ese día. <b>Cuesta</b> que una receta para ocho se queda corta sin avisar, como las gambas del ejemplo.</span></button>
+<button class="opt none" type="button" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota sobre C</summary><textarea id="notaC" data-n="C" aria-label="Nota sobre C"></textarea></details></section>
+<section class="q" data-q="D"><p class="qhead">Pregunta D · Varias comidas seguidas</p><p class="qtitle">Si hay dos comidas esa semana, ¿cómo vas a la tienda?</p><p class="qwhy">Hoy cada comida tiene su lista, y las patatas de una y de otra salen por separado.</p>
+<div class="opts"><button class="opt" type="button" data-t="D1" aria-pressed="false"><span class="optrow"><span class="tok">D1</span><span class="oname">Un «Todo» en la cesta, sumado</span><span class=rec>RECOMENDADA</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>La compra</b><span></span></span><span class="seg2"><span class="">General</span><span class="">Invitados</span><span class="on">Todo</span></span><span class="sub">Verdura</span><span class="gr"><span class="fi "><span><span class="cs"></span>Patatas<span class="dos">Fin de año 5 kg · Año Nuevo 2 kg</span></span><i>7 kg</i></span><span class="fi "><span><span class="cs"></span>Limones<span class="dos">General</span></span><i></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>La compra</b><span></span></span><span class="seg2"><span class="">General</span><span class="">Invitados</span><span class="on">Todo</span></span><span class="sub">Verdura</span><span class="gr"><span class="fi "><span><span class="cs on"></span><s>Patatas</s><span class="dos">Marcado en las dos comidas</span></span><i>7 kg</i></span><span class="fi "><span><span class="cs"></span>Limones<span class="dos">General</span></span><i></i></span></span></span></span></span><span class="obody">Suma General y las comidas de los próximos siete días, por sección. Marcar una línea la marca en todas sus listas. Las listas de cada comida siguen igual. <b>Cuesta</b> una tercera posición en el conmutador.</span></button>
+<button class="opt" type="button" data-t="D2" aria-pressed="false"><span class="optrow"><span class="tok">D2</span><span class="oname">Cada comida, su lista</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="gr"><span class="fi "><span><span class="cs"></span>Patatas</span><i>5 kg</i></span><span class="fi "><span><span class="cs"></span>Leche</span><i>1,5 l</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Año Nuevo</b><span></span></span><span class="gr"><span class="fi "><span><span class="cs"></span>Patatas</span><i>2 kg</i></span><span class="fi "><span><span class="cs"></span>Arroz</span><i>1 kg</i></span></span></span></span></span><span class="obody">Como ahora. Sirve si se compra en días distintos. <b>Cuesta</b> recorrer la tienda con dos listas y sumar de cabeza.</span></button>
+<button class="opt" type="button" data-t="D3" aria-pressed="false"><span class="optrow"><span class="tok">D3</span><span class="oname">Todo va a General</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Fin de año</b><span></span></span><span class="gr"><span class="fi "><span>Compra</span><i>General ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>General</b><span></span></span><span class="gr"><span class="fi "><span><span class="cs"></span>Patatas</span><i>7 kg</i></span><span class="fi "><span><span class="cs"></span>Leche</span><i>1,5 l</i></span><span class="fi "><span><span class="cs"></span>Limones</span><i></i></span></span></span></span></span><span class="obody">Una sola lista para la casa. <b>Cuesta</b> que ya no se sabe para qué comida era cada cosa, ni si a esa comida le falta algo.</span></button>
+<button class="opt none" type="button" data-t="D0" aria-pressed="false"><span class="optrow"><span class="tok">D0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota sobre D</summary><textarea id="notaD" data-n="D" aria-label="Nota sobre D"></textarea></details></section>
+<div class="foot"><b>Va incluido, elijas lo que elijas:</b> si la IA tarda y cambias de aplicación, los ingredientes no se pierden; y si sales del repaso a medias, no hay que volver a pedirlos. Los nombres y las cantidades son de ejemplo.</div>
+</div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy" type="button">Copiar</button>
+    <button class="copy" id="send" type="button" hidden>Enviar a Claude</button></div></div>
+<div class="done" id="done" role="status" tabindex="-1" hidden>
+  <h2></h2>
+  <p></p>
+  <pre id="doneblock"></pre>
+  <button id="reopen" type="button">Volver a las opciones</button>
+</div>
+<script>
+  const KEY = "options.compra-desde-la-comida";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — falta: " + missing.join(", ") : "")
+      : "Toca una opción de cada pregunta.";
+    copy.disabled = send.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  // ---- Sending the decision ----
+  // A page cannot close its own viewer, but it can hand the decision straight to
+  // the conversation as a comment for Claude. Copying stays as the fallback.
+  const done = document.getElementById("done");
+  const send = document.getElementById("send");
+  const shell = document.querySelectorAll(".wrap, .bar");
+  function finish(title, why, text) {
+    done.querySelector("h2").textContent = title;
+    done.querySelector("p").textContent = why;
+    document.getElementById("doneblock").textContent = text;
+    shell.forEach((n) => { n.inert = true; });
+    done.hidden = false;
+    done.focus();
+  }
+  document.getElementById("reopen").addEventListener("click", () => {
+    done.hidden = true;
+    shell.forEach((n) => { n.inert = false; });
+    (send.hidden ? copy : send).focus();
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    if (ok) finish("Copiado", "Pégalo en la conversación.", text);
+    else finish("Selecciónalo y cópialo", "Pégalo en la conversación.", text);
+  });
+
+  let comments = null;
+  (async () => {
+    try {
+      comments = await window.claude?.use("comments");
+      if (!comments || (await comments.canSendToClaude()) !== "available") return;
+      send.hidden = false;
+      copy.classList.add("second");
+    } catch {}
+  })();
+  send.addEventListener("click", async () => {
+    const text = block();
+    send.disabled = true;
+    send.textContent = "Enviando…";
+    try {
+      await comments.sendToClaude({ anchor: await comments.anchorFor(document.querySelector("h1")), text });
+      finish("Enviada", "La decisión ya está en la conversación. No hay que pegar nada.", text);
+    } catch {
+      // It may or may not have gone out: never resend on its own.
+      finish("No se ha podido confirmar el envío", "Copia esto y pégalo en la conversación.", text);
+    }
+    send.textContent = "Enviar a Claude";
+    paint();
+  });
+
+  // ---- Moving previews ----
+  const play = document.getElementById("play");
+  const mocks = [...document.querySelectorAll(".mock")].map((m) => {
+    const parts = [...m.querySelectorAll("[data-from], [data-to]")];
+    return { parts, last: Math.max(0, ...parts.map((p) => Math.max(+p.dataset.from || 0, p.dataset.to ? +p.dataset.to + 1 : 0))) };
+  }).filter((m) => m.parts.length);
+  let step = 0;
+  // The last step stays two beats longer, so the result can be read.
+  const show = () => mocks.forEach(({ parts, last }) => {
+    const now = Math.min(step % (last + 3), last);
+    parts.forEach((p) => p.classList.toggle("off", now < (+p.dataset.from || 0) || now > +(p.dataset.to ?? 99)));
+  });
+  let clock = null;
+  const run = (on) => {
+    clearInterval(clock);
+    clock = on ? setInterval(() => { step += 1; show(); }, 1300) : null;
+    if (!on) { step = -1; mocks.forEach(({ parts, last }) => parts.forEach((p) => p.classList.toggle("off", last < (+p.dataset.from || 0) || last > +(p.dataset.to ?? 99)))); }
+    play.textContent = on ? "Parar los ejemplos" : "Animar los ejemplos";
+  };
+  play.hidden = !mocks.length;
+  play.addEventListener("click", () => { const on = !clock; if (on) { step = 0; show(); } run(on); });
+  if (mocks.length) { show(); run(!matchMedia("(prefers-reduced-motion: reduce)").matches); }
+
+  paint();
+</script></body></html>
