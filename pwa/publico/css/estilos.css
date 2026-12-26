@@ -1684,7 +1684,7 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .receta-para > span { margin-right: 6px; }
 .rt-apartado { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .rt-lista { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
-ol.rt-lista > li { position: relative; padding-left: 26px; }
+ol.rt-lista > li { position: relative; padding-left: 34px; }
 ol.rt-lista > li:not(.rt-quitada) { counter-increment: paso; }
 ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position: absolute; left: 0; top: 5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .rt-quitada { padding-block: 5px; }
@@ -1702,7 +1702,7 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 
 /* La conversación con la que se afina, al pie de la receta y siempre a mano. */
 .afinar { flex: none; display: flex; flex-direction: column; min-height: 0; max-height: 46%; padding: 8px max(16px, calc((100% - var(--ancho)) / 2)); background: var(--paper); border-top: 1px solid var(--line); }
-.afinar[data-teclado="si"] { max-height: 62%; }
+:root[data-teclado="si"] .afinar { max-height: 62%; }
 .afinar[data-altura="entera"] { max-height: 82%; height: 82%; }
 .afinar-asa { flex: none; align-self: center; position: relative; width: 72px; height: 20px; margin: -6px 0 2px; touch-action: none; }
 .afinar-asa::before { content: ''; position: absolute; inset: 8px 18px; border-radius: 9px; background: var(--ink-faint); opacity: .5; }
@@ -1830,7 +1830,9 @@ ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position
 :root[data-tema="claro"] { --grupo: #FFFFFF; }
 :root[data-tema="oscuro"] { --grupo: #192328; }
 
-.aplicacion { height: 100dvh; display: flex; flex-direction: column; }
+.aplicacion { position: relative; height: 100dvh; display: flex; flex-direction: column; }
+/* Con el teclado abierto la aplicación se ciñe a lo que se ve (js/teclado.js). */
+:root[data-teclado="si"] .tabbar { display: none; }
 .escena { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
 
 /* Una capa es una pantalla entera: la pestaña abajo y, encima, las que entran

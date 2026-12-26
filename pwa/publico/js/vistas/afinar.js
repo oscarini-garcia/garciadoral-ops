@@ -85,28 +85,8 @@ export function conversacion(capa, { alPedir, estado }) {
     return burbuja;
   };
 
-  // Con el teclado abierto la pantalla visible es más corta que la capa, y la
-  // barra quedaría debajo: la capa se ciñe a lo que se ve.
-  const visible = globalThis.visualViewport;
-  const cenir = () => {
-    if (!capa.nodo.isConnected || !nodo.isConnected) {
-      if (colocada) { visible.removeEventListener('resize', cenir); visible.removeEventListener('scroll', cenir); }
-      capa.nodo.style.top = '';
-      capa.nodo.style.bottom = '';
-      return;
-    }
-    colocada = true;
-    const caja = capa.nodo.parentElement.getBoundingClientRect();
-    const falta = caja.bottom - (visible.offsetTop + visible.height);
-    const teclado = visible.scale === 1 && falta > 60;
-    capa.nodo.style.top = teclado ? `${Math.max(0, visible.offsetTop - caja.top)}px` : '';
-    capa.nodo.style.bottom = teclado ? `${falta}px` : '';
-    nodo.dataset.teclado = teclado ? 'si' : 'no';
-    hilo.scrollTop = hilo.scrollHeight;
-  };
-  let colocada = false;
-  visible?.addEventListener('resize', cenir);
-  visible?.addEventListener('scroll', cenir);
+  // Al cambiar de alto —se abre el teclado, crece el cuadro— sigue a la vista lo último.
+  globalThis.ResizeObserver && new ResizeObserver(() => { hilo.scrollTop = hilo.scrollHeight; }).observe(hilo);
 
   capa.desplazador.after(nodo);
   poner('cerrada');

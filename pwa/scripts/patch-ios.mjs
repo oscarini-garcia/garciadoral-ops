@@ -90,7 +90,7 @@ if (existsSync(rutaProyecto)) {
 // tiene que subir en cada subida a TestFlight**, aunque la versión no cambie:
 // App Store Connect rechaza un build repetido. Se cambia aquí, antes de archivar.
 const VERSION_DE_LA_APP = '1.3';
-const BUILD_DE_LA_APP = '3';
+const BUILD_DE_LA_APP = '4';
 
 if (existsSync(rutaProyecto)) {
   const antes = readFileSync(rutaProyecto, 'utf8');
