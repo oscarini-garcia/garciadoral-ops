@@ -24,7 +24,7 @@ import { leerVistaDeCompra, recordarElegidos, recordarVistaDeCompra } from '../a
 import { nuevoId } from '../modelo.js';
 import {
   PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, comensalesDe, comidasDeLaCesta, edadesDe, esComida, estaComprado, losQueTraen, menuDe, numeroDe, paraDelPlato, partirArticulo, racionesDeLaComida, repasoPorPlato, textoDeEdades,
+  articulosDe, comensalesDe, comidasDeLaCesta, edadesDe, edadesDelPlato, esComida, estaComprado, losQueTraen, menuDe, paraDeEdades, paraDelPlato, partirArticulo, racionesDeLaComida, repasoPorPlato, textoDeEdades,
   pendientes, platosDe, porPlato, porSeccion, quienLoTrae, seCompra, textoDeCantidad,
   textoParaCompartir,
 } from '../compra-reglas.js';
@@ -627,29 +627,9 @@ function hacerLaCompra(ctx, eventoId) {
     const orden = [true, false].flatMap((entra) => alAbrir.filter((p) => seCompra(ctx.vista.datos, p) === entra)).map((p) => p.id);
     const cambiar = (id, campos) => { guardando = guardar('plato', id, campos); return guardando; };
 
-    const paso = (plato, ahora) => {
-      const poner = (n) => { toque(); cambiar(plato.id, { para: Math.min(TOPE_DE_COMENSALES, Math.max(1, n)) }); };
-      const cifra = entrada({
-        class: 'compra-para', value: String(ahora), inputmode: 'numeric', autocomplete: 'off', enterkeyhint: 'done',
-        'aria-label': `Para cuántos, ${plato.nombre}`,
-        onfocus: () => cifra.select(),
-        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); cifra.blur(); } },
-        onchange: () => {
-          const n = Math.round(numeroDe(cifra.value) || 0);
-          if (n > 0) cambiar(plato.id, { para: Math.min(TOPE_DE_COMENSALES, n) });
-        },
-        // Mientras se escribe no se repinta; al salir, sí.
-        onblur: () => setTimeout(pintar),
-      });
-      return el('div', { class: 'paso comida-paso' }, [
-        el('button', { type: 'button', 'aria-label': `Uno menos, ${plato.nombre}`, disabled: ahora <= 1, onclick: () => poner(ahora - 1) }, ['−']),
-        cifra,
-        el('button', { type: 'button', 'aria-label': `Uno más, ${plato.nombre}`, onclick: () => poner(ahora + 1) }, ['+']),
-      ]);
-    };
-
-    const filaDeQue = (plato, datos, comensales, sinSaber, raciones) => {
+    const filaDeQue = (plato, evento, datos, comensales, sinSaber) => {
       const entra = seCompra(datos, plato);
+      const para = entra && comensales ? quienLoCome(datos, evento, plato) : null;
       const pie = [
         plato.cantidad ? `Menú: ${plato.cantidad}` : null, quienLoTrae(datos, plato),
         entra && sinSaber.has(plato.id) ? 'Lo calcula la IA' : null,
@@ -664,32 +644,31 @@ function hacerLaCompra(ctx, eventoId) {
           el('button', { class: 'compra-texto', type: 'button', tabindex: '-1', onclick: alternar }, [
             el('span', { class: 'llevar-titulo', texto: plato.nombre }),
             pie ? el('span', { class: 'compra-nota', texto: pie }) : null,
+            para?.texto ? el('span', { class: 'compra-nota', texto: para.texto }) : null,
           ]),
         ]),
-        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos, comensales, undefined, raciones)))) : null,
+        para ? el('button', {
+          class: 'compra-cuantos', type: 'button', 'aria-label': `Quién come ${plato.nombre}: ${para.texto || para.total}`,
+          onclick: () => { toque(); abrirQuienLoCome(ctx, eventoId, plato.id); },
+        }, [String(para.total)]) : null,
       ]);
     };
 
     const pintar = () => {
       if (!nodo.isConnected && nodo.childNodes.length) return;
-      if (nodo.contains(document.activeElement) && document.activeElement.matches('input')) return;
       const datos = ctx.vista.datos;
       const evento = eventoPorId(ctx, eventoId);
       if (!evento) return;
       const comensales = comensalesDe(evento);
-      const raciones = racionesDeLaComida(datos, evento) || undefined;
-      const edades = comensales ? textoDeEdades(edadesDe(datos, evento)) : null;
       const sinSaber = new Set(platosSinIngredientes(datos, eventoId).map((p) => p.id));
       vaciar(nodo).append(
         el('div', { class: 'grupo' }, [
           filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, eventoId); }, { nota: notaDeQuienViene(ctx, evento) }),
         ]),
-        el('p', { class: 'pista', texto: edades
-          ? `Sois ${edades}: unas ${Math.round(raciones)} raciones de adulto. Marca los platos que compráis; a la derecha, para cuántas raciones es cada uno.`
-          : 'Marca los platos que compráis. A la derecha, para cuántos es cada uno.' }),
+        el('p', { class: 'pista', texto: 'Marca los platos que compráis. Toca la cifra para decir quién come cada uno.' }),
         el('div', { class: 'grupo compra-grupo' }, [
           el('div', { class: 'acordeon-lista' }, menuDe(datos, eventoId)
-            .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)).map((p) => filaDeQue(p, datos, comensales, sinSaber, raciones))),
+            .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)).map((p) => filaDeQue(p, evento, datos, comensales, sinSaber))),
         ]),
       );
     };
@@ -698,7 +677,6 @@ function hacerLaCompra(ctx, eventoId) {
       el('button', {
         class: 'boton crecer', type: 'button',
         onclick: async () => {
-          document.activeElement?.blur();
           await guardando;
           const evento = eventoPorId(ctx, eventoId);
           if (!comensalesDe(evento)) {
@@ -714,6 +692,61 @@ function hacerLaCompra(ctx, eventoId) {
     ]));
     alCambiarLosDatos(nodo, pintar);
   }, [], { clave: QUE_COMPRAIS, guardaSolo: true });
+}
+
+/** Para quién es un plato en la compra: lo dicho en él, las raciones puestas a
+ *  mano antes de la 2.21.0 o desde Claude, o los de la comida. */
+function quienLoCome(datos, evento, plato) {
+  const suyo = edadesDelPlato(plato);
+  if (!suyo && Number(plato.para) > 0) return { total: Number(plato.para), texto: `Puesto a mano: ${cuantos(Number(plato.para), 'ración', 'raciones')} de adulto` };
+  const reparto = suyo || edadesDe(datos, evento);
+  return { total: reparto.adultos + reparto.adolescentes + reparto.ninos, texto: textoDeEdades(reparto) };
+}
+
+/** Quién come un plato, por edades. Se guarda en el plato a cada toque
+ *  (`specs/propuesta-quien-viene-aspecto.html`, D3). */
+function abrirQuienLoCome(ctx, eventoId, platoId) {
+  const platoAhora = () => (ctx.vista.datos.platos || []).find((p) => p.id === platoId);
+  if (!platoAhora()) return;
+  abrirFormulario(platoAhora().nombre, (cuerpo) => {
+    const nodo = el('div', { class: 'compra-hoja' });
+    cuerpo.append(nodo);
+    alCambiarLosDatos(nodo, () => {
+      const datos = ctx.vista.datos;
+      const plato = platoAhora();
+      const evento = eventoPorId(ctx, eventoId);
+      if (!plato || !evento) return;
+      const aMano = Number(plato.para) > 0;
+      const reparto = edadesDelPlato(plato) || edadesDe(datos, evento);
+      const son = reparto.adultos + reparto.adolescentes + reparto.ninos;
+      const fila = (clave, nombre) => {
+        const poner = (n) => {
+          toque();
+          const nuevo = { adultos: reparto.adultos, adolescentes: reparto.adolescentes, ninos: reparto.ninos, [clave]: n };
+          guardar('plato', platoId, { para: paraDeEdades(nuevo), para_edades: nuevo });
+        };
+        return el('div', { class: 'fila-ajuste fila-quieta' }, [
+          el('span', { class: 'fila-ajuste-nombre', texto: nombre }),
+          el('div', { class: 'paso comida-paso' }, [
+            el('button', { type: 'button', 'aria-label': `${nombre}: uno menos`, disabled: !reparto[clave] || son <= 1, onclick: () => poner(reparto[clave] - 1) }, ['−']),
+            el('span', { class: 'comida-cuantos', texto: String(reparto[clave]) }),
+            el('button', { type: 'button', 'aria-label': `${nombre}: uno más`, disabled: son >= TOPE_DE_COMENSALES, onclick: () => poner(reparto[clave] + 1) }, ['+']),
+          ]),
+        ]);
+      };
+      const raciones = Math.max(1, Math.round(paraDelPlato(plato, datos, comensalesDe(evento), undefined, racionesDeLaComida(datos, evento) || undefined)));
+      vaciar(nodo).append(...[
+        el('div', { class: 'grupo' }, [fila('adultos', 'Adultos'), fila('adolescentes', 'Adolescentes'), fila('ninos', 'Niños')]),
+        el('p', { class: 'pista', texto: `Se compra para ${cuantos(raciones, 'ración', 'raciones')} de adulto.${
+          plato.cantidad ? (aMano ? ` El menú dice «${plato.cantidad}», pero manda lo que pongas aquí.`
+            : ` Sale de lo que dice el menú, «${plato.cantidad}»; si cambias quién lo come, manda lo que pongas aquí.`) : ''}` }),
+        aMano ? el('button', {
+          class: 'enlace-discreto', type: 'button',
+          onclick: () => { toque(); guardar('plato', platoId, { para: null, para_edades: null }); },
+        }, ['Volver a los de la comida']) : null,
+      ].filter(Boolean));
+    });
+  }, [], { guardaSolo: true });
 }
 
 /** Lo que ha calculado la IA y aún no se ha aceptado, por lo que se le pidió:

@@ -27,6 +27,14 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Aspecto de quién viene, y quién come cada plato (2.21.0).** Decidido como
+  A2 · B2 · C3 · D3 en `specs/propuesta-quien-viene-aspecto.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §4 y §5. **Lo marcado en
+  `persona.edad` manda ahora sobre la fecha**, que solo propone: corrige lo que
+  diga la 2.20.0. `plato.para_edades` (migración `0046`) solo vale mientras
+  `plato.para` sean sus raciones (`edadesDelPlato`), para que Claude y los
+  teléfonos sin actualizar puedan seguir escribiendo solo `para`. Queda: desde
+  Claude no se dice quién come un plato por edades.
 - **Quién viene, de un toque (2.20.0).** Decidido como A1 · B1 · C2 en
   `specs/propuesta-quien-viene.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §4. Cada familia enseña sus nombres

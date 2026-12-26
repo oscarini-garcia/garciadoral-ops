@@ -81,6 +81,7 @@ export function huellaDeCompra(datos, evento) {
   const texto = JSON.stringify([racionesDeLaComida(datos, evento), ...platosQueSeCompran(datos, evento.id).map((p) => [
     p.id, p.nombre, p.receta_id || null, Number(p.para) || null, p.cantidad || null,
     (datos.recetas || []).find((r) => r.id === p.receta_id)?.ingredientes || null,
+    ...(p.para_edades ? [p.para_edades] : []),
   ]).sort((a, b) => a[0].localeCompare(b[0]))]);
   let suma = 5381;
   for (let i = 0; i < texto.length; i += 1) suma = (suma * 33 + texto.charCodeAt(i)) >>> 0;

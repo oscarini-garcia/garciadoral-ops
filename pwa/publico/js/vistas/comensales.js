@@ -1,7 +1,8 @@
 /**
  * Quién viene a una comida con invitados: cada familia con sus nombres a la vista.
  *
- * Decidido como A1 · B1 · C2 en `specs/propuesta-quien-viene.html`: un toque en
+ * Decidido como A1 · B1 · C2 en `specs/propuesta-quien-viene.html` y A2 · B2 · C3
+ * en `specs/propuesta-quien-viene-aspecto.html`: un toque en
  * un nombre lo pone o lo quita, y quien viene sin estar en Gente se cuenta como
  * acompañante de su familia. Se rellena y se guarda de una vez
  * (`specs/compra-y-comidas-con-invitados.md` §4). Lo elegido son los
@@ -10,7 +11,7 @@
  * Cada persona sale en una sola familia aunque esté en varias.
  */
 
-import { avisar, el, entrada, filaConFlecha, vaciar } from '../ui.js';
+import { avisar, el, entrada, filaConFlecha, seleccion, vaciar } from '../ui.js';
 import { abrirFormulario, cerrarFormulario } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar } from '../sincronizacion.js';
@@ -18,7 +19,7 @@ import { normalizar, nombreCompleto } from '../modelo.js';
 import { gruposDeGente, sinRepetirGente } from '../familias.js';
 import { TOPE_DE_COMENSALES, cuentaDeComensales, participantesCon, sinNombreAhora } from '../compra.js';
 import {
-  EDADES, RACION_DE_ADOLESCENTE, RACION_DE_NINO, acompanantesDe, comensalesDe, edadEn, repartoPorEdad, textoDeEdades,
+  EDADES, RACION_DE_ADOLESCENTE, RACION_DE_NINO, acompanantesDe, aniosEn, comensalesDe, edadEn, edadPorFecha, repartoPorEdad, textoDeEdades,
 } from '../compra-reglas.js';
 
 const enComa = (n) => String(n).replace('.', ',');
@@ -82,21 +83,19 @@ export function abrirQuienViene(ctx, eventoId) {
       const todos = suyos === grupo.personas.length;
       const deMas = acompanan.get(grupo.id) || 0;
       return el('div', { class: 'quien-viene-familia', role: 'group', 'aria-label': grupo.nombre }, [
-        el('div', { class: 'quien-viene-cabecera' }, [
-          el('span', { class: 'quien-viene-nombre', texto: grupo.nombre }),
-          el('button', {
-            class: 'quien-viene-todos', type: 'button', 'aria-label': `${todos ? 'Quitar a todos' : 'Todos'}, ${grupo.nombre}`,
-            onclick: () => {
-              toque();
-              for (const p of grupo.personas) if (todos) elegidos.delete(p.id); else elegidos.add(p.id);
-              if (todos) acompanan.delete(grupo.id);
-              pintar();
-            },
-          }, [todos ? 'Quitar a todos' : 'Todos']),
-        ]),
+        el('button', {
+          class: 'quien-viene-nombre', type: 'button', 'data-viene': suyos || deMas ? 'si' : 'no',
+          'aria-label': `${todos ? 'Quitar a todos' : 'Todos'}, ${grupo.nombre}`,
+          onclick: () => {
+            toque();
+            for (const p of grupo.personas) if (todos) elegidos.delete(p.id); else elegidos.add(p.id);
+            if (todos) acompanan.delete(grupo.id);
+            pintar();
+          },
+        }, [grupo.nombre]),
         el('div', { class: 'opciones' }, [
           ...personas.map((p) => chip(grupo.nombres.get(p.id), elegidos.has(p.id), () => { if (!elegidos.delete(p.id)) elegidos.add(p.id); })),
-          deMas ? chip([deMas === 1 ? '1 acompañante' : `${deMas} acompañantes`, el('span', { class: 'opcion-quitar', 'aria-hidden': 'true', texto: '−' })], true, () => {
+          deMas ? chip([`+${deMas} sin nombre`, el('span', { class: 'opcion-quitar', 'aria-hidden': 'true', texto: '−' })], true, () => {
             if (deMas > 1) acompanan.set(grupo.id, deMas - 1); else acompanan.delete(grupo.id);
           }, { 'aria-label': `Quitar un acompañante de ${grupo.nombre}: ahora ${deMas}` }) : null,
           suyos || deMas ? chip('+1', null, () => { if (cabe()) acompanan.set(grupo.id, deMas + 1); }, {
@@ -151,7 +150,7 @@ export function abrirQuienViene(ctx, eventoId) {
     cuerpo.append(
       total, arriba,
       el('div', { class: 'buscador quien-viene-buscar' }, [buscar]),
-      el('p', { class: 'pista quien-viene-pista', texto: '«+1» es alguien que viene con esa familia y no está en Gente.' }), lista,
+      el('p', { class: 'pista quien-viene-pista', texto: 'Toca un nombre para ponerlo o quitarlo, o la familia para todos. «+1» es alguien que no está en Gente.' }), lista,
       el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', type: 'button',
@@ -180,7 +179,8 @@ export function abrirQuienViene(ctx, eventoId) {
   });
 }
 
-/** Niño, adolescente o adulto, persona a persona. Se guarda en su ficha al
+/** Niño, adolescente o adulto, persona a persona: la fecha de nacimiento
+ *  propone y aquí se corrige. Se guarda en su ficha al
  *  tocar, y vale para las demás comidas. */
 function abrirEdades(ctx, eventoId, grupos, elegidos, alCambiar) {
   const evento = (ctx.vista.datos.eventos || []).find((e) => e.id === eventoId);
@@ -204,19 +204,25 @@ function abrirEdades(ctx, eventoId, grupos, elegidos, alCambiar) {
 
   function filaDeEdad({ id }, nombre) {
     const persona = (ctx.vista.datos.personas || []).find((p) => p.id === id);
-    const porFecha = Boolean(persona.fecha_nacimiento);
+    const anios = aniosEn(persona, evento.inicio);
+    const porFecha = edadPorFecha(persona, evento.inicio) || 'adulto';
     const ahora = edadEn(persona, evento.inicio) || 'adulto';
-    const detras = porFecha || !puede
-      ? el('span', { class: 'fila-ajuste-nota', texto: `${EDADES.find((e) => e.id === ahora).nombre}${porFecha ? ', por su fecha' : ''}` })
-      : el('div', { class: 'seg', role: 'group', 'aria-label': `Edad de ${nombre}` }, EDADES.map((e) => el('button', {
-        type: 'button', 'aria-pressed': e.id === ahora ? 'true' : 'false', 'aria-label': e.nombre,
-        onclick: async (suceso) => {
-          toque();
-          for (const boton of suceso.currentTarget.parentNode.children) boton.setAttribute('aria-pressed', boton === suceso.currentTarget ? 'true' : 'false');
-          await guardar('persona', id, { edad: e.id === 'adulto' ? null : e.id });
-          alCambiar();
-        },
-      }, [e.corto])));
-    return el('div', { class: 'quien-viene-edad' }, [el('span', { class: 'fila-ajuste-nombre', texto: nombre }), detras]);
+    const elegir = seleccion(EDADES.map((e) => ({ valor: e.id, texto: e.nombre })), ahora, {
+      'aria-label': `Edad de ${nombre}`, disabled: !puede, 'data-edad': ahora,
+      onchange: async () => {
+        toque();
+        elegir.dataset.edad = elegir.value;
+        // Lo mismo que dice la fecha no se apunta: así sigue cambiando con ella.
+        await guardar('persona', id, { edad: elegir.value === porFecha ? null : elegir.value });
+        alCambiar();
+      },
+    });
+    return el('div', { class: 'quien-viene-edad' }, [
+      el('span', { class: 'quien-viene-quien' }, [
+        el('span', { texto: nombre }),
+        anios === null ? null : el('span', { class: 'quien-viene-anios', texto: anios === 1 ? '1 año' : `${anios} años` }),
+      ]),
+      elegir,
+    ]);
   }
 }

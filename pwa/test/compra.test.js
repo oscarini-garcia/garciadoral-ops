@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import {
-  acompanantesDe, edadEn, edadesDe, racionesDeLaComida, repasoPorPlato, textoDeEdades, esBasico, necesidades, numeroDeLaCesta, paraDelPlato, seCompra, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
+  acompanantesDe, aniosEn, edadEn, edadesDelPlato, paraDeEdades, edadesDe, racionesDeLaComida, repasoPorPlato, textoDeEdades, esBasico, necesidades, numeroDeLaCesta, paraDelPlato, seCompra, comidasConCompra, partirArticulo, porPlato, quienLoTrae, repasar, seccionDe,
   textoParaCompartir,
 } from '../publico/js/compra-reglas.js';
 import {
@@ -301,7 +301,10 @@ test('Los comensales por edades: lo dicho, lo que dicen las fechas y las racione
   assert.equal(edadEn({ fecha_nacimiento: '2008-12-31' }, '2026-12-31'), null);
   assert.equal(edadEn({}, '2026-12-31'), null);
   assert.equal(edadEn({ edad: 'nino' }, '2026-12-31'), 'nino', 'sin fecha, lo marcado');
-  assert.equal(edadEn({ edad: 'nino', fecha_nacimiento: '1980-01-01' }, '2026-12-31'), null, 'con fecha, la fecha');
+  assert.equal(edadEn({ edad: 'nino', fecha_nacimiento: '1980-01-01' }, '2026-12-31'), 'nino', 'lo marcado manda sobre la fecha');
+  assert.equal(edadEn({ edad: 'adulto', fecha_nacimiento: '2020-01-01' }, '2026-12-31'), null);
+  assert.equal(aniosEn({ fecha_nacimiento: '2018-12-31' }, '2026-12-30'), 7);
+  assert.equal(aniosEn({}, '2026-12-30'), null);
   assert.equal(edadEn({ edad: 'otra' }, '2026-12-31'), null);
   const datos = { personas: [{ id: 'a', fecha_nacimiento: '2020-05-01' }, { id: 'b', edad: 'adolescente' }, { id: 'c', edad: 'nino' }] };
   const comida = (extra) => ({ inicio: '2026-12-31', participantes: [{ persona_id: 'a' }, { persona_id: 'b' }], extra });
@@ -313,6 +316,16 @@ test('Los comensales por edades: lo dicho, lo que dicen las fechas y las racione
   assert.equal(textoDeEdades(todas), '8 adultos, 1 niño y 1 adolescente');
   assert.equal(edadesDe(datos, comida({ comensales: 1 })).adultos, 0);
   assert.deepEqual(acompanantesDe({ extra: { acompanantes: { f1: 2, f2: 0, f3: 'x' } } }), { f1: 2 });
+});
+
+test('Quién come un plato vale mientras «para» sean sus raciones', () => {
+  const para_edades = { adultos: 26, adolescentes: 10, ninos: 2 };
+  assert.equal(paraDeEdades(para_edades), 38);
+  assert.deepEqual(edadesDelPlato({ para: 38, para_edades }), para_edades);
+  assert.equal(edadesDelPlato({ para: 20, para_edades }), null, 'cambiado después sin decir quién');
+  assert.equal(edadesDelPlato({ para: null, para_edades }), null);
+  assert.equal(edadesDelPlato({ para: 38, para_edades: { adultos: 38 } }), null);
+  assert.equal(edadesDelPlato({ para: 38 }), null);
 });
 
 test('Las raciones ajustan lo que el menú no dice, y no lo que sí', () => {

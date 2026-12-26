@@ -72,7 +72,7 @@ tener que recorrer la aplicación entera cada vez.
   COMENTABLES · esComentable · comentariosVisibles
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 45 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 50 más
 - **cuentas.js** — Las cuentas del hogar: la mitad de la aprobación que conoce el esquema local.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
@@ -166,7 +166,7 @@ tener que recorrer la aplicación entera cada vez.
   bloqueDeComentarios
 - **compra-reglas.js** — Las reglas de la compra: secciones, unidades, sumas y qué falta por comprar.
   SECCIONES · UNIDADES · PARTES · TIPO_COMIDA · DIAS_DE_LA_CESTA · TOPE_DE_NOMBRE
-  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 45 más
+  TOPE_DE_NOTA · TOPE_DE_CUANTO · TOPE_DE_NOTA_DE_PLATO · estaComprado · …y 50 más
 - **compra.js** — La compra en el teléfono: qué hay que escribir en cada gesto de la cesta y del repaso.
   hayCompra · alAnadir · alMarcar · alQuitarLoComprado · platosQueSeCompran · huellaDeCompra
   compraAntigua · platosSinIngredientes · componerRepaso · alAceptarElRepaso · …y 7 más
@@ -436,7 +436,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**518** en total.
+**519** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -457,7 +457,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/avisos.test.js` — 30
 - `api/test/celebraciones.test.js` — 8
 - `api/test/cenas.test.js` — 10
-- `api/test/compra.test.js` — 17
+- `api/test/compra.test.js` — 18
 - `api/test/cuenta.test.js` — 6
 - `api/test/encargos.test.js` — 4
 - `api/test/familias.test.js` — 5
