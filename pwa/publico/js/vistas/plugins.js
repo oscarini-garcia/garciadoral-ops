@@ -459,11 +459,11 @@ function pedirEnlace(persona, ctx) {
           ctx.refrescar();
         } catch (error) {
           boton.disabled = false;
-          boton.textContent = 'Guardar';
+          boton.textContent = 'Añadir';
           avisar(error.message || 'No he podido guardarlo');
         }
       },
-    }, ['Guardar']);
+    }, ['Añadir']);
     cuerpo.append(el('div', { class: 'acciones' }, [
       boton,
     ]));

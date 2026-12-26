@@ -320,7 +320,7 @@ function abrirRevision(ctx, { circulo, dudas, plan }) {
           avisar(plan.length === 1 ? 'Familia guardada' : `${plan.length} familias guardadas`);
           ctx.refrescar();
         },
-      }, ['Guardar']),
+      }, ['Añadir']),
     ]));
   });
 }

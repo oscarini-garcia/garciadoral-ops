@@ -237,7 +237,7 @@ function prepararInterfaz() {
     if (boton.dataset.pestana === pestana) boton.setAttribute('aria-current', 'page');
     else boton.removeAttribute('aria-current');
 
-    // Con un formulario a medias encima, cambiar de sección pregunta antes.
+    // Con un formulario a medias encima, cambiar de sección lo guarda o pregunta.
     boton.onclick = () => alSalirDeTodo(() => {
       const habia = hayPantallaAbierta();
       const otra = boton.dataset.pestana !== pestana;
@@ -1042,7 +1042,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
     if (cuenta) cuenta.textContent = quedan ? String(quedan) : '';
   };
 
-  const abrirFormulario = (mejora = null) => {
+  const abrirMejora = (mejora = null) => {
     const texto = el('textarea', { rows: '4', spellcheck: 'true', maxlength: String(TOPE_DE_MEJORA) });
     texto.value = mejora?.texto || '';
 
@@ -1137,7 +1137,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
     lista,
     el('div', { class: 'acciones' }, [
       el('button', {
-        class: 'boton crecer', type: 'button', onclick: () => abrirFormulario(),
+        class: 'boton crecer', type: 'button', onclick: () => abrirMejora(),
       }, ['Apuntar una idea']),
     ]),
     alPie,
@@ -1165,7 +1165,7 @@ function bloqueDeMejoras(seccion, cuenta = null) {
     }, [icono('visto')]);
 
     const cuerpo = el('button', {
-      class: 'mejora-cuerpo', type: 'button', onclick: () => abrirFormulario(mejora),
+      class: 'mejora-cuerpo', type: 'button', onclick: () => abrirMejora(mejora),
     }, [
       // El texto entero y sin recortar: es lo único que la fila tiene que decir.
       el('p', { class: 'mejora-texto', texto: mejora.texto }),

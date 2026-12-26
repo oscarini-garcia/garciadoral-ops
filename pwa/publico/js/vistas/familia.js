@@ -623,7 +623,7 @@ function abrirFormularioAtributo(personaId, ctx) {
           });
           cerrarFormulario(); ctx.refrescar();
         },
-      }, ['Guardar']),
+      }, ['Añadir']),
     ]));
   });
 }

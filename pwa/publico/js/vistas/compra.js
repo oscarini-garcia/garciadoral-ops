@@ -473,7 +473,14 @@ function abrirPlato(ctx, eventoId, id) {
     if (plato) {
       const hermanos = menuDe(datos, eventoId).filter((p) => p.parte === plato.parte);
       const puesto = hermanos.findIndex((p) => p.id === id);
-      const mover = (haciaArriba) => async () => { toque(); await guardarVarios(alMover(datos, plato, haciaArriba)); cerrarFormulario(); };
+      // Lo cambiado en el formulario se guarda antes, que moverlo lo cierra.
+      const mover = (haciaArriba) => async () => {
+        toque();
+        if (!(await guardarPlato())) return;
+        const fresco = (ctx.vista.datos.platos || []).find((p) => p.id === id) || plato;
+        await guardarVarios(alMover(ctx.vista.datos, fresco, haciaArriba));
+        cerrarFormulario();
+      };
       if (hermanos.length > 1) {
         cuerpo.append(el('div', { class: 'compra-verbos' }, [
           el('button', { class: 'boton-mini', type: 'button', disabled: puesto === 0, onclick: mover(true) }, ['Subir']),

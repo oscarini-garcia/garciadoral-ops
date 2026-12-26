@@ -185,8 +185,8 @@ tener que recorrer la aplicación entera cada vez.
 - **novedades.js** — Qué cambió cada versión, en el idioma de quien la usa — el registro detrás de las tarjetas…
   NOVEDADES
 - **pantallas.js** — Las pantallas que entran por la derecha, una encima de otra, y el menú del «+».
-  alCambiarLaPila · hayPantallaAbierta · abrirPantalla · abrirFormulario · cerrarFormulario
-  cerrarFormularios · alSalirDeTodo · volver · cerrar · vaciarPila · …y 3 más
+  hayPantallaAbierta · abrirPantalla · abrirFormulario · cerrarFormulario · cerrarFormularios
+  alSalirDeTodo · volver · cerrar · vaciarPila · repintarLaCima · …y 2 más
 - **plugins.js** — Los plugins de la agenda: qué hay, en qué familia está cada uno y qué mandos comparten…
   PLUGINS · IDS_PLUGIN · pluginPorId · CON_CIRCULO · CON_NOMBRE · CIRCULO_POR_DEFECTO
   circuloAdmite · AVISO_CUMPLES_POR_DEFECTO · ajustesDe · nombreDePlugin · …y 27 más
