@@ -7,7 +7,7 @@
  * no se lee ni se escribe nada (`specs/celebraciones.md` §4 y §6).
  */
 
-import { claveDeNombre } from './compra-reglas.js';
+import { claveDeNombre, esComida, menuDe } from './compra-reglas.js';
 
 /** Lo que se hace con una nota el año siguiente, en el orden en que se lee. */
 export const VERBOS = [
@@ -48,7 +48,8 @@ const viva = (fila) => fila && fila.activo !== false && fila.activo !== 0;
 const porCreacion = (a, b) => String(a.creado_en || '').localeCompare(String(b.creado_en || ''));
 
 /** El orden de las de Navidad es el suyo; las demás, detrás y por su nombre. */
-const CONOCIDAS = ['nochebuena', 'navidad', 'nochevieja', 'año nuevo', 'reyes'].map(claveDeCelebracion);
+const NOMBRES = ['Nochebuena', 'Navidad', 'Nochevieja', 'Año Nuevo', 'Reyes'];
+const CONOCIDAS = NOMBRES.map(claveDeCelebracion);
 const puestoDe = (clave) => (CONOCIDAS.includes(clave) ? CONOCIDAS.indexOf(clave) : CONOCIDAS.length);
 
 /**
@@ -90,6 +91,107 @@ export const aniosDe = (datos, clave) => fichasDe(datos).filter((f) => f.clave =
 
 export const fichaDe = (datos, nombre, anio) =>
   fichasDe(datos).find((f) => f.clave === claveDeCelebracion(nombre) && f.anio === Number(anio)) || null;
+
+// ------------------------------------------- Las comidas y el cuaderno, juntos --
+
+/** Lo que dice qué se come y no qué se celebra: «Cena de Nochebuena». */
+const COMIDAS = new Set(['cena', 'comida', 'almuerzo', 'desayuno', 'merienda', 'aperitivo', 'brunch']);
+const sinLaComida = (clave) => clave.split(' ').filter((p) => !COMIDAS.has(p)).join(' ');
+
+const primerDia = (evento) => String(evento.inicio || '').slice(0, 10);
+const ultimoDia = (evento) => String(evento.fin || evento.inicio || '').slice(0, 10);
+const dosCifras = (dia) => `${Number(dia.slice(8, 10))}/${Number(dia.slice(5, 7))}`;
+
+/** ¿Es esta una comida con invitados ya terminada? El mismo día todavía no. */
+export const yaPaso = (evento, hoy) => ultimoDia(evento) < hoy;
+
+/** Las comidas con invitados, con el nombre y el año que les tocan en el cuaderno. */
+function comidasDelCuaderno(datos) {
+  const fichas = fichasDe(datos);
+  const usados = new Set();
+  return (datos?.eventos || [])
+    .filter((e) => viva(e) && e.origen === 'manual' && esComida(datos, e))
+    .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)))
+    .map((evento) => {
+      const anio = Number(primerDia(evento).slice(0, 4));
+      const clave = claveDeCelebracion(evento.titulo);
+      const corta = sinLaComida(clave);
+      const conocida = (c) => fichas.find((f) => f.clave === c)?.nombre || NOMBRES.find((n) => claveDeCelebracion(n) === c);
+      let nombre = conocida(clave) || (corta && conocida(corta)) || sinAnio(evento.titulo);
+      // Dos «Cena con amigos» del mismo año no comparten notas: la segunda lleva su día.
+      if (usados.has(`${claveDeCelebracion(nombre)}|${anio}`)) nombre = `${nombre} ${dosCifras(primerDia(evento))}`;
+      usados.add(`${claveDeCelebracion(nombre)}|${anio}`);
+      return { evento, nombre, anio, ficha: fichas.find((f) => f.clave === claveDeCelebracion(nombre) && f.anio === anio) || null };
+    });
+}
+
+/**
+ * El listado entero: las comidas que vienen, la más próxima primero, y lo que ya
+ * pasó por años, junten notas o no (`specs/celebraciones.md` §4).
+ */
+export function listadoDeCelebraciones(datos, hoy) {
+  const comidas = comidasDelCuaderno(datos);
+  const porVenir = comidas.filter((c) => !yaPaso(c.evento, hoy));
+  const conFicha = new Set(comidas.filter((c) => c.ficha).map((c) => c.ficha.id));
+  const pasadas = [
+    ...comidas.filter((c) => yaPaso(c.evento, hoy)),
+    ...fichasDe(datos).filter((f) => !conFicha.has(f.id)).map((ficha) => ({ evento: null, nombre: ficha.nombre, anio: ficha.anio, ficha })),
+  ];
+  const cuando = (c) => (c.evento ? primerDia(c.evento) : '');
+  const anios = [...new Set(pasadas.map((c) => c.anio))].sort((a, b) => b - a);
+  return {
+    porVenir,
+    pasadas: anios.map((anio) => ({
+      anio,
+      entradas: pasadas.filter((c) => c.anio === anio).sort((a, b) => {
+        const [x, y] = [claveDeCelebracion(a.nombre), claveDeCelebracion(b.nombre)].map(puestoDe);
+        return x - y || cuando(b).localeCompare(cuando(a)) || a.nombre.localeCompare(b.nombre, 'es');
+      }),
+    })),
+  };
+}
+
+/** Una comida en el cuaderno: con qué nombre y año, y su ficha si ya la tiene. */
+export const enElCuaderno = (datos, eventoId) => comidasDelCuaderno(datos).find((c) => c.evento.id === eventoId) || null;
+
+/** La comida de una ficha, si la hubo en la aplicación. */
+export const comidaDeFicha = (datos, ficha) => comidasDelCuaderno(datos).find((c) => c.ficha?.id === ficha.id)?.evento || null;
+
+/** ¿Falta contar cómo fue? Con una nota o un texto ya no se pregunta. */
+export const faltaValorar = (ficha) => !ficha || (!ficha.notas.length && !ficha.texto);
+
+/** La nota que ya habla de un plato por su nombre exacto. */
+export const notaDePlato = (ficha, plato) => (ficha?.notas || []).find((n) =>
+  n.tema !== 'regalos' && n.verbo !== 'organizar' && claveDeNombre(n.titulo) === claveDeNombre(plato.nombre)) || null;
+
+/**
+ * Lo valorado, convertido en cambios. `platos` lleva solo los que se han tocado:
+ * el que ya tenía nota la corrige, y el que se queda sin verbo la pierde.
+ */
+export function cambiosDeComoFue(datos, { nombre, anio, eventoId = null, platos = {}, sueltas = [], texto = '', autorId, nuevoId }) {
+  const ficha = fichaDe(datos, nombre, anio);
+  const id = ficha?.id || nuevoId();
+  const cambios = [];
+  const poner = (campos) => cambios.push({ tipo: 'nota_celebracion', id: nuevoId(), campos: { ...campos, celebracion_id: id, autor_id: autorId, activo: 1 } });
+  const nuevo = String(texto || '').trim();
+  if (!ficha) {
+    cambios.push({ tipo: 'celebracion', id, campos: { nombre: sinAnio(nombre), anio, texto: nuevo || null, autor_id: autorId, activo: 1 } });
+  } else if (nuevo && !ficha.texto.includes(nuevo)) {
+    const suyo = String(ficha.filas[0].texto || '').trim();
+    cambios.push({ tipo: 'celebracion', id, campos: { texto: [suyo, nuevo].filter(Boolean).join('\n') } });
+  }
+  for (const plato of eventoId ? menuDe(datos, eventoId) : []) {
+    const dicho = platos[plato.id];
+    if (!dicho) continue;
+    const ya = notaDePlato(ficha, plato);
+    const detalle = String(dicho.detalle || '').trim() || null;
+    if (ya && !dicho.verbo) cambios.push({ tipo: 'nota_celebracion', id: ya.id, campos: { activo: 0 } });
+    else if (ya && (ya.verbo !== dicho.verbo || (ya.detalle || null) !== detalle)) cambios.push({ tipo: 'nota_celebracion', id: ya.id, campos: { verbo: dicho.verbo, detalle } });
+    else if (!ya && dicho.verbo) poner({ verbo: dicho.verbo, tema: 'comida', titulo: String(plato.nombre).slice(0, TOPE_DE_TITULO_DE_NOTA), detalle });
+  }
+  for (const { duda: _sinContestar, ...nota } of sueltas) if (!notaIgual(ficha, nota)) poner(nota);
+  return cambios;
+}
 
 /** Las notas de una ficha por verbo, solo los que tienen alguna. */
 export const porVerbo = (notas) => VERBOS

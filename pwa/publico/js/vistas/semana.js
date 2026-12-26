@@ -1373,7 +1373,9 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
     // (`specs/compra-y-comidas-con-invitados.md` §4).
     if (llevaBloqueDeComida(ctx.vista.datos, evento)) cuerpo.append(bloqueDeComida(evento, ctx));
 
-    if (evento.notas) cuerpo.append(bloqueDeNotas(evento));
+    // En una comida las notas se quedan en su formulario: lo que hace falta ver
+    // está en cada plato (`specs/propuesta-celebraciones-en-el-menu.html`, A1).
+    if (evento.notas && !llevaBloqueDeComida(ctx.vista.datos, evento)) cuerpo.append(bloqueDeNotas(evento));
 
     // A quien puede verlo conviene recordarle que el resto no. La marca no
     // aparece en la fila de la semana: allí cada evento ocupa una sola línea.

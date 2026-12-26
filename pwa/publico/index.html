@@ -88,13 +88,6 @@
         </div>
         <p id="tituloBarra" class="barra-titulo" aria-hidden="true"></p>
         <div class="barra-lado barra-derecha">
-          <!-- El cuaderno de celebraciones, solo para quien administra la casa. -->
-          <button id="botonCuaderno" class="icono-barra" type="button" aria-label="Celebraciones" title="Celebraciones" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true" width="23" height="23" fill="none"
-                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6z"/><path d="M6 4v16M3.8 8H6M3.8 12H6M3.8 16H6"/><path d="M10 9h5M10 13h5"/>
-            </svg>
-          </button>
           <!-- La cesta de la compra está siempre para quien vive en casa y no
                existe para quien no. -->
           <button id="botonCesta" class="icono-barra" type="button" aria-label="La compra" title="La compra" hidden>
@@ -148,6 +141,12 @@
            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>
       </svg>Sitios</button>
+    <!-- Solo para quien administra la casa (specs/celebraciones.md §2). -->
+    <button data-pestana="celebraciones" class="tab" hidden>
+      <svg class="tab-icono" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6z"/><path d="M6 4v16M3.8 8H6M3.8 12H6M3.8 16H6"/><path d="M10 9h5M10 13h5"/>
+      </svg>Celebraciones</button>
     <button data-pestana="cenas"   class="tab">
       <svg class="tab-icono" viewBox="0 0 24 24" aria-hidden="true" fill="none"
            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

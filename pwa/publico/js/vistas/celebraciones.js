@@ -1,8 +1,9 @@
 /**
  * El cuaderno de celebraciones: los años, las notas de cada una y lo que vuelve al preparar la siguiente.
  *
- * Tres cosas (`specs/celebraciones.md` §4 a §6). **La portada**, un grupo por
- * año. **Una celebración**, con sus años en el conmutador, las notas por lo que
+ * Cuatro cosas (`specs/celebraciones.md` §4 a §6). **El listado**, que es la
+ * pestaña: las que vienen y las que ya pasaron. **«¿Cómo fue?»**, donde se valora
+ * plato a plato y se escribe lo demás. **Una celebración**, con sus años en el conmutador, las notas por lo que
  * hay que hacer con ellas y, debajo, el texto como se escribió. Y **las piezas
  * que se enseñan fuera**: la nota de un plato en su menú y las de los regalos en
  * su ocasión, que es lo que hace que apuntar sirva de algo.
@@ -11,17 +12,20 @@
  */
 
 import {
-  abrirHoja, avisar, botonIcono, campo, cerrarHoja, el, enfocarAlAbrir, entrada, filaConFlecha, seleccion, vaciar,
+  abrirHoja, avisar, botonIcono, campo, cerrarHoja, crecerConTexto, el, enfocarAlAbrir, entrada, filaConFlecha, icono, seleccion,
+  vaciar,
 } from '../ui.js';
-import { abrirFormulario, abrirMenu, abrirPantalla, cerrarFormulario, cerrarFormularios, repintarLaCima } from '../pantallas.js';
+import { abrirFormulario, abrirMenu, abrirPantalla, cerrarFormulario, repintarLaCima } from '../pantallas.js';
 import { toque } from '../native.js';
 import { guardar, guardarVarios, repartirEnNotas, retirar } from '../sincronizacion.js';
 import { nuevoId } from '../modelo.js';
-import { inicialesDe } from '../lio.js';
+import { TIPO_COMIDA, claveDeNombre, menuDe } from '../compra-reglas.js';
+import { formatearFechaLarga, hoy, iso, parsearMomento } from '../semana.js';
+import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
 import {
   TEMAS, TOPE_DE_CELEBRACION, TOPE_DE_CUADERNO, TOPE_DE_DETALLE, TOPE_DE_TITULO_DE_NOTA, VERBOS,
-  aniosDe, claveDeCelebracion, fichaDe, fichasDe, fichasDelTitulo, fraseDeNota, notaIgual, notasDelPlato, notasDeRegalos,
-  porAnios, porVerbo, sinAnio,
+  aniosDe, cambiosDeComoFue, claveDeCelebracion, comidaDeFicha, enElCuaderno, faltaValorar, fichaDe, fichasDe, fichasDelTitulo,
+  fraseDeNota, listadoDeCelebraciones, notaDePlato, notaIgual, notasDelPlato, notasDeRegalos, porVerbo, sinAnio, yaPaso,
 } from '../celebraciones-reglas.js';
 
 /** El cuaderno solo está si el servidor lo manda. */
@@ -31,15 +35,14 @@ const cuantasNotas = (n) => (n ? `${n} ${n === 1 ? 'nota' : 'notas'}` : 'Sin not
 const HABITUALES = ['Nochebuena', 'Navidad', 'Nochevieja', 'Año Nuevo', 'Reyes'];
 const esteAnio = () => new Date().getFullYear();
 
-/** Lo escrito y sin guardar de cada ficha —el texto pegado, la propuesta a medio
- *  revisar—, para que cerrar la hoja sin querer no lo pierda. */
+/** Lo contado y sin guardar de cada celebración, para que salir no lo pierda. */
 const aMedias = new Map();
-
-/** Deja algo a medias y lo cuenta en la pantalla de debajo de la hoja. */
-function dejarAMedias(ficha, que) {
-  aMedias.set(ficha.id, que);
-  repintarLaCima({ soloVivas: true });
-}
+const llaveDe = ({ nombre, anio }) => `${claveDeCelebracion(nombre)}|${anio}`;
+const borradorDe = (cual) => aMedias.get(llaveDe(cual)) || { platos: {}, sueltas: [], area: '', repartido: '' };
+const hayBorrador = (cual) => {
+  const b = aMedias.get(llaveDe(cual));
+  return Boolean(b && (Object.keys(b.platos).length || b.sueltas.length || b.area.trim() || b.repartido));
+};
 
 function segmentado(opciones, puesta, alElegir, etiqueta, clase = '') {
   const nodo = el('div', { class: `seg ${clase}`, role: 'group', 'aria-label': etiqueta });
@@ -56,33 +59,58 @@ function segmentado(opciones, puesta, alElegir, etiqueta, clase = '') {
   return nodo;
 }
 
-// ------------------------------------------------------------------ La portada --
+// ------------------------------------------------------------------ El listado --
 
-export function abrirCelebraciones(ctx) {
-  if (!hayCuaderno(ctx.vista.datos)) return;
-  abrirPantalla('Celebraciones', (cuerpo) => {
-    const grupos = porAnios(ctx.vista.datos);
-    if (!grupos.length) {
-      cuerpo.append(el('p', { class: 'vacio', texto: 'Qué repetir, qué cambiar y qué quitar de cada celebración. Empieza por la última, o por una de hace años.' }));
-    }
-    for (const { anio, fichas } of grupos) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        el('p', { class: 'grupo-titulo', texto: String(anio) }),
-        ...fichas.map((ficha) => filaConFlecha(
-          ficha.nombre, () => { toque(); abrirCelebracion(ctx, ficha.clave, ficha.anio); }, { nota: cuantasNotas(ficha.notas.length) },
-        )),
-      ]));
-    }
-    const primero = grupos.length ? grupos[grupos.length - 1].anio - 1 : esteAnio();
-    cuerpo.append(
-      el('button', {
-        class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirFormularioDeCelebracion(ctx, { anio: primero }); },
-      }, [grupos.length ? 'Añadir otro año' : 'Añadir una celebración']),
-      el('p', { class: 'pista cuaderno-quien', texto: 'Solo lo veis quienes administráis la casa.' }),
-    );
-  }, [botonIcono('mas', {
-    etiqueta: 'Una celebración nueva', onclick: () => { toque(); abrirFormularioDeCelebracion(ctx, { anio: esteAnio() }); },
-  })], { clave: 'cuaderno', viva: true, otraVez: () => abrirCelebraciones(ctx) });
+const hoyIso = () => iso(hoy());
+
+/** Lo que ofrece el «+», y también la última fila de cada grupo. */
+const anadirUnaQueViene = (ctx) => { toque(); abrirFormularioEvento(ctx, { tipo: TIPO_COMIDA }); };
+const anadirUnaPasada = (ctx) => { toque(); abrirFormularioDeCelebracion(ctx, { anio: esteAnio() }); };
+
+export const nuevoEnCelebraciones = (ctx) => (hayCuaderno(ctx.vista.datos) ? [
+  { texto: 'Una que viene', emoji: '🍽️', accion: () => anadirUnaQueViene(ctx) },
+  { texto: 'Una que ya pasó', emoji: '📓', accion: () => anadirUnaPasada(ctx) },
+] : []);
+
+export function pintarCelebraciones(pantalla, subcabecera, ctx) {
+  vaciar(pantalla);
+  vaciar(subcabecera);
+  const { datos } = ctx.vista;
+  if (!hayCuaderno(datos)) return;
+  const { porVenir, pasadas } = listadoDeCelebraciones(datos, hoyIso());
+
+  pantalla.append(el('div', { class: 'grupo' }, [
+    el('p', { class: 'grupo-titulo', texto: 'Por venir' }),
+    ...porVenir.map(({ evento }) => filaDeCelebracion(evento.titulo, () => abrirDetalleEvento(evento.id, ctx), {
+      nota: cuantosPlatos(menuDe(datos, evento.id).length), debajo: formatearFechaLarga(parsearMomento(evento.inicio)),
+    })),
+    el('button', { class: 'fila-nueva', type: 'button', onclick: () => anadirUnaQueViene(ctx) }, ['+ Una que viene']),
+  ]));
+
+  const grupos = pasadas.length ? pasadas : [{ anio: esteAnio(), entradas: [] }];
+  grupos.forEach(({ anio, entradas }, i) => {
+    pantalla.append(el('div', { class: 'grupo' }, [
+      el('p', { class: 'grupo-titulo', texto: String(anio) }),
+      ...entradas.map((c) => filaDeCelebracion(c.nombre, () => (c.ficha
+        ? abrirCelebracion(ctx, c.ficha.clave, c.anio)
+        : abrirComoFue(ctx, { nombre: c.nombre, anio: c.anio, eventoId: c.evento.id })), {
+        nota: faltaValorar(c.ficha) ? '¿Cómo fue?' : (c.ficha.notas.length || !c.ficha.texto ? cuantasNotas(c.ficha.notas.length) : 'Solo el texto'),
+        viva: faltaValorar(c.ficha),
+        debajo: c.evento ? formatearFechaLarga(parsearMomento(c.evento.inicio)) : null,
+      })),
+      i === 0 ? el('button', { class: 'fila-nueva', type: 'button', onclick: () => anadirUnaPasada(ctx) }, ['+ Una que ya pasó']) : null,
+    ]));
+  });
+  pantalla.append(el('p', { class: 'pista cuaderno-quien', texto: 'Las notas solo las veis quienes administráis la casa.' }));
+}
+
+const cuantosPlatos = (n) => (n ? `${n} ${n === 1 ? 'plato' : 'platos'}` : 'Sin menú');
+
+/** Una celebración en el listado: su nombre, el día si se sabe y lo que falta. */
+function filaDeCelebracion(nombre, abrir, { nota, debajo = null, viva = false }) {
+  const fila = filaConFlecha(nombre, () => { toque(); abrir(); }, { nota, viva });
+  if (debajo) fila.querySelector('.fila-ajuste-nombre').append(el('span', { class: 'fila-relacion', texto: debajo }));
+  return fila;
 }
 
 /** Crear una celebración en un año, o corregir su nombre y su año. */
@@ -96,7 +124,7 @@ function abrirFormularioDeCelebracion(ctx, { ficha = null, nombre: propuesto = '
     if (!ficha && !propuesto) enfocarAlAbrir(nombre);
     const puesto = ficha?.anio || anio;
     const anios = [];
-    for (let a = Math.max(esteAnio() + 1, puesto); a >= Math.min(esteAnio() - 40, puesto); a -= 1) anios.push({ valor: String(a), texto: String(a) });
+    for (let a = Math.max(esteAnio(), puesto); a >= Math.min(esteAnio() - 40, puesto); a -= 1) anios.push({ valor: String(a), texto: String(a) });
     const cual = seleccion(anios, String(puesto));
 
     cuerpo.append(lista, campo('Cuál', nombre), campo('Año', cual));
@@ -135,7 +163,7 @@ function confirmarQuitar(ctx, ficha) {
         el('button', {
           class: 'boton crecer', 'data-tono': 'peligro', type: 'button',
           onclick: async () => {
-            aMedias.delete(ficha.id);
+            aMedias.delete(llaveDe(ficha));
             await guardarVarios(ficha.filas.map((f) => ({ tipo: 'celebracion', id: f.id, campos: { activo: 0 } })));
             toque('media');
             cerrarHoja();
@@ -162,15 +190,19 @@ export function abrirCelebracion(ctx, clave, anio) {
       fichas.map((f) => ({ id: f.anio, nombre: String(f.anio) })), ficha.anio, (a) => abrirCelebracion(ctx, clave, a), 'Qué año', 'cuaderno-anios',
     ));
 
-    const pendiente = aMedias.get(ficha.id);
-    if (pendiente?.notas) {
-      cuerpo.append(filaConFlecha('Seguir con la revisión', () => { toque(); abrirRevision(ctx, ficha); }, { nota: cuantasNotas(pendiente.notas.length), viva: true }));
-    }
+    const comida = comidaDeFicha(ctx.vista.datos, ficha);
+    const contar = () => { toque(); abrirComoFue(ctx, { nombre: ficha.nombre, anio: ficha.anio, eventoId: comida?.id }); };
+    const pasada = !comida || yaPaso(comida, hoyIso());
+    cuerpo.append(el('div', { class: 'grupo' }, [
+      pasada && (faltaValorar(ficha) || hayBorrador(ficha))
+        ? filaConFlecha('¿Cómo fue?', contar, { nota: hayBorrador(ficha) ? 'A medias' : null, viva: true }) : null,
+      comida ? filaConFlecha('Menú', () => { toque(); abrirDetalleEvento(comida.id, ctx); }, { nota: cuantosPlatos(menuDe(ctx.vista.datos, comida.id).length) }) : null,
+    ]));
 
     for (const verbo of porVerbo(ficha.notas)) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         el('p', { class: 'grupo-titulo', texto: verbo.nombre }),
-        el('div', { class: 'acordeon-lista' }, verbo.notas.map((nota) => filaDeNota(nota, () => { toque(); abrirNota(ctx, ficha, nota); }, ctx))),
+        el('div', { class: 'acordeon-lista' }, verbo.notas.map((nota) => filaDeNota(nota, () => { toque(); abrirNota(ctx, ficha, nota); }))),
       ]));
     }
     if (!ficha.notas.length) {
@@ -178,8 +210,8 @@ export function abrirCelebracion(ctx, clave, anio) {
     }
 
     cuerpo.append(el('div', { class: 'grupo cuaderno-verbos' }, [
-      el('button', { class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirPegar(ctx, ficha); } }, ['Pegar o dictar un texto']),
-      el('button', { class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirNota(ctx, ficha, null); } }, ['Una nota']),
+      el('button', { class: 'fila-nueva', type: 'button', onclick: contar }, [comida ? '+ Contar más, plato a plato o con un texto' : '+ Contar más, o pegar un texto']),
+      el('button', { class: 'fila-nueva', type: 'button', onclick: () => { toque(); abrirNota(ctx, ficha, null); } }, ['+ Una nota']),
     ]));
 
     if (ficha.texto) {
@@ -198,7 +230,10 @@ export function abrirCelebracion(ctx, clave, anio) {
         toque();
         abrirMenu(evento.currentTarget, [
           { texto: 'Una nota', accion: () => abrirNota(ctx, ficha, null) },
-          { texto: 'Pegar o dictar un texto', accion: () => abrirPegar(ctx, ficha) },
+          {
+            texto: 'Contar cómo fue',
+            accion: () => abrirComoFue(ctx, { nombre: ficha.nombre, anio: ficha.anio, eventoId: comidaDeFicha(ctx.vista.datos, ficha)?.id }),
+          },
           {
             texto: 'Otro año',
             accion: () => abrirFormularioDeCelebracion(ctx, { nombre: ficha.nombre, anio: fichas[fichas.length - 1].anio - 1 }),
@@ -213,21 +248,19 @@ const signoDe = (verbo) => el('span', {
   class: 'nota-signo', 'data-verbo': verbo, 'aria-hidden': 'true', texto: VERBOS.find((v) => v.id === verbo)?.signo || '?',
 });
 
-/** Una nota: su signo, de qué habla, el matiz y quién la escribió. */
-function filaDeNota(nota, abrir, ctx) {
-  const autor = nota.autor_id && ctx.vista.persona(nota.autor_id);
+/** Una nota: su signo, de qué habla y el matiz. Quién la escribió se lee al abrirla. */
+function filaDeNota(nota, abrir) {
   return el('button', { class: 'nota-fila', type: 'button', onclick: abrir }, [
     signoDe(nota.verbo),
     el('span', { class: 'nota-cuerpo' }, [
       el('span', { class: 'nota-titulo', texto: nota.titulo }),
       nota.detalle ? el('span', { class: 'nota-detalle', texto: nota.detalle }) : null,
     ]),
-    autor ? el('span', { class: 'nota-autor', 'aria-label': `De ${autor.nombre}`, texto: inicialesDe(autor) }) : null,
   ]);
 }
 
 /** El formulario de una nota, sirva para el cuaderno o para una propuesta. */
-function formularioDeNota(titulo, valores, { guardarla, quitar = null, pie = null }) {
+function formularioDeNota(titulo, valores, { guardarla, quitar = null, pie = null, clave = titulo }) {
   abrirFormulario(titulo, (cuerpo) => {
     let { verbo = 'repetir', tema = 'comida' } = valores;
     const que = entrada({ value: valores.titulo || '', maxlength: TOPE_DE_TITULO_DE_NOTA, autocomplete: 'off' });
@@ -252,7 +285,7 @@ function formularioDeNota(titulo, valores, { guardarla, quitar = null, pie = nul
         },
       }, [valores.titulo ? 'Guardar' : 'Añadir']),
     ]));
-  }, [quitar ? botonIcono('borrar', { etiqueta: 'Quitar la nota', tono: 'peligro', onclick: quitar }) : null]);
+  }, [quitar ? botonIcono('borrar', { etiqueta: 'Quitar la nota', tono: 'peligro', onclick: quitar }) : null], { clave });
 }
 
 function abrirNota(ctx, ficha, nota) {
@@ -274,10 +307,10 @@ function abrirNota(ctx, ficha, nota) {
   });
 }
 
-// --------------------------------------------------- Pegar, repartir y revisar --
+// ------------------------------------------------------------- ¿Cómo fue? --
 
-const areaDeTexto = (valor) => {
-  const area = el('textarea', { maxlength: TOPE_DE_CUADERNO, rows: 9, class: 'cuaderno-area' });
+const areaDeTexto = (valor, filas = 9) => {
+  const area = el('textarea', { maxlength: TOPE_DE_CUADERNO, rows: filas, class: 'cuaderno-area' });
   area.value = valor;
   return area;
 };
@@ -285,76 +318,173 @@ const areaDeTexto = (valor) => {
 /** La ficha tal como está ahora: puede haber llegado algo mientras se escribía. */
 const fresca = (ctx, ficha) => fichasDe(ctx.vista.datos).find((f) => f.filas.some((x) => x.id === ficha.id)) || ficha;
 
-/** El cuaderno con un texto más. El que ya está no se escribe dos veces. */
-function cambioDeTexto(ficha, texto) {
-  const nuevo = String(texto || '').trim();
-  if (!nuevo || ficha.texto.includes(nuevo)) return null;
-  const suyo = String(ficha.filas[0].texto || '').trim();
-  return { tipo: 'celebracion', id: ficha.filas[0].id, campos: { texto: [suyo, nuevo].filter(Boolean).join('\n') } };
-}
+const VALORES = VERBOS.filter((v) => v.id !== 'organizar');
 
-const cabe = (cambio) => !cambio || cambio.campos.texto.length <= TOPE_DE_CUADERNO;
+/**
+ * Contar cómo fue una celebración (`specs/celebraciones.md` §5): el menú plato a
+ * plato, si lo hubo; comentarios que no son de ningún plato; y un texto que la IA
+ * reparte en notas. Nada se guarda hasta tocar «Guardar», y lo que quede a medias
+ * espera mientras la aplicación siga abierta.
+ */
+export function abrirComoFue(ctx, { nombre, anio, eventoId = null, repartirYa = false }) {
+  if (!hayCuaderno(ctx.vista.datos)) return;
+  const cual = { nombre, anio };
+  const borrador = borradorDe(cual);
+  aMedias.set(llaveDe(cual), borrador);
+  const menu = eventoId ? menuDe(ctx.vista.datos, eventoId) : [];
+  const ficha = fichaDe(ctx.vista.datos, nombre, anio);
 
-function abrirPegar(ctx, ficha) {
-  abrirFormulario(`${ficha.nombre} ${ficha.anio}`, (cuerpo) => {
-    const area = areaDeTexto(aMedias.get(ficha.id)?.texto || '');
-    area.addEventListener('input', () => aMedias.set(ficha.id, { texto: area.value }));
-    enfocarAlAbrir(area);
-    const estado = el('p', { class: 'pista', role: 'status', texto: 'Escribe, pega o dicta todo seguido. Se propone repartido en notas y lo revisas antes de guardar.' });
-    cuerpo.append(campo('Cómo fue', area), estado);
-    const conTexto = () => {
-      if (area.value.trim()) return true;
-      avisar('Escribe algo antes'); area.focus();
-      return false;
+  abrirFormulario(`${nombre} ${anio}`, (cuerpo) => {
+    const guardarlo = el('button', { class: 'boton crecer', type: 'button', onclick: () => guardarComoFue(guardarlo) });
+    const cambios = () => cambiosDeComoFue(ctx.vista.datos, {
+      nombre, anio, eventoId, platos: borrador.platos, sueltas: borrador.sueltas,
+      texto: [borrador.repartido, borrador.area].map((t) => t.trim()).filter(Boolean).join('\n'),
+      autorId: ctx.vista.yo.id, nuevoId,
+    });
+    const contar = () => {
+      const hechos = cambios();
+      const notas = hechos.filter((c) => c.tipo === 'nota_celebracion').length;
+      const conTexto = Boolean(borrador.area.trim() || borrador.repartido);
+      guardarlo.hidden = !notas && !conTexto;
+      guardarlo.textContent = notas ? `Guardar ${cuantasNotas(notas)}` : 'Guardar el texto';
     };
-    cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', {
-        class: 'boton crecer', type: 'button',
-        onclick: (evento) => { if (conTexto()) repartir(ctx, ficha, area.value.trim(), { boton: evento.currentTarget, estado, area }); },
-      }, ['Repartir']),
-      el('button', {
-        class: 'boton', 'data-tono': 'discreto', type: 'button',
-        onclick: async () => {
-          if (!conTexto()) return;
-          const cambio = cambioDeTexto(fresca(ctx, ficha), area.value);
-          if (!cabe(cambio)) { avisar('Es demasiado largo para un solo año'); return; }
-          if (cambio) await guardarVarios([cambio]);
-          aMedias.delete(ficha.id);
-          toque('media');
-          cerrarFormulario();
-        },
-      }, ['Guardar solo el texto']),
-    ]));
-  }, [], { guardaSolo: true });
-}
 
-/** Pide el reparto y pasa a la revisión. Si falla, lo escrito se queda donde está. */
-async function repartir(ctx, ficha, texto, { boton, estado, area }) {
-  toque();
-  boton.disabled = true;
-  area.readOnly = true;
-  estado.dataset.tono = '';
-  estado.textContent = 'Repartiendo en notas…';
-  try {
-    const propuestas = await repartirEnNotas({ nombre: ficha.nombre, anio: ficha.anio, texto });
-    const actual = fresca(ctx, ficha);
-    const notas = propuestas.filter((n) => !notaIgual(actual, n));
-    if (!notas.length) throw new Error(propuestas.length ? 'todo eso ya estaba apuntado' : 'no ha salido ninguna nota');
-    dejarAMedias(ficha, { texto, notas });
-    estado.textContent = '';
-    if (area.isConnected) abrirRevision(ctx, ficha);
-  } catch (error) {
-    estado.dataset.tono = 'aviso';
-    const motivo = navigator.onLine === false ? 'no hay conexión' : (error.message || String(error));
-    estado.textContent = `No se ha podido repartir: ${motivo}. Puedes guardar el texto y repartirlo más tarde.`;
-  } finally {
-    boton.disabled = false;
-    area.readOnly = false;
-  }
+    // --- El menú, plato a plato.
+    const platos = el('div', { class: 'acordeon-lista' });
+    const pintarPlatos = () => {
+      vaciar(platos).append(...menu.map((plato) => {
+        const dicho = () => borrador.platos[plato.id] || notaDePlato(ficha, plato) || { verbo: null, detalle: '' };
+        const comentario = el('textarea', {
+          rows: 1, maxlength: TOPE_DE_DETALLE, placeholder: 'Un comentario, si quieres', 'aria-label': `Comentario de ${plato.nombre}`,
+        });
+        comentario.value = dicho().detalle || '';
+        crecerConTexto(comentario);
+        const poner = (campos) => { borrador.platos[plato.id] = { verbo: dicho().verbo, detalle: dicho().detalle || '', ...campos }; contar(); };
+        comentario.addEventListener('input', () => poner({ detalle: comentario.value }));
+        const fila = el('div', { class: 'fue-plato' });
+        const mostrar = () => {
+          const { verbo } = dicho();
+          comentario.hidden = !verbo;
+          for (const b of botones.children) b.setAttribute('aria-pressed', b.dataset.verbo === verbo ? 'true' : 'false');
+        };
+        const botones = el('div', { class: 'fue-verbos', role: 'group', 'aria-label': plato.nombre }, VALORES.map((v) => el('button', {
+          type: 'button', 'data-verbo': v.id, 'aria-label': v.nombre, title: v.nombre,
+          onclick: () => { toque(); poner({ verbo: dicho().verbo === v.id ? null : v.id }); mostrar(); },
+        }, [el('span', { class: 'nota-signo', 'data-verbo': v.id, 'aria-hidden': 'true', texto: v.signo })])));
+        fila.append(el('span', { class: 'nota-titulo', texto: plato.nombre }), botones, comentario);
+        mostrar();
+        return fila;
+      }));
+    };
+
+    // --- Lo que no es de un plato.
+    const sueltas = el('div', { class: 'acordeon-lista' });
+    const pintarSueltas = () => {
+      const orden = [...borrador.sueltas].sort((a, b) => Number(Boolean(b.duda)) - Number(Boolean(a.duda)));
+      vaciar(sueltas).append(...orden.map((nota) => filaDeNota(
+        nota.duda ? { ...nota, verbo: 'duda', detalle: nota.duda.pregunta } : nota,
+        () => { toque(); if (nota.duda) abrirDuda(nota, { poner: cambiar(nota), corregir: () => corregir(nota, 'Aclarar') }); else corregir(nota); },
+      )));
+      sueltas.hidden = !orden.length;
+      contar();
+    };
+    const cambiar = (nota) => (campos) => {
+      borrador.sueltas[borrador.sueltas.indexOf(nota)] = campos;
+      cerrarFormulario();
+      pintarSueltas();
+    };
+    const corregir = (nota, clave = 'Corregir') => formularioDeNota('Corregir', nota, {
+      clave,
+      guardarla: cambiar(nota),
+      quitar: () => { borrador.sueltas.splice(borrador.sueltas.indexOf(nota), 1); cerrarFormulario(); pintarSueltas(); },
+    });
+    const otroComentario = () => {
+      toque();
+      formularioDeNota('Un comentario', menu.length ? { verbo: 'organizar', tema: 'otro' } : {}, {
+        guardarla: (campos) => { borrador.sueltas.push(campos); cerrarFormulario(); pintarSueltas(); },
+      });
+    };
+
+    // --- Y un texto entero, que se reparte.
+    const area = areaDeTexto(borrador.area, 4);
+    const estado = el('p', { class: 'pista', role: 'status', texto: 'La IA lo reparte en notas y lo revisas antes de guardar. Sin repartir, se guarda como lo escribes.' });
+    const repartirlo = el('button', { class: 'boton-mini', type: 'button', onclick: () => repartir() }, [icono('destello'), 'Repartir en notas']);
+    const alEscribir = () => { borrador.area = area.value; repartirlo.disabled = !area.value.trim(); contar(); };
+    area.addEventListener('input', alEscribir);
+
+    async function repartir() {
+      const texto = area.value.trim();
+      if (!texto) return;
+      toque();
+      repartirlo.disabled = true;
+      area.readOnly = true;
+      estado.dataset.tono = '';
+      estado.textContent = 'Repartiendo en notas…';
+      try {
+        const propuestas = await repartirEnNotas({ nombre, anio, texto });
+        const actual = fichaDe(ctx.vista.datos, nombre, anio);
+        const nuevas = propuestas.filter((n) => !notaIgual(actual, n) && !notaIgual({ notas: borrador.sueltas }, n));
+        if (!nuevas.length) throw new Error(propuestas.length ? 'todo eso ya estaba apuntado' : 'no ha salido ninguna nota');
+        for (const nota of nuevas) {
+          // Lo que habla de un plato del menú por su nombre se marca en su fila.
+          const plato = !nota.duda && nota.verbo !== 'organizar'
+            && menu.find((p) => claveDeNombre(p.nombre) === claveDeNombre(nota.titulo) && !borrador.platos[p.id] && !notaDePlato(actual, p));
+          if (plato) borrador.platos[plato.id] = { verbo: nota.verbo, detalle: nota.detalle || '' };
+          else borrador.sueltas.push(nota);
+        }
+        borrador.repartido = [borrador.repartido, texto].filter(Boolean).join('\n');
+        area.value = '';
+        borrador.area = '';
+        estado.textContent = `${nuevas.length === 1 ? 'Ha salido 1 nota' : `Han salido ${nuevas.length} notas`}. Toca una para corregirla o quitarla.`;
+        pintarPlatos();
+        pintarSueltas();
+        if (!sueltas.hidden) sueltas.parentNode.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      } catch (error) {
+        estado.dataset.tono = 'aviso';
+        const motivo = navigator.onLine === false ? 'no hay conexión' : (error.message || String(error));
+        estado.textContent = `No se ha podido repartir: ${motivo}. Puedes guardar el texto y repartirlo más tarde.`;
+      } finally {
+        area.readOnly = false;
+        alEscribir();
+      }
+    }
+
+    async function guardarComoFue(boton) {
+      const hechos = cambios();
+      const texto = hechos.find((c) => c.tipo === 'celebracion')?.campos.texto || '';
+      if (texto.length > TOPE_DE_CUADERNO) { avisar('El texto es demasiado largo para un solo año'); return; }
+      boton.disabled = true;
+      aMedias.delete(llaveDe(cual));
+      await guardarVarios(hechos);
+      toque('media');
+      cerrarFormulario();
+      avisar(`Guardado en ${nombre} ${anio}`);
+      abrirCelebracion(ctx, claveDeCelebracion(nombre), anio);
+    }
+
+    const grupoDelTexto = el('div', { class: 'grupo' }, [
+      campo('Escribe, pega o dicta todo seguido', area), el('div', { class: 'fue-repartir' }, [repartirlo]), estado,
+    ]);
+    const grupoDeSueltas = el('div', { class: 'grupo' }, [
+      el('p', { class: 'grupo-titulo', texto: 'Comentarios' }), sueltas,
+      el('button', { class: 'fila-nueva', type: 'button', onclick: otroComentario }, ['+ Un comentario']),
+    ]);
+    // Con menú, los platos delante; sin él, que es lo de hace años, el texto.
+    if (menu.length) {
+      cuerpo.append(el('div', { class: 'grupo' }, [el('p', { class: 'grupo-titulo fue-titulo' }, [
+        el('span', { texto: 'El menú' }), el('span', { texto: '✓ repetir · ~ cambiar · × quitar' }),
+      ]), platos]), grupoDeSueltas, grupoDelTexto);
+    } else cuerpo.append(grupoDelTexto, grupoDeSueltas);
+    cuerpo.append(el('div', { class: 'acciones' }, [guardarlo]));
+    pintarPlatos();
+    alEscribir();
+    pintarSueltas();
+    if (repartirYa) repartir();
+  }, [], { clave: `como-fue:${llaveDe(cual)}`, guardaSolo: true });
 }
 
 /** Una nota que la IA no ha entendido: su pregunta y lo que podría querer decir. */
-function abrirDuda(ctx, nota, { poner, corregir }) {
+function abrirDuda(nota, { poner, corregir }) {
   const { duda, ...sola } = nota;
   abrirFormulario('Aclarar', (cuerpo) => {
     const respuesta = (texto, accion) => el('button', { class: 'fila-ajuste', type: 'button', onclick: () => { toque(); accion(); } }, [el('span', { texto })]);
@@ -372,67 +502,9 @@ function abrirDuda(ctx, nota, { poner, corregir }) {
   });
 }
 
-/** Lo propuesto, por verbos y con lo que no se ha entendido delante. Nada se ha guardado todavía. */
-function abrirRevision(ctx, ficha) {
-  const pendiente = aMedias.get(ficha.id);
-  if (!pendiente?.notas) return;
-  const { notas, texto } = pendiente;
-  const volverAqui = () => { if (notas.length) abrirRevision(ctx, ficha); else { dejarAMedias(ficha, { texto }); cerrarFormularios(); abrirPegar(ctx, ficha); } };
-
-  abrirFormulario('Revisar', (cuerpo) => {
-    const corregir = (nota) => {
-      const i = notas.indexOf(nota);
-      formularioDeNota('Corregir', nota, {
-        guardarla: (campos) => { notas[i] = campos; volverAqui(); },
-        quitar: () => { notas.splice(i, 1); repintarLaCima({ soloVivas: true }); volverAqui(); },
-      });
-    };
-    const dudosas = notas.filter((n) => n.duda);
-    cuerpo.append(el('p', { class: 'pista', texto: 'Toca una nota para corregirla o quitarla.' }));
-    if (dudosas.length) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        el('p', { class: 'grupo-titulo', texto: 'Por aclarar' }),
-        el('div', { class: 'acordeon-lista' }, dudosas.map((nota) => filaDeNota({ ...nota, verbo: 'duda', detalle: nota.duda.pregunta }, () => {
-          toque();
-          abrirDuda(ctx, nota, {
-            poner: (clara) => { notas[notas.indexOf(nota)] = clara; volverAqui(); }, corregir: () => corregir(nota),
-          });
-        }, ctx))),
-      ]));
-    }
-    for (const verbo of porVerbo(notas.filter((n) => !n.duda))) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        el('p', { class: 'grupo-titulo', texto: verbo.nombre }),
-        el('div', { class: 'acordeon-lista' }, verbo.notas.map((nota) => filaDeNota(nota, () => {
-          toque();
-          corregir(nota);
-        }, ctx))),
-      ]));
-    }
-    cuerpo.append(el('div', { class: 'acciones' }, [
-      el('button', {
-        class: 'boton crecer', type: 'button',
-        onclick: async (evento) => {
-          const actual = fresca(ctx, ficha);
-          const cambio = cambioDeTexto(actual, texto);
-          if (!cabe(cambio)) { avisar('El texto es demasiado largo para un solo año'); return; }
-          evento.currentTarget.disabled = true;
-          aMedias.delete(ficha.id);
-          await guardarVarios([cambio, ...notas.map(({ duda: _sinContestar, ...nota }) => ({
-            tipo: 'nota_celebracion', id: nuevoId(), campos: { ...nota, celebracion_id: actual.id, autor_id: ctx.vista.yo.id, activo: 1 },
-          }))].filter(Boolean));
-          toque('media');
-          cerrarFormularios();
-          avisar(`${cuantasNotas(notas.length)} en ${ficha.nombre} ${ficha.anio}`);
-        },
-      }, [`Guardar ${cuantasNotas(notas.length)}`]),
-    ]));
-  }, [], { guardaSolo: true });
-}
-
 /** El texto de un año, para corregirlo o volver a repartirlo. */
 function abrirTexto(ctx, ficha) {
-  abrirFormulario(`${ficha.nombre} ${ficha.anio}`, (cuerpo, capa) => {
+  abrirFormulario(`${ficha.nombre} ${ficha.anio}`, (cuerpo) => {
     const area = areaDeTexto(ficha.texto);
     const estado = el('p', { class: 'pista', role: 'status', texto: 'Se guarda como lo escribes. Las notas no cambian al corregirlo.' });
     const escribirlo = async () => {
@@ -447,12 +519,15 @@ function abrirTexto(ctx, ficha) {
       }, ['Guardar']),
       el('button', {
         class: 'boton', 'data-tono': 'discreto', type: 'button',
-        onclick: async (evento) => {
-          const boton = evento.currentTarget;
-          if (!area.value.trim()) return;
+        onclick: async () => {
+          const texto = area.value.trim();
+          if (!texto) return;
           await escribirlo();
-          capa.antes = null;
-          repartir(ctx, ficha, area.value.trim(), { boton, estado, area });
+          const borrador = borradorDe(ficha);
+          borrador.area = texto;
+          aMedias.set(llaveDe(ficha), borrador);
+          cerrarFormulario();
+          abrirComoFue(ctx, { nombre: ficha.nombre, anio: ficha.anio, eventoId: comidaDeFicha(ctx.vista.datos, ficha)?.id, repartirYa: true });
         },
       }, ['Repartir en notas']),
     ]));
@@ -476,17 +551,39 @@ export function avisoDeOtrosAnios(ctx, nombre) {
   return nodo;
 }
 
+/** La ficha de una comida que ya pasó: lo que se dijo de ella no es «de otros años». */
+const fichaYaPasada = (datos, eventoId) => {
+  const suya = enElCuaderno(datos, eventoId);
+  return suya && yaPaso(suya.evento, hoyIso()) ? suya.ficha?.id : null;
+};
+
 /** En el menú, solo lo que pide hacer algo distinto: lo que hay que cambiar o quitar. */
-export function resumenDeOtrosAnios(datos, nombre) {
+export function resumenDeOtrosAnios(datos, plato) {
   if (!hayCuaderno(datos)) return null;
-  const dicha = notasDelPlato(datos, nombre)[0];
+  const suya = fichaYaPasada(datos, plato.evento_id);
+  const dicha = notasDelPlato(datos, plato.nombre).find((d) => d.ficha.id !== suya);
   if (!dicha || !['cambiar', 'quitar'].includes(dicha.nota.verbo)) return null;
   return `En ${dicha.ficha.anio}: ${dicha.nota.detalle || (dicha.nota.verbo === 'quitar' ? 'mejor quitarlo' : 'cambiarlo')}`;
 }
 
+/** En una comida que ya pasó: contar cómo fue o, si ya se contó, leerlo. */
+export function filaDeComoFue(ctx, evento) {
+  if (!hayCuaderno(ctx.vista.datos) || !yaPaso(evento, hoyIso())) return null;
+  const suya = enElCuaderno(ctx.vista.datos, evento.id);
+  if (!suya) return null;
+  const { ficha, nombre, anio } = suya;
+  const falta = faltaValorar(ficha) || hayBorrador(suya);
+  return el('div', { class: 'grupo' }, [falta
+    ? filaConFlecha('¿Cómo fue?', () => { toque(); abrirComoFue(ctx, { nombre, anio, eventoId: evento.id }); }, { nota: hayBorrador(suya) ? 'A medias' : 'Contarlo', viva: true })
+    : filaConFlecha('Cómo fue', () => { toque(); abrirCelebracion(ctx, ficha.clave, anio); }, { nota: cuantasNotas(ficha.notas.length) })]);
+}
+
 /** La entrada a lo de otros años desde una comida que lleva su nombre. */
-export function filaDeOtrosAnios(ctx, titulo) {
-  const [ultima] = hayCuaderno(ctx.vista.datos) ? fichasDelTitulo(ctx.vista.datos, titulo) : [];
+export function filaDeOtrosAnios(ctx, evento) {
+  const { datos } = ctx.vista;
+  if (!hayCuaderno(datos)) return null;
+  const suya = fichaYaPasada(datos, evento.id);
+  const ultima = fichasDelTitulo(datos, evento.titulo).find((f) => f.id !== suya);
   if (!ultima) return null;
   return filaConFlecha('Otros años', () => { toque(); abrirCelebracion(ctx, ultima.clave, ultima.anio); }, { nota: `${ultima.nombre} ${ultima.anio}` });
 }
@@ -500,7 +597,7 @@ export function regalosDeOtrosAnios(ctx, nombre) {
     el('p', { class: 'grupo-titulo', texto: 'De otros años' }),
     el('div', { class: 'acordeon-lista' }, dichas.map(({ nota, ficha }) => filaDeNota(
       { ...nota, detalle: [String(ficha.anio), nota.detalle].filter(Boolean).join(' · ') },
-      () => { toque(); abrirCelebracion(ctx, ficha.clave, ficha.anio); }, ctx,
+      () => { toque(); abrirCelebracion(ctx, ficha.clave, ficha.anio); },
     ))),
   ]);
 }

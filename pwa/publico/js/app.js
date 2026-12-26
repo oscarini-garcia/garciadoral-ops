@@ -66,7 +66,7 @@ import {
   abrirApunte, nuevoEnSitios, pintarSitios, reiniciarSitios,
 } from './vistas/sitios.js';
 import { abrirCesta } from './vistas/compra.js';
-import { abrirCelebraciones, hayCuaderno } from './vistas/celebraciones.js';
+import { hayCuaderno, nuevoEnCelebraciones, pintarCelebraciones } from './vistas/celebraciones.js';
 import { hayCompra } from './compra.js';
 import { numeroDeLaCesta } from './compra-reglas.js';
 import { nuevoEnCenas, pintarCenas, reiniciarCenas } from './vistas/cenas.js';
@@ -94,6 +94,7 @@ const PESTANAS = {
   regalos: { titulo: 'Regalos', pintar: pintarRegalos, nuevo: nuevoEnRegalos },
   familia: { titulo: 'Gente', pintar: pintarFamilia, nuevo: nuevoEnFamilia },
   sitios: { titulo: 'Sitios', pintar: pintarSitios, nuevo: nuevoEnSitios },
+  celebraciones: { titulo: 'Celebraciones', pintar: pintarCelebraciones, nuevo: nuevoEnCelebraciones },
   cenas: { titulo: 'Cenas', pintar: pintarCenas, nuevo: nuevoEnCenas },
 };
 
@@ -274,7 +275,6 @@ function prepararInterfaz() {
   encogerTitulo(document.getElementById('desplazador'), document.getElementById('barra'));
 
   document.getElementById('botonCesta').onclick = () => { toque(); abrirCesta(ctx); };
-  document.getElementById('botonCuaderno').onclick = () => { toque(); abrirCelebraciones(ctx); };
   document.getElementById('botonAjustes').onclick = abrirAjustes;
 
   // Los avisos remotos, en la demostración, no: allí no hay servidor al que dar
@@ -426,12 +426,19 @@ function refrescar() {
 
   ctx.vista = crearVista(datos);
 
-  // Cenas es de casa: a quien no vive en ella la instantánea no le trae nada, y
-  // la barra se queda en cinco en vez de enseñarle una pestaña vacía.
-  const conCenas = hayCenas(datos);
-  const botonCenas = document.querySelector('.tab[data-pestana="cenas"]');
-  if (botonCenas) botonCenas.hidden = !conCenas;
-  if (!conCenas && pestana === 'cenas') pestana = 'semana';
+  // Cenas es de quien vive en casa, y Celebraciones, de quien además la
+  // administra (`specs/celebraciones.md` §2): a los demás la instantánea no les
+  // trae nada, y la pestaña no está en vez de salir vacía.
+  for (const [cual, hay] of [['cenas', hayCenas(datos)], ['celebraciones', hayCuaderno(datos)]]) {
+    document.querySelector(`.tab[data-pestana="${cual}"]`).hidden = !hay;
+    if (!hay && pestana === cual) {
+      pestana = 'semana';
+      for (const tab of document.querySelectorAll('.tab')) {
+        if (tab.dataset.pestana === pestana) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+      }
+    }
+  }
 
   const definicion = PESTANAS[pestana];
 
@@ -503,10 +510,6 @@ function pintarCabecera() {
   cuenta.hidden = !esperan;
   document.getElementById('botonAjustes').setAttribute('aria-label', esperan
     ? `Ajustes, con ${esperan} ${esperan === 1 ? 'aviso' : 'avisos'}` : 'Ajustes');
-
-  // El cuaderno, solo si la instantánea lo trae: a quien no administra la casa
-  // no le llega, y tampoco ve que existe (`specs/celebraciones.md` §2).
-  document.getElementById('botonCuaderno').hidden = !ctx.vista || !hayCuaderno(ctx.vista.datos);
 
   // La cesta está siempre, también vacía, para quien vive en casa; el número,
   // solo si falta algo (`specs/compra-y-comidas-con-invitados.md` §3).

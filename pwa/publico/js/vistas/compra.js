@@ -37,7 +37,7 @@ import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
 import { abrirElegirReceta, abrirFormularioReceta, abrirReceta } from './cenas.js';
 import { abrirQuienViene } from './comensales.js';
 import { campoDeQuienTrae } from './quien-lo-trae.js';
-import { avisoDeOtrosAnios, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
+import { avisoDeOtrosAnios, filaDeComoFue, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
 
 const cuantos = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const diaDe = (evento) => formatearFechaLarga(parsearMomento(evento.inicio));
@@ -366,6 +366,8 @@ export function bloqueDeComida(evento, ctx) {
     const articulos = articulosDe(datos, evento.id);
     vaciar(nodo);
 
+    const comoFue = filaDeComoFue(ctx, fresco);
+    if (comoFue) nodo.append(comoFue);
     nodo.append(el('div', { class: 'grupo' }, [
       el('div', { class: 'fila-ajuste fila-quieta' }, [
         el('span', { class: 'fila-ajuste-nombre', texto: 'Comensales' }), pasoDeComensales(fresco),
@@ -374,7 +376,7 @@ export function bloqueDeComida(evento, ctx) {
         nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
       }),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
-      filaDeOtrosAnios(ctx, fresco.titulo),
+      filaDeOtrosAnios(ctx, fresco),
     ]));
 
     const partes = PARTES.map((p) => ({ ...p, platos: menu.filter((m) => m.parte === p.id) })).filter((p) => p.platos.length);
@@ -419,7 +421,7 @@ function pasoDeComensales(evento) {
 function filaDePlato(plato, ctx) {
   const faltan = faltaDelPlato(ctx.vista.datos, plato).length;
   const pie = [plato.cantidad, quienLoTrae(ctx.vista.datos, plato), faltan ? `${faltan} por comprar` : null].filter(Boolean).join(' · ');
-  const antes = resumenDeOtrosAnios(ctx.vista.datos, plato.nombre);
+  const antes = resumenDeOtrosAnios(ctx.vista.datos, plato);
   return el('button', {
     class: 'comida-plato', type: 'button', onclick: () => { toque(); abrirPlato(ctx, plato.evento_id, plato.id); },
   }, [

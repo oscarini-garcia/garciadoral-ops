@@ -27,6 +27,16 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Celebraciones, en la barra (2.12.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
+  F3 en `specs/propuesta-celebraciones-en-el-menu.html`; manda
+  `specs/celebraciones.md` §4 y §5. La pestaña (`pintarCelebraciones`) junta las
+  comidas con invitados y las fichas del cuaderno con `listadoDeCelebraciones`,
+  por nombre y año y sin identificador que las una: **cambiar el título de una
+  comida ya valorada la separa de sus notas**. «¿Cómo fue?» (`abrirComoFue`)
+  sustituye a pegar y revisar; `cambiosDeComoFue` decide qué se escribe. Las notas
+  de una comida solo se ven al editarla. Lo que más abajo diga del icono del
+  cuaderno en la cabecera es de antes de esto. Queda: avisar en Día o en el
+  teléfono de que falta contar una (E2 y E3 no se eligieron).
 - **Refinar la receta con IA (2.11.0).** Decidido como A1 · B1 · C2 · D1 en
   `specs/propuesta-refinar-la-receta.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. El encargo del formulario es

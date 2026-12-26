@@ -1,6 +1,6 @@
 # El cuaderno de celebraciones
 
-**Estado:** aprobada y construida en la 2.2.0.
+**Estado:** aprobada y construida en la 2.2.0; pestaña propia y «¿Cómo fue?» en la 2.12.0.
 **Fecha:** 25 de diciembre de 2026
 **Decidido en:** `propuesta-celebraciones.html` (A2 · B1 · C1 · D1, con el texto original de B3).
 
@@ -19,7 +19,7 @@ Un cuaderno donde apuntar, año a año, cómo fue cada celebración —la comida
 | `POST /api/celebracion/repartir` | 403. |
 | Claude | Las herramientas no salen en la lista ni en las instrucciones, y una referencia contesta como si no existiera. |
 
-La aplicación enseña el icono solo si la instantánea trae el cuaderno. La tarjeta de Novedades de esta versión lleva `soloCuaderno` y tampoco se enseña a los demás. Nada de lo escrito entra en los avisos, en los otros encargos de IA ni en el plan de los domingos.
+La aplicación enseña la pestaña solo si la instantánea trae el cuaderno. La tarjeta de Novedades de esta versión lleva `soloCuaderno` y tampoco se enseña a los demás. Nada de lo escrito entra en los avisos, en los otros encargos de IA ni en el plan de los domingos.
 
 Lo escrito lo leen las dos personas que administran. No es sitio para apuntar una sorpresa para la otra.
 
@@ -36,28 +36,41 @@ Topes: 80 caracteres el nombre, 120 el título, 500 el detalle y 8000 el texto d
 
 ## 4. Las pantallas
 
-**El icono** está en la cabecera, a la izquierda de la cesta.
+Desde la 2.12.0 es una pestaña, entre Sitios y Cenas, solo para quien lleva el cuaderno. Decidido en `propuesta-celebraciones-en-el-menu.html` (A1 · B1 · C1 · D1 · E1 · F3).
 
-**La portada** es un grupo por año, el último arriba, con sus celebraciones y cuántas notas tienen. «Añadir otro año» propone el anterior al más antiguo; el «+», el año en curso.
+**El listado** junta las comidas con invitados y las fichas del cuaderno.
 
-**Una celebración** lleva los años en el conmutador y sus notas en cuatro grupos: Repetir, Cambiar, Quitar y Organizar. Cada nota enseña quién la escribió, y tocarla la abre. Al final está el texto, «Como lo escribisteis», que se puede corregir y volver a repartir.
+- **Por venir**: las comidas de hoy en adelante, la más próxima primero, con su día y sus platos. Tocar una abre la comida.
+- **Un grupo por año** con las que ya pasaron, la última arriba. Una comida baja a su año al acabar su día. Tocar una abre sus notas o, si nadie ha contado nada, «¿Cómo fue?».
+- Cada grupo termina en su fila de añadir, y el «+» ofrece las dos. **Una que viene** es una comida con invitados nueva; **una que ya pasó** es solo un nombre y un año.
 
-## 5. Pegar y repartir
+**Una comida y su ficha se juntan por el nombre y el año**, quitando «cena», «comida» y similares cuando lo que queda es una celebración conocida: «Cena de Nochebuena» es Nochebuena. Dos comidas con el mismo nombre en un año no comparten notas: la segunda lleva su día, «Cena con amigos 3/10».
 
-1. Se escribe, se pega o se dicta todo seguido.
-2. «Repartir» lo manda a la IA, que lo propone en notas. Necesita conexión. La instrucción es fija y no tiene hueco en Ajustes.
-3. Se revisa. Tocar una nota la corrige o la quita.
-4. «Guardar» escribe las notas y el texto a la vez. Hasta entonces no se guarda nada.
+**Una celebración** lleva los años en el conmutador, su menú si lo hubo y sus notas en cuatro grupos: Repetir, Cambiar, Quitar y Organizar. Tocar una nota la abre, y ahí se lee quién la escribió. Al final está el texto, «Como lo escribisteis», que se puede corregir y volver a repartir.
 
-**Lo que no se entiende se pregunta** (2.3.0). Si una frase se puede leer de dos maneras que llevarían a hacer cosas distintas, la IA no la adivina: la nota llega con una pregunta y dos o tres respuestas. La revisión las pone delante, en «Por aclarar». La respuesta elegida pasa a ser el detalle de la nota; también se puede escribir a mano o dejar la nota como está. Contestar no es obligatorio y no gasta otra petición. La pregunta no se guarda.
+**En la comida**, una vez pasada, la primera fila es «¿Cómo fue?», o «Cómo fue» con sus notas si ya se contó. Su texto de notas no se ve en la pantalla: está en el formulario.
 
-Lo que ya estaba apuntado con el mismo verbo y el mismo título no se vuelve a proponer. «Guardar solo el texto» funciona sin conexión, y el reparto puede hacerse después. Lo escrito y la revisión a medias se conservan si la hoja se cierra, mientras la aplicación siga abierta.
+## 5. ¿Cómo fue?
+
+Una sola pantalla, con tres maneras de contarlo que se guardan a la vez.
+
+1. **El menú, plato a plato.** Repetir, cambiar o quitar con un toque; al elegir uno aparece su comentario, que es opcional. Lo que no se toca no se apunta. Si el plato ya tenía nota, se corrige esa.
+2. **Comentarios**, que no son de ningún plato: una nota con su verbo y su tema.
+3. **Un texto** escrito, pegado o dictado. «Repartir en notas» lo manda a la IA y lo que propone entra en Comentarios, o en su plato si se llama igual. Necesita conexión. La instrucción es fija y no tiene hueco en Ajustes.
+
+Sin menú guardado, que es lo de hace años, el texto va delante y no hay platos.
+
+Nada se guarda hasta tocar «Guardar N notas». El texto se conserva siempre tal cual, repartido o no; sin repartir funciona sin conexión y se puede repartir después. Lo que quede a medias espera mientras la aplicación siga abierta.
+
+**Lo que no se entiende se pregunta** (2.3.0). Si una frase se puede leer de dos maneras que llevarían a hacer cosas distintas, la IA no la adivina: la nota llega con una pregunta y dos o tres respuestas, y va la primera. La respuesta elegida pasa a ser el detalle de la nota; también se puede escribir a mano o dejar la nota como está. Contestar no es obligatorio y no gasta otra petición. La pregunta no se guarda.
+
+Lo que ya estaba apuntado con el mismo verbo y el mismo título no se vuelve a proponer.
 
 ## 6. El año siguiente
 
 - **Al añadir o abrir un plato** de una comida con invitados sale lo que se dijo de él. Basta con que un nombre contenga las palabras del otro: «Pastas saladas» encuentra «Pastas de hojaldre saladas».
 - **En el menú**, la línea del plato lleva solo lo que hay que cambiar o quitar.
-- **«Otros años»** aparece en una comida cuyo título nombra una celebración del cuaderno: «Cena de Nochebuena».
+- **«Otros años»** aparece en una comida cuyo título nombra una celebración del cuaderno: «Cena de Nochebuena». Lo que se dijo de una comida ya pasada no sale en ella como de otros años.
 - **En una ocasión de regalos** salen, encima de las listas, las notas de regalos de esa celebración.
 
 Las reglas son un solo módulo en dos copias idénticas, `pwa/publico/js/celebraciones-reglas.js` y `api/src/celebraciones-reglas.js`. Se edita la primera y se copia.

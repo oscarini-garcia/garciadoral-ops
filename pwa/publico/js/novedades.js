@@ -18,6 +18,18 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.12.0',
+    fecha: '2026-12-26',
+    titulo: 'Celebraciones, en la barra de abajo',
+    soloCuaderno: true,
+    lineas: [
+      'Las comidas con invitados que vienen y las que ya pasaron, en un solo listado. Se añade desde ahí, también una de hace años.',
+      'Cuando una pasa, «¿Cómo fue?» sale en el listado y en la propia comida: plato a plato, con un comentario si quieres.',
+      'Los comentarios no tienen que ser de un plato, y un texto pegado o dictado se reparte en notas como antes.',
+      'Las notas largas de una comida ya no ocupan su pantalla: están al editarla.',
+    ],
+  },
+  {
     version: '2.11.0',
     fecha: '2026-12-26',
     titulo: 'Cambiar una receta con IA',

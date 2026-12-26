@@ -328,6 +328,9 @@ textarea:-webkit-autofill:focus {
   padding: 7px 2px; min-width: 0;
 }
 .tab[hidden] { display: none; }
+/* «Celebraciones» mide 73 puntos a 11 y el hueco tiene 65: va más pequeña
+   (`specs/propuesta-celebraciones-en-el-menu.html`, F3). */
+.tab[data-pestana="celebraciones"] { font-size: min(9px, 2.35vw); line-height: 17px; padding-inline: 0; white-space: nowrap; }
 /* Dibujados sobre la rejilla de 24, igual que los de dentro de la
    aplicación: heredan el color de la pestaña y con él su estado. */
 .tab-icono { width: 22px; height: 22px; display: block; }
@@ -2152,7 +2155,6 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 .nota-cuerpo { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .nota-titulo { font-size: 17px; overflow-wrap: anywhere; }
 .nota-detalle { font-size: 15px; color: var(--ink-soft); overflow-wrap: anywhere; }
-.nota-autor { flex: none; font-size: 11px; color: var(--ink-faint); }
 .nota-signo {
   flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   font-size: 13px; font-weight: 600; line-height: 1; background: var(--paper-3); color: var(--ink-soft);
@@ -2160,6 +2162,20 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
 .nota-signo[data-verbo="repetir"] { background: var(--tinta-suave); color: var(--tinta); }
 .nota-signo[data-verbo="quitar"] { background: var(--festivo-suave); color: var(--festivo); }
 .nota-signo[data-verbo="duda"] { background: var(--tinta); color: var(--grupo); }
+/* «¿Cómo fue?»: un plato, sus tres valores y, al elegir uno, su comentario. */
+.fue-titulo { display: flex; justify-content: space-between; gap: 10px; }
+.fue-plato { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 52px; padding: 4px 8px 4px 14px; }
+.fue-verbos { display: flex; }
+.fue-verbos button { display: grid; place-items: center; width: 40px; height: 44px; }
+.fue-verbos .nota-signo { width: 28px; height: 28px; font-size: 15px; background: var(--paper-3); color: var(--ink-soft); }
+.fue-verbos [aria-pressed="true"] .nota-signo { background: var(--tinta); color: var(--grupo); }
+.fue-verbos [aria-pressed="true"][data-verbo="quitar"] .nota-signo { background: var(--festivo); }
+.fue-plato textarea { grid-column: 1 / -1; width: 100%; padding: 2px 6px 9px 0; border: 0; background: none; font-size: 16px; line-height: 1.4; color: var(--ink-soft); resize: none; }
+.fue-plato textarea:focus-visible { outline: none; color: var(--ink); }
+.fue-repartir { display: flex; }
+.fue-repartir .boton-mini { display: inline-flex; align-items: center; gap: 6px; }
+.fue-repartir .icono-svg svg { width: 15px; height: 15px; color: var(--tinta); }
+.grupo + .cuaderno-quien { margin-top: 10px; }
 .cuaderno-duda { margin: 0; padding: 0 14px 10px; font-size: 17px; }
 .cuaderno-anios { display: flex; overflow-x: auto; scrollbar-width: none; }
 .cuaderno-anios button { flex: 1 0 64px; }
@@ -2168,7 +2184,7 @@ input::-webkit-calendar-picker-indicator { display: none !important; }
   color: var(--ink-soft); background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio);
 }
 .cuaderno-quien { padding: 0 14px; font-size: 13px; }
-.campo textarea.cuaderno-area { min-height: 210px; line-height: 1.45; }
+.campo textarea.cuaderno-area { min-height: 120px; line-height: 1.45; }
 .otros-anios-aviso { display: flex; flex-direction: column; gap: 8px; padding: 11px 14px; background: var(--tinta-suave); border-radius: var(--radio); font-size: 15px; }
 .otros-anios-aviso[hidden] { display: none; }
 .otros-anios-aviso p { display: flex; gap: 10px; margin: 0; }
