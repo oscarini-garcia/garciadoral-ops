@@ -111,7 +111,7 @@ import {
   configuracionPublica,
   guardarConfiguracion,
   INSTRUCCION_EMOJI_POR_DEFECTO,
-  INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_NOTAS_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
+  INSTRUCCION_BORRADOR_POR_DEFECTO, INSTRUCCION_INGREDIENTES_POR_DEFECTO, INSTRUCCION_NOTAS_POR_DEFECTO, INSTRUCCION_RECETA_POR_DEFECTO,
   INSTRUCCION_SANTO_POR_DEFECTO,
   interpretarCenas,
   interpretarIngredientes, interpretarNotas, interpretarReceta,
@@ -1067,9 +1067,13 @@ async function escribirReceta(peticion, env) {
 
   const configuracion = await leerConfiguracion(env.DB);
   const resultado = await redactar({
-    configuracion, material, instruccion: INSTRUCCION_RECETA_POR_DEFECTO, tope: 1200,
+    configuracion,
+    material,
+    instruccion: borrador ? INSTRUCCION_BORRADOR_POR_DEFECTO : INSTRUCCION_RECETA_POR_DEFECTO,
+    tope: borrador ? 4000 : 1200,
   });
-  const receta = interpretarReceta(resultado.texto);
+  // A medias no vale: sustituiría a una entera y se llevaría los últimos pasos.
+  const receta = interpretarReceta(resultado.cortado ? '' : resultado.texto);
   if (!receta.ingredientes.length) {
     console.warn('receta fallida', JSON.stringify(resultado.intentos));
     return json(

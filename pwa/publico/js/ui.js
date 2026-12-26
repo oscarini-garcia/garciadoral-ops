@@ -1077,6 +1077,33 @@ export function crecerConTexto(cuadro) {
   return medir;
 }
 
+/**
+ * Señala unas líneas de un cuadro de `crecerConTexto` hasta que se toca. Un cuadro
+ * de texto no puede colorear una línea suya, así que va detrás una copia
+ * invisible con el mismo texto y el fondo puesto donde toca.
+ */
+export function senalarLineas(cuadro, cuales) {
+  cuadro.quitarSenal?.();
+  if (!cuales.size) return;
+  const copia = el('div', { class: 'senal-de-lineas', 'aria-hidden': 'true' });
+  cuadro.value.split('\n').forEach((linea, i) => {
+    if (i) copia.append('\n');
+    copia.append(cuales.has(linea) ? el('mark', { texto: linea }) : linea);
+  });
+  const colocar = () => {
+    copia.style.top = `${cuadro.offsetTop}px`;
+    copia.style.left = `${cuadro.offsetLeft}px`;
+    copia.style.width = `${cuadro.clientWidth}px`;
+  };
+  cuadro.parentElement.classList.add('con-senal');
+  cuadro.before(copia);
+  colocar();
+  const mirar = new ResizeObserver(colocar);
+  mirar.observe(cuadro);
+  cuadro.quitarSenal = () => { mirar.disconnect(); copia.remove(); cuadro.quitarSenal = null; };
+  cuadro.addEventListener('input', () => cuadro.quitarSenal?.(), { once: true });
+}
+
 export function seleccion(opciones, valor, atributos = {}) {
   const nodo = el('select', atributos);
   for (const opcion of opciones) {

@@ -299,6 +299,35 @@ export const INSTRUCCION_RECETA_POR_DEFECTO = [
 ].join(' ');
 
 /**
+ * El encargo de la receta que se está escribiendo en el formulario: la entera, y
+ * además los datos que la acompañan, para que un cambio no deje unos
+ * ingredientes, unos pasos o unos minutos de la versión anterior
+ * (`specs/propuesta-refinar-la-receta.html`, C2).
+ */
+export const INSTRUCCION_BORRADOR_POR_DEFECTO = [
+  'Escribes o cambias la receta de un plato para una familia que cocina en casa.',
+  'Te doy el nombre, para cuántos es, con qué cocinan y lo que ya haya escrito.',
+  'Responde siempre con la receta entera y nada más, con esta forma exacta.',
+  'Primero cinco líneas: «NOMBRE: …», «COCINA: …» (plancha, horno, olla…, en dos',
+  'o tres palabras), «PARA: N», «TIEMPO: N minutos» y «ETIQUETAS: …» (dos o tres,',
+  'separadas por comas).',
+  'Después una línea «INGREDIENTES» y debajo un ingrediente por línea, empezando',
+  'por «- », con la cantidad. Después una línea «PASOS» y debajo los pasos',
+  'numerados, uno por línea.',
+  'Todo tiene que cuadrar entre sí: si cambias, quitas o añades un ingrediente,',
+  'corrige también todos los pasos que lo usan, y revisa el tiempo, la forma de',
+  'cocinarlo, para cuántos es y las etiquetas.',
+  'Las líneas que el cambio no toca se devuelven idénticas, letra por letra, y',
+  'todas: no resumas ni juntes pasos ya escritos, aunque sean muchos.',
+  'El nombre se queda como está salvo que el cambio lo haga falso: «Lubina al',
+  'horno» pasa a «Lubina a la plancha», pero «La sopa de siempre» no se toca.',
+  'Si la escribes desde cero: sencilla y realista, ocho pasos como mucho, y que',
+  'respete la dieta si te la digo; si es para una comida con invitados, piensa en',
+  'esa comida y no en un día de diario.',
+  'No preguntes ni expliques nada. En español de España, sin emojis y sin comillas.',
+].join(' ');
+
+/**
  * El material de una receta que se está escribiendo, venga o no del recetario
  * (`specs/propuesta-receta-en-un-plato.html`, C2). Lo manda el formulario tal
  * como está: el nombre, para cuántos, cómo se quiere y lo que ya haya escrito.
@@ -319,18 +348,24 @@ export function componerMaterialDeBorrador(instantanea, borrador) {
   cuenta('Cuánto se quiere hacer', borrador.cantidad);
   cuenta('Nota del plato', borrador.nota, 500);
   cuenta('Cómo se cocina', borrador.como);
+  cuenta('Minutos', borrador.tiempo, 5);
+  cuenta('Etiquetas', borrador.etiquetas);
   if (casa.cocina) lineas.push(`Con qué cocinan: ${casa.cocina}`);
   if (casa.dieta && !borrador.para_invitados) lineas.push(`Qué dieta siguen: ${casa.dieta}`);
   const deCasa = (instantanea.personas || []).filter((p) => (p.circulo || 'extendida') === 'familia').length;
   const raciones = Number.parseInt(borrador.raciones, 10);
   const cuantos = raciones > 0 && raciones <= 200 ? raciones : deCasa;
+  const antes = Number.parseInt(borrador.ajustar_desde, 10);
   if (cuantos) lineas.push(`Las cantidades, para ${cuantos} personas.`);
 
-  const ingredientes = cuenta('Ingredientes ya escritos', borrador.ingredientes, 2000);
-  const pasos = cuenta('Pasos ya escritos', borrador.pasos, 3000);
+  const ingredientes = cuenta('Ingredientes ya escritos', borrador.ingredientes, 4000);
+  const pasos = cuenta('Pasos ya escritos', borrador.pasos, 4000);
   const comoLaQuieren = cuenta('Cómo la quieren', borrador.orientacion, 300);
   if (ingredientes || pasos) {
-    if (comoLaQuieren) lineas.push('Cambia lo escrito para que sea como la quieren y conserva lo demás.');
+    if (antes > 0 && antes !== cuantos) {
+      lineas.push(`Las cantidades escritas son para ${antes} personas: pásalas todas a ${cuantos}, también las que `
+        + 'nombren los pasos, y corrige el tiempo y los recipientes si hace falta. No cambies nada más.');
+    } else if (comoLaQuieren) lineas.push('Cambia lo escrito para que sea como la quieren y conserva lo demás.');
     else if (borrador.otra) lineas.push('Esa versión no les convence: escribe otra distinta del mismo plato.');
     else lineas.push('Lo escrito es suyo: respétalo y completa lo que falte.');
   }
@@ -358,6 +393,8 @@ export function componerMaterialDeReceta(instantanea, recetaId) {
 export function interpretarReceta(texto) {
   const ingredientes = [];
   const pasos = [];
+  // Los datos que solo se piden para la que se está escribiendo.
+  const datos = {};
   let tiempo = null;
   let bloque = null;
   for (const bruta of String(texto || '').split('\n')) {
@@ -367,13 +404,23 @@ export function interpretarReceta(texto) {
     if (/^(pasos|preparaci[oó]n|elaboraci[oó]n)\b/i.test(linea)) { bloque = 'pasos'; continue; }
     const minutos = linea.match(/^tiempo\s*:?\s*(\d{1,3})/i);
     if (minutos) { tiempo = Number(minutos[1]); continue; }
-    const limpia = linea.replace(/^([-•*·]|\d{1,2}[.)])\s*/, '').replace(/^\*\*|\*\*$/g, '').trim();
-    if (!limpia || limpia.length > 240) continue;
+    const dato = linea.match(/^\**(nombre|cocina|para|etiquetas)\**\s*:\**\s*(.+)$/i);
+    if (dato && (!bloque || dato[1] === dato[1].toUpperCase())) {
+      const valor = dato[2].replace(/\*\*/g, '').replace(/^[«"']|[»"'.]$/g, '').trim();
+      const clave = dato[1].toLowerCase();
+      if (clave === 'para') {
+        const para = Number.parseInt(valor, 10);
+        if (para > 0 && para <= 200) datos.raciones = para;
+      } else if (valor && valor.length <= 120) datos[clave === 'cocina' ? 'como' : clave] = valor;
+      continue;
+    }
+    const limpia = linea.replace(/^([-•*·]\s*|\d{1,2}[.)]\s+)/, '').replace(/^\*\*|\*\*$/g, '').trim();
+    if (!limpia || limpia.length > 1000) continue;
     if (bloque === 'ingredientes') ingredientes.push(limpia);
     else if (bloque === 'pasos') pasos.push(limpia);
   }
   if (!ingredientes.length || !pasos.length) return { ingredientes: [], pasos: [], tiempo: null };
-  return { ingredientes: ingredientes.slice(0, 25), pasos: pasos.slice(0, 12), tiempo };
+  return { ingredientes: ingredientes.slice(0, 60), pasos: pasos.slice(0, 40), tiempo, ...datos };
 }
 
 /**
@@ -1588,7 +1635,7 @@ async function intentar({ clave, modelo, instruccion, material, tope, buscar }) 
     return { modelo, ms, estado: 200, tipo: 'vacio', mensaje: 'la respuesta no traía texto' };
   }
 
-  return { modelo, ms, estado: 200, texto, uso: datos.usage || null };
+  return { modelo, ms, estado: 200, texto, uso: datos.usage || null, cortado: datos.stop_reason === 'max_tokens' };
 }
 
 /**
@@ -1627,7 +1674,7 @@ export async function redactar({ configuracion, material, instruccion, tope, bus
     }
 
     intentos.push(intento);
-    if (intento.texto) return { texto: intento.texto, modelo, intentos };
+    if (intento.texto) return { texto: intento.texto, modelo, intentos, cortado: intento.cortado };
   }
 
   return { texto: null, modelo: null, intentos, motivo: 'ningún modelo ha contestado' };

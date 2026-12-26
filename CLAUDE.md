@@ -27,14 +27,21 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Refinar la receta con IA (2.11.0).** Decidido como A1 · B1 · C2 · D1 en
+  `specs/propuesta-refinar-la-receta.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §6. El encargo del formulario es
+  `INSTRUCCION_BORRADOR_POR_DEFECTO` y devuelve la receta entera con `nombre`,
+  `como`, `raciones` y `etiquetas`; el de Cenas (`receta_id`) sigue siendo el de
+  antes. `senalarLineas` y `crecerConTexto` (`ui.js`) valen para cualquier cuadro
+  de texto. Queda: ver con recetas de verdad si devuelve idénticas las líneas que
+  no cambian, que es de lo que depende que se señale solo lo cambiado.
 - **La receta desde el plato (2.10.0).** Decidido como A1 · B1 · C2 en
   `specs/propuesta-receta-en-un-plato.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §4. `abrirFormularioReceta` con
   `{ plato, comensales, alElegir }` y `abrirElegirReceta` (`vistas/cenas.js`).
   Todos los formularios de receta piden ya a la IA con lo que hay en pantalla
-  (`borrador` en `/api/cena/receta`, `componerMaterialDeBorrador`): sin nada
-  escrito la crea, con «Cómo la quieres» la cambia y, si es suya y nadie la ha
-  tocado, da otra versión. **`raciones` se ve y se corrige** («Para cuántos») y ya
+  (`borrador` en `/api/cena/receta`, `componerMaterialDeBorrador`): lo
+  que hace el botón está en la entrada de la 2.11.0. **`raciones` se ve y se corrige** («Para cuántos») y ya
   no se vacía al cambiar los ingredientes. Queda: un plato que aún no se ha
   añadido no ofrece la fila.
 - **Lo que se corrige se guarda al salir (2.9.0).** `guardarAlVolver`

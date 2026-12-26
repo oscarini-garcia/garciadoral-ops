@@ -75,7 +75,15 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - sí se ofrece al escribir el menú de otra comida con invitados;
 - la marca se cambia desde la receta.
 
-«Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa. Al editar, los ingredientes, los pasos y la nota se ven enteros: el cuadro crece con el texto y solo se desplaza el formulario (2.10.1).
+«Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa. Al editar, los ingredientes, los pasos y la nota se ven enteros: el cuadro crece con el texto y solo se desplaza el formulario (2.11.0).
+
+**Refinar una receta con IA** (2.11.0; `specs/propuesta-refinar-la-receta.html`, A1 · B1 · C2 · D1), en el formulario de cualquier receta:
+
+- sin receta, el campo dice «Cómo la quieres»; ya escrita, «Qué cambiarías», y el botón dice lo que hará: «Escribirla con IA», «Completarla», «Cambiarla» u «Otra versión»;
+- un cambio corrige a la vez ingredientes, pasos, minutos, cómo se cocina, para cuántos, etiquetas y, si deja de ser verdad, el nombre. La nota no se toca. Al escribirla o completarla, lo que ya estaba puesto se respeta;
+- lo cambiado sale señalado hasta que se toca, y «Deshacer» y «Rehacer» van y vienen entre la de antes y la de ahora;
+- al cambiar «Para cuántos» sale «Ajustar de 8 a 20»; si solo se corregía el número, se ignora;
+- una respuesta cortada se descarta entera, para no perder los últimos pasos.
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 

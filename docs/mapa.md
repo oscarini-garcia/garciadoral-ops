@@ -99,7 +99,7 @@ tener que recorrer la aplicación entera cada vez.
   INSTRUCCION_REGALO_POR_DEFECTO · INSTRUCCION_FELICITACION_POR_DEFECTO
   INSTRUCCION_APUNTE_POR_DEFECTO · INSTRUCCION_CHISPA_POR_DEFECTO
   INSTRUCCION_LIO_POR_DEFECTO · INSTRUCCION_CENA_POR_DEFECTO · INSTRUCCION_SANTO_POR_DEFECTO
-  …y 42 más
+  …y 43 más
 - **repositorio.js** — Lectura y escritura del registro canónico sobre D1.
   TOPE_DE_MEJORA · leerRegistro · personaPorApple · personaPorId · darDeBajaCuenta
   restosDeCuenta · administradoresRestantes · RELACIONES_DE_FAMILIA · aplicarCambio
@@ -204,7 +204,7 @@ tener que recorrer la aplicación entera cada vez.
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
-  abrirHoja · subirVerbos · …y 23 más
+  abrirHoja · subirVerbos · …y 24 más
 - **version.js** — La versión de la aplicación, escrita donde la web puede leerla.
   VERSION_APP
 - **viajes.js** — Los viajes de cada uno, emparejados a partir de sus vuelos.
@@ -401,7 +401,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**494** en total.
+**496** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -431,7 +431,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/mejoras.test.js` — 4
 - `api/test/plugins.test.js` — 12
 - `api/test/quien-lo-ve.test.js` — 2
-- `api/test/receta.test.js` — 5
+- `api/test/receta.test.js` — 7
 - `api/test/recordatorios.test.js` — 8
 - `api/test/redaccion-chispa.test.js` — 9
 - `api/test/redaccion-cumple.test.js` — 10
