@@ -47,6 +47,10 @@
  *   GET    /api/mcp/enlace  · el enlace propio para conectar Claude, si lo hay
  *   POST   /api/mcp/enlace  · crea el enlace propio, y apaga el anterior
  *   DELETE /api/mcp/enlace  · quita el enlace propio
+ *   GET    /api/evento/enlaces  · los invitados de un evento, con el enlace de cada uno
+ *   POST   /api/evento/enlaces  · crea el enlace de un invitado, si no lo tenía
+ *   DELETE /api/evento/enlaces  · quita el de un invitado, o todos los del evento
+ *   GET    /api/invitado  · el evento que ve un invitado, con su enlace por credencial
  *
  * Y fuera de la tabla, por prefijo, el servidor MCP con el que Claude consulta
  * y apunta: `/mcp/<enlace>`, donde el enlace es a la vez la credencial
@@ -83,7 +87,7 @@ import {
   solicitudPorApple,
 } from './portero/solicitudes.js';
 import { TOPE_DE_CUADERNO } from './celebraciones-reglas.js';
-import { llevaCelebraciones } from './lio.js';
+import { esDeLaCasa, llevaCelebraciones } from './lio.js';
 import { cuentas } from './cuentas.js';
 import { hayRevocacionConfigurada, revocarEnApple } from './portero/revocacion.js';
 import { derivarEstados } from './derivar.js';
@@ -96,6 +100,9 @@ import { servirMcp } from './mcp/protocolo.js';
 import {
   anotarUso, crearEnlace, credencialDe, enlaceVivo, filaDelEnlace, quitarEnlace,
 } from './mcp/enlace.js';
+import {
+  admitePagina, anotarVisita, crearEnlaceDeInvitado, filaDelInvitado, invitadosDe, paginaDe, quitarEnlacesDeEvento, validaHasta,
+} from './invitados.js';
 import { SERVIDOR, herramientasDe, instruccionesDe } from './asistente.js';
 import {
   cabeUnaMas,
@@ -1419,6 +1426,60 @@ async function quitarEnlaceDeClaude(peticion, env) {
   return json({ baja: true });
 }
 
+/** Un evento que quien pide ve y que admite página, con el registro del que sale. */
+async function eventoConPagina(peticion, env, eventoId) {
+  const lector = await lectorAutenticado(peticion, env);
+  if (!esDeLaCasa(lector)) throw new SinPermiso('reservado a los de casa');
+  const registro = await leerRegistro(env.DB);
+  const evento = componerInstantanea(registro, lector).eventos.find((e) => e.id === eventoId);
+  if (!evento) throw new Rechazo('ese evento ya no está');
+  if (!admitePagina(evento)) throw new Rechazo('este evento no admite página');
+  const responder = async () => json({
+    invitados: await invitadosDe(env.DB, { web: env.REDIRECCION_WEB, secreto: env.SESION_SECRETO }, registro, evento),
+    hasta: validaHasta(evento),
+    pasado: hoyEnCasa() > validaHasta(evento),
+  });
+  return { lector, registro, evento, responder };
+}
+
+/** Los enlaces de un evento (`specs/pagina-para-invitados.md` §3). Por su ruta y
+ *  nunca en la instantánea, por lo mismo que el de Claude: son credenciales. */
+async function leerEnlacesDeEvento(peticion, env) {
+  return (await eventoConPagina(peticion, env, new URL(peticion.url).searchParams.get('evento'))).responder();
+}
+
+async function crearEnlaceDeEvento(peticion, env) {
+  const { evento_id: eventoId, para } = await peticion.json();
+  const { lector, registro, evento, responder } = await eventoConPagina(peticion, env, eventoId);
+  if (hoyEnCasa() > validaHasta(evento)) throw new Rechazo('este evento ya pasó');
+  await crearEnlaceDeInvitado(env.DB, registro, evento, String(para || ''), lector.id);
+  return responder();
+}
+
+async function quitarEnlaceDeEvento(peticion, env) {
+  const { evento_id: eventoId, para = null } = await peticion.json();
+  const { evento, responder } = await eventoConPagina(peticion, env, eventoId);
+  await quitarEnlacesDeEvento(env.DB, evento.id, para);
+  return responder();
+}
+
+/** Lo que abre un invitado, sin cuenta: solo lectura, y siempre lo de ahora.
+ *  Con `vista=casa` lo mira quien lo envía, y eso no cuenta como abierto. */
+async function verComoInvitado(peticion, env, ctx) {
+  const fila = await filaDelInvitado(env.DB, env.SESION_SECRETO, credencial(peticion));
+  const registro = await leerRegistro(env.DB);
+  const evento = registro.eventos.find((e) => e.id === fila.evento_id);
+  const pagina = evento && admitePagina(evento) ? paginaDe(registro, evento, fila.para, hoyEnCasa()) : null;
+  if (!pagina) throw new SinCredencial('este enlace ya no vale');
+  if (new URL(peticion.url).searchParams.get('vista') !== 'casa') {
+    const visita = anotarVisita(env.DB, fila).catch(() => {});
+    if (ctx?.waitUntil) ctx.waitUntil(visita);
+  }
+  const respuesta = json(pagina);
+  respuesta.headers.set('Cache-Control', 'no-store');
+  return respuesta;
+}
+
 /**
  * Claude, por MCP: consultar la agenda y apuntar cosas desde una conversación.
  *
@@ -1501,6 +1562,10 @@ const RUTAS = [
   ['GET', '/api/mcp/enlace', leerEnlaceDeClaude],
   ['POST', '/api/mcp/enlace', crearEnlaceDeClaude],
   ['DELETE', '/api/mcp/enlace', quitarEnlaceDeClaude],
+  ['GET', '/api/evento/enlaces', leerEnlacesDeEvento],
+  ['POST', '/api/evento/enlaces', crearEnlaceDeEvento],
+  ['DELETE', '/api/evento/enlaces', quitarEnlaceDeEvento],
+  ['GET', '/api/invitado', verComoInvitado],
 ];
 
 /**

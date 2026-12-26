@@ -28,6 +28,7 @@ import {
   pendientes, platosDe, porPlato, porSeccion, quienLoTrae, textoDeCantidad,
   textoParaCompartir,
 } from '../compra-reglas.js';
+import { filaDePagina } from './invitados.js';
 import {
   alAceptarElRepaso, alAnadir, alMarcar, alMover, alQuitarLoComprado, componerRepaso, faltaDelPlato, hayCompra,
   ordenDelUltimo, platosSinIngredientes,
@@ -376,6 +377,7 @@ export function bloqueDeComida(evento, ctx) {
         nota: ctx.vista.participantes(fresco).length ? String(ctx.vista.participantes(fresco).length) : 'Elegir',
       }),
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : null }),
+      filaDePagina(fresco, ctx),
       filaDeOtrosAnios(ctx, fresco),
     ]));
 

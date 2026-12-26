@@ -1,0 +1,52 @@
+/* La página que ve un invitado (`specs/pagina-para-invitados.md`). Va aparte de
+   estilos.css: la abre quien no tiene la aplicación, y no necesita el resto. */
+:root {
+  color-scheme: light dark;
+  --papel: #FBF9F5; --grupo: #FFFFFF; --tinta: #1C2B33; --suave: #5F7280; --linea: #E2DED4;
+  --verde: #0E6E62; --verde-suave: #DCEDE9; --sobre-verde: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #10171A; --grupo: #192328; --tinta: #E7EEF1; --suave: #9CB0BA; --linea: #263238;
+    --verde: #55C9B4; --verde-suave: #12312E; --sobre-verde: #10171A;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--papel); color: var(--tinta); font: 17px/1.5 'Instrument Sans', -apple-system, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 480px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
+  padding: calc(16px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+h1, h2 { font-family: 'Newsreader', Georgia, serif; font-weight: 500; text-wrap: balance; overflow-wrap: anywhere; }
+h1:focus, h2:focus { outline: none; }
+.portada { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 6px; padding: 32px 0; }
+.portada .emoji { font-size: 44px; line-height: 1.2; }
+.portada .hola { color: var(--suave); }
+.portada h1 { font-size: 40px; line-height: 1.1; margin: 4px 0 14px; }
+.portada .cuando { font-size: 19px; }
+.portada .sitio { color: var(--suave); overflow-wrap: anywhere; }
+.traes { margin-top: 22px; padding: 12px 18px; border-radius: 14px; background: var(--verde-suave); max-width: 100%; overflow-wrap: anywhere; }
+.traes strong { display: block; font-weight: 600; }
+.botones { display: flex; flex-direction: column; gap: 10px; }
+button { font: inherit; color: inherit; background: none; border: 0; min-height: 48px; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.principal { background: var(--verde); color: var(--sobre-verde); border-radius: 14px; font-weight: 600; }
+.segundo { color: var(--verde); }
+.volver { align-self: flex-start; color: var(--verde); margin-left: -4px; padding: 0 12px 0 4px; }
+h2 { font-size: 30px; line-height: 1.15; margin: 4px 0 18px; }
+h3 { font-size: 14px; font-weight: 500; color: var(--suave); margin: 18px 2px 6px; }
+.lista { list-style: none; padding: 0; background: var(--grupo); border: 1px solid var(--linea); border-radius: 14px; overflow: hidden; }
+.lista > li + li { border-top: 1px solid var(--linea); }
+.fila { display: flex; width: 100%; min-height: 52px; padding: 9px 14px; gap: 12px; align-items: center; text-align: left; }
+.fila > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fila small { display: block; font-size: 14px; color: var(--suave); }
+.fila[data-tuyo] { background: var(--verde-suave); }
+.fila i { flex: none; font-style: normal; font-size: 14px; color: var(--verde); }
+.nota, .espera { color: var(--suave); margin-top: 14px; }
+.espera { margin: auto; }
+.texto { padding: 0; list-style: none; display: grid; gap: 8px; }
+ol.texto { list-style: decimal; padding-left: 24px; gap: 10px; }
+.texto li { overflow-wrap: anywhere; }

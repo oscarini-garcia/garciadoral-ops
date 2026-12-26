@@ -890,6 +890,19 @@ export const crearEnlaceDeClaude = async () => (await peticion('/api/mcp/enlace'
 
 export const quitarEnlaceDeClaude = () => peticion('/api/mcp/enlace', { method: 'DELETE' });
 
+/** Los invitados de un evento con el enlace de cada uno
+ *  (`specs/pagina-para-invitados.md` §3). Tampoco van por la cola: son
+ *  credenciales, y crear uno sin red no serviría para enviarlo. */
+const enlacesDeEvento = (method, eventoId, para) => {
+  if (configuracion.demostracion) return Promise.reject(new Error('en la demostración no se crean enlaces'));
+  return method === 'GET'
+    ? peticion(`/api/evento/enlaces?evento=${encodeURIComponent(eventoId)}`)
+    : peticion('/api/evento/enlaces', { method, body: JSON.stringify({ evento_id: eventoId, para }) });
+};
+export const leerEnlacesDeEvento = (eventoId) => enlacesDeEvento('GET', eventoId);
+export const crearEnlaceDeInvitado = (eventoId, para) => enlacesDeEvento('POST', eventoId, para);
+export const quitarEnlacesDeEvento = (eventoId, para = null) => enlacesDeEvento('DELETE', eventoId, para);
+
 /**
  * El día del santo de un nombre, contestado por un modelo. Devuelve «MM-DD» o
  * `null` si no lo sabe; lo que vuelve se enseña antes de guardarse.

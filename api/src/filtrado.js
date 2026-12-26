@@ -141,6 +141,8 @@ export function componerInstantanea(registro, observador) {
     compras: deLaCasa
       ? (registro.compras || []).filter((c) => !c.evento_id || idsDeEventos.has(c.evento_id))
       : undefined,
+    // Qué eventos tienen página para invitados, solo para quien puede quitarla.
+    enlaces_evento: deLaCasa ? (registro.enlaces_evento || []).filter((e) => idsDeEventos.has(e.evento_id)) : undefined,
     // El cuaderno de celebraciones, solo para quien administra la casa
     // (`specs/celebraciones.md` §2). Las notas de una celebración retirada no viajan.
     celebraciones: conCuaderno ? registro.celebraciones || [] : undefined,
