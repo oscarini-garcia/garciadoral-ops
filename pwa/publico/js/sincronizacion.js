@@ -11,6 +11,7 @@
  * sencillamente no lo trae y desaparece de su dispositivo.
  */
 
+import { esperarEncargo } from './encargo.js';
 import { cantidadEnProporcion, lineaEnProporcion } from './receta-cantidades.js';
 import {
   clavesDeBytes, guardarBytes, guardarConCambios, guardarDocumento, guardarInstantanea, guardarSubida, leerBytes,
@@ -689,7 +690,7 @@ export async function quitarAdjunto(id) {
  * guarda quien los pide, en la receta, por la cola de siempre. Con `borrador`
  * se pide la que se está escribiendo en el formulario, que aún no está
  * guardada: viaja lo que haya puesto. En la demostración no hay Worker, y se
- * devuelve una receta de muestra.
+ * devuelve una receta de muestra. Sigue aunque se cambie de aplicación.
  */
 export async function pedirReceta(recetaId, borrador = null) {
   if (configuracion.demostracion) {
@@ -700,10 +701,10 @@ export async function pedirReceta(recetaId, borrador = null) {
       tiempo: 35,
     };
   }
-  const { ingredientes = [], pasos = [], tiempo = null, ...datos } = await peticion('/api/cena/receta', {
+  const { ingredientes = [], pasos = [], tiempo = null, ...datos } = await esperarEncargo((encargo) => peticion('/api/cena/receta', {
     method: 'POST',
-    body: JSON.stringify(borrador ? { borrador } : { receta_id: recetaId }),
-  });
+    body: JSON.stringify({ encargo, ...(borrador ? { borrador } : { receta_id: recetaId }) }),
+  }));
   return { ingredientes, pasos, tiempo, ...datos };
 }
 

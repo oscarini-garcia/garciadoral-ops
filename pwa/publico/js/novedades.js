@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.16.0',
+    fecha: '2026-12-26',
+    titulo: 'La receta, en texto',
+    lineas: [
+      'La receta se lee como un texto, sin recuadros. Toca cualquier línea y la corriges ahí mismo.',
+      'Le hablas en la misma pantalla. Lo que cambia sale en otro color, y lo que quita, tachado.',
+      'Si cambias de aplicación mientras la IA escribe, ya no se corta: al volver, ahí está.',
+    ],
+  },
+  {
     version: '2.15.2',
     fecha: '2026-12-26',
     titulo: 'Quién viene, sin repetir',

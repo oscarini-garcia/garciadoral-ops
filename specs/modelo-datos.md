@@ -210,6 +210,10 @@ Lo decidido está en `compra-y-comidas-con-invitados.md`. Migración `0034`. Son
 
 **No relaja §6.** Lo que Claude lee es la instantánea de esa persona, compuesta con la misma función que la transmite a su teléfono, y lo que escribe pasa por las mismas reglas de escritura que la cola del dispositivo.
 
+### 2.12 Lo encargado a la IA
+
+**Encargo.** Lo pedido a la IA que el teléfono aún no ha recogido (`encargo`, migración `0042`): identificador que pone el teléfono, persona, cuándo se pidió, su último latido, y el estado y el cuerpo de la respuesta. Solo se entrega a quien lo pidió, no viaja en la instantánea y se borra al día.
+
 ## 3. Diagrama entidad-relación
 
 ```mermaid

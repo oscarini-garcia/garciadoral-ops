@@ -77,6 +77,8 @@ tener que recorrer la aplicación entera cada vez.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
   derivarEstados
+- **encargos.js** — Los encargos a la IA que siguen aunque el teléfono se vaya: se terminan, se guardan un día…
+  conEncargo
 - **festivos.js** — Los festivos: los oficiales del lugar de la casa, sacados de una tabla por año, y qué…
   LUGAR_POR_DEFECTO · LUGARES · lugarDe · pascua · festivosOficiales · festivosDelRegistro
   esFestivoManual · festivosDelDia · festivoQueAnula · eventosDeFestivos
@@ -167,6 +169,8 @@ tener que recorrer la aplicación entera cada vez.
   componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato · …y 4 más
 - **demo.js** — Modo demostración.
   cargarRegistroDemo · componerDemo
+- **encargo.js** — Pedirle algo a la IA y esperarlo aunque se cambie de aplicación.
+  esperarEncargo
 - **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
   RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
   familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 6 más
@@ -193,6 +197,8 @@ tener que recorrer la aplicación entera cada vez.
 - **plugins.js** — Los plugins de la agenda: qué hay, en qué familia está cada uno y qué mandos comparten…
   PLUGINS · IDS_PLUGIN · pluginPorId · CON_CIRCULO · CON_NOMBRE · CIRCULO_POR_DEFECTO
   circuloAdmite · AVISO_CUMPLES_POR_DEFECTO · ajustesDe · nombreDePlugin · …y 27 más
+- **receta-cambios.js** — Qué ha cambiado entre dos versiones de una receta, palabra a palabra, para pintarlo de otro…
+  partesDe · cambiosDeLineas
 - **receta-cantidades.js** — Las cantidades de una receta escrita, llevadas de unos comensales a otros sin IA…
   lineasDe · lineaEnProporcion · ingredientesEnProporcion · cantidadEnProporcion
   notaConCuando
@@ -210,7 +216,7 @@ tener que recorrer la aplicación entera cada vez.
   estaArchivado · lugaresDe · archivadosDe · …y 15 más
 - **ui.js** — Piezas de interfaz reutilizables: construcción de nodos, hoja modal y avisos.
   el · vaciar · enlazar · colorDePersona · iniciales · avatar · icono · botonIcono
-  abrirHoja · subirVerbos · …y 24 más
+  abrirHoja · subirVerbos · …y 23 más
 - **version.js** — La versión de la aplicación, escrita donde la web puede leerla.
   VERSION_APP
 - **viajes.js** — Los viajes de cada uno, emparejados a partir de sus vuelos.
@@ -218,15 +224,14 @@ tener que recorrer la aplicación entera cada vez.
 
 ### `pwa/publico/js/vistas/` · Las cinco secciones de la aplicación
 
-- **afinar.js** — La conversación con la que se afina una receta: una barra al pie de su formulario, con lo…
-  conversacion · barraParaAfinar
+- **afinar.js** — La conversación con la que se afina una receta: una barra al pie de ella, con lo hablado…
+  conversacion
 - **celebraciones.js** — El cuaderno de celebraciones: los años, las notas de cada una y lo que vuelve al preparar…
   hayCuaderno · nuevoEnCelebraciones · pintarCelebraciones · abrirCelebracion · abrirComoFue
   avisoDeOtrosAnios · resumenDeOtrosAnios · filaDeComoFue · filaDeOtrosAnios
   regalosDeOtrosAnios
 - **cenas.js** — Cenas: la semana como plan, el recetario y cómo se cocina en casa.
-  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirReceta · abrirElegirReceta
-  abrirFormularioReceta
+  reiniciarCenas · pintarCenas · nuevoEnCenas · abrirNoche · abrirElegirReceta · abrirReceta
 - **comensales.js** — Quién viene a una comida con invitados: se elige la familia entera o persona a persona.
   abrirQuienViene
 - **compra.js** — La cesta de la cabecera y el bloque de una comida con invitados: su menú, su repaso y su…
@@ -245,6 +250,8 @@ tener que recorrer la aplicación entera cada vez.
   abrirFormularioEscapada · …y 1 más
 - **quien-lo-trae.js** — «Lo trae»: quién lleva un plato a una comida, elegido entre la gente y no escrito.
   campoDeQuienTrae
+- **receta-texto.js** — La receta como texto que se corrige tocándolo (`specs/propuesta-receta-en-texto.html`, A1 ·…
+  dato · lineas
 - **regalos.js** — Regalos: las ideas, los regalos y las ocasiones.
   reiniciarRegalos · pintarRegalos · seccionActual · nuevoEnRegalos · marcaDeSeleccionada
   personaDelCumple · ocasionDeEvento · abrirOcasion · abrirCumple · abrirDetalleIdea
@@ -412,7 +419,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**504** en total.
+**508** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -435,6 +442,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 16
 - `api/test/cuenta.test.js` — 6
+- `api/test/encargos.test.js` — 4
 - `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19

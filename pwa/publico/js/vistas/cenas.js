@@ -14,8 +14,7 @@
  */
 
 import {
-  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, crecerConTexto, el, entrada, filaConFlecha, icono,
-  senalarLineas, vaciar,
+  avisar, botonIcono, campo, carruselDePropuestas, conVerbosAlDeslizar, el, entrada, filaConFlecha, icono, vaciar,
 } from '../ui.js';
 import { abrirFormulario, abrirPantalla, cerrarFormulario, volver } from '../pantallas.js';
 import { toque } from '../native.js';
@@ -30,7 +29,8 @@ import {
 } from '../cenas.js';
 import { TOPE_DE_CUANTO, TOPE_DE_NOTA_DE_PLATO } from '../compra-reglas.js';
 import { cantidadEnProporcion, ingredientesEnProporcion, lineasDe, notaConCuando } from '../receta-cantidades.js';
-import { barraParaAfinar, conversacion } from './afinar.js';
+import { conversacion } from './afinar.js';
+import { dato, lineas } from './receta-texto.js';
 
 /** El lunes de la semana que se está mirando. Se pierde al cerrar sesión. */
 let lunesVisto = null;
@@ -69,7 +69,7 @@ export function nuevoEnCenas(ctx) {
   const lunes = lunesVisto || lunesDe(hoy());
   const noches = nochesDeLaSemana(lunes).map(iso).filter((n) => n >= iso(hoy()));
   return [
-    { texto: 'Receta', emoji: '📖', accion: () => abrirFormularioReceta(ctx, null) },
+    { texto: 'Receta', emoji: '📖', accion: () => abrirReceta(ctx, null) },
     noches.length ? { texto: 'Rellenar la semana', emoji: '✨', accion: () => abrirRellenar(noches, ctx) } : null,
   ];
 }
@@ -560,36 +560,8 @@ function cocina(cuerpo, ctx, capa) {
 
 function abrirRecetario(ctx) {
   abrirPantalla('Recetario', (cuerpo) => recetario(cuerpo, ctx), [
-    botonIcono('mas', { etiqueta: 'Nueva receta', onclick: () => { toque(); abrirFormularioReceta(ctx, null); } }),
+    botonIcono('mas', { etiqueta: 'Nueva receta', onclick: () => { toque(); abrirReceta(ctx, null); } }),
   ], { clave: 'recetario', otraVez: () => abrirRecetario(ctx) });
-}
-
-/** Una receta para mirarla; se cambia en su formulario, y la barra de abajo lleva
- *  a él ya hablando. Desde un plato del menú, `delPlato` es lo que ese formulario
- *  necesita de él: `{ plato, comensales }`. */
-export function abrirReceta(ctx, id, delPlato = {}) {
-  const receta = recetaPorId(ctx.vista.datos, id);
-  if (!receta) return;
-  abrirPantalla(receta.nombre, (cuerpo, capa) => {
-    if (delPlato.plato) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        el('p', { class: 'grupo-titulo', texto: 'En el menú' }),
-        el('div', { class: 'receta-menu' }, [el('div', {}, resumenDelMenu(delPlato.plato.leer()))]),
-      ]));
-    }
-    const pie = [receta.como, receta.tiempo ? `${receta.tiempo} min` : null, receta.etiquetas].filter(Boolean).join(' · ');
-    if (pie) cuerpo.append(el('p', { class: 'pista', texto: pie }));
-    cuerpo.append(bloqueDeReceta(receta, ctx, delPlato));
-    if (receta.nota) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        el('p', { class: 'grupo-titulo', texto: 'Nota' }), el('p', { texto: receta.nota }),
-      ]));
-    }
-    barraParaAfinar(capa, () => abrirFormularioReceta(ctx, id, { ...delPlato, hablar: true }));
-  }, [
-    botonIcono('editar', { etiqueta: 'Editar la receta', onclick: () => abrirFormularioReceta(ctx, id, delPlato) }),
-    quitarReceta(ctx, receta, volver),
-  ], { clave: `receta:${id}`, otraVez: () => abrirReceta(ctx, id, delPlato) });
 }
 
 const quitarReceta = (ctx, receta, despues = () => {}) => botonIcono('borrar', {
@@ -637,7 +609,6 @@ function recetario(cuerpo, ctx) {
       ]),
       veredicto ? el('span', { class: 'cena-veredicto', title: veredicto.nombre, texto: veredicto.emoji }) : null,
     ]), [
-      botonIcono('editar', { etiqueta: `Editar ${receta.nombre}`, tono: 'discreto', onclick: () => abrirFormularioReceta(ctx, receta.id) }),
       quitarReceta(ctx, receta),
     ]));
   }
@@ -668,7 +639,7 @@ async function completarReceta(receta) {
  * guardados para la próxima vez (specs/propuesta-recurrentes-y-recetas.html,
  * C1). Se corrigen a mano desde el recetario.
  */
-function bloqueDeReceta(receta, ctx, delPlato = {}) {
+function bloqueDeReceta(receta, ctx) {
   const nodo = el('div', { class: 'grupo receta-escrita' });
   const pintar = (r) => {
     vaciar(nodo);
@@ -709,7 +680,7 @@ function bloqueDeReceta(receta, ctx, delPlato = {}) {
     }
     nodo.append(el('button', {
       class: 'enlace-discreto', type: 'button',
-      onclick: () => { toque(); abrirFormularioReceta(ctx, r.id, delPlato); },
+      onclick: () => { toque(); abrirReceta(ctx, r.id); },
     }, ['Corregir la receta']));
   };
   pintar(receta);
@@ -755,48 +726,50 @@ export function abrirElegirReceta(ctx, { actual = null, alElegir }) {
   });
 }
 
-/** Cuánto y cómo dice el menú que es un plato, tal como se lee en su receta. */
-const resumenDelMenu = ({ cantidad, nota }) => [
-  el('p', { class: 'receta-menu-cantidad', texto: cantidad || 'Sin cantidad' }),
-  nota ? el('p', { class: 'receta-menu-nota', texto: nota }) : null,
-];
-
 /**
- * El formulario de una receta. Con `plato` es la de un plato del menú
- * (`specs/propuesta-afinar-la-receta.html`, E1): `{ id, nombre, leer, alGuardar,
- * dia }`, y lo que el menú dice de él va arriba y se guarda con la receta. Si el
- * plato no tenía, nace con su nombre y para sus comensales, se puede elegir una
- * del recetario en vez de escribirla, y `alElegir` recibe el identificador de la
- * que quede. Con `hablar` se abre con la barra lista para escribir.
+ * Una receta: se lee, se corrige tocando cada línea y se afina hablando, en la
+ * misma pantalla (`specs/propuesta-receta-en-texto.html`). Sin `id` es una nueva.
+ *
+ * Con `plato` es la de un plato del menú: `{ id, nombre, leer, alGuardar, dia }`,
+ * y lo que el menú dice de él va arriba y se guarda con la receta. Si el plato no
+ * tenía, nace con su nombre y para sus comensales, se puede elegir una del
+ * recetario en vez de escribirla, y `alElegir` recibe el identificador de la que
+ * quede.
  */
-export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null, alElegir = null, hablar = false } = {}) {
+export function abrirReceta(ctx, id, { plato = null, comensales = null, alElegir = null } = {}) {
   const receta = id ? recetaPorId(ctx.vista.datos, id) : null;
+  if (id && !receta) return;
   const nueva = Boolean(plato && !receta);
 
-  abrirFormulario(receta ? receta.nombre : 'Una receta', (cuerpo, capa) => {
-    const nombre = entrada({ value: receta?.nombre || plato?.nombre || '', placeholder: 'Lubina a la plancha' });
-    const como = entrada({ value: receta?.como || '', placeholder: 'Plancha' });
-    const tiempo = entrada({ value: receta?.tiempo ?? '', placeholder: '15', inputmode: 'numeric' });
-    const etiquetas = entrada({ value: receta?.etiquetas || '', placeholder: 'ligera, proteína, verdura' });
-    const cuadro = (valor, rows, placeholder, maxlength) => {
-      const nodo = el('textarea', { rows, placeholder, maxlength });
-      nodo.value = valor || '';
-      return nodo;
-    };
-    const cuando = cuadro(receta?.cuando, '1', 'Todo el mismo día', 200);
-    const nota = cuadro(receta?.nota, '3', 'Sal a la lubina, plancha fuerte y limón al final');
-    const ingredientes = cuadro(receta?.ingredientes, '4', 'Uno por línea');
-    const pasos = cuadro(receta?.pasos, '5', 'Un paso por línea');
+  abrirFormulario(receta ? 'Receta' : 'Una receta', (cuerpo, capa) => {
+    const nombre = dato({ valor: receta?.nombre || plato?.nombre, etiqueta: 'Nombre', marcador: 'Nombre de la receta', clase: 'rt-nombre' });
+    const tiempo = dato({ valor: receta?.tiempo, etiqueta: 'Minutos', marcador: 'Minutos', sufijo: ' min', teclado: 'numeric', tope: 4 });
+    const cuando = dato({
+      valor: receta?.cuando, etiqueta: 'Cuándo se hace', marcador: 'Cuándo se hace', tope: 200, alDejar: () => copiarCuando(),
+    });
+    const ingredientes = lineas({
+      valor: receta?.ingredientes, etiqueta: 'Ingrediente', anadir: '+ Ingrediente', marcador: '200 g de…',
+      alEscribir: () => { fijarBase(); charla.actualizar(); },
+    });
+    const pasos = lineas({
+      valor: receta?.pasos, etiqueta: 'Paso', anadir: '+ Paso', marcador: 'Qué se hace', numeradas: true,
+      alEscribir: () => { mirarPasos(); charla.actualizar(); },
+    });
+    const nota = dato({ valor: receta?.nota, etiqueta: 'Nota', marcador: 'Añadir una nota', saltos: true });
+    const como = dato({ valor: receta?.como, etiqueta: 'Cómo se cocina', marcador: 'Plancha, horno, vapor…' });
+    const etiquetas = dato({ valor: receta?.etiquetas, etiqueta: 'Etiquetas', marcador: 'ligera, verdura…' });
     const delMenu = plato?.leer() || {};
-    const menuCantidad = cuadro(delMenu.cantidad, '1', '2 kg, 3 bandejas', TOPE_DE_CUANTO);
-    const menuNota = cuadro(delMenu.nota, '1', 'Se hornea la víspera', TOPE_DE_NOTA_DE_PLATO);
-    // Se leen enteros aunque el formulario quede largo.
-    const medir = [cuando, ingredientes, pasos, nota, menuCantidad, menuNota].map(crecerConTexto);
+    const menuCantidad = dato({
+      valor: delMenu.cantidad, etiqueta: 'Cantidad en el menú', marcador: 'Sin cantidad', tope: TOPE_DE_CUANTO, alEscribir: () => fijarBase(),
+    });
+    const menuNota = dato({
+      valor: delMenu.nota, etiqueta: 'Nota en el menú', marcador: 'Añadir una nota', clase: 'rt-suave', tope: TOPE_DE_NOTA_DE_PLATO, saltos: true,
+    });
 
     // Para invitados: se ofrece en las comidas con gente y no en las cenas de
     // diario (`specs/compra-y-comidas-con-invitados.md` §6).
     let paraInvitados = Boolean(nueva || receta?.para_invitados);
-    const paraQue = el('div', { class: 'seg', role: 'group', 'aria-label': 'Para cuándo' });
+    const paraQue = el('div', { class: 'seg', role: 'group', 'aria-label': 'Para cuándo es' });
     const pintarParaQue = () => {
       vaciar(paraQue);
       for (const [valor, texto] of [[false, 'De diario'], [true, 'Para invitados']]) {
@@ -810,9 +783,15 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
 
     // ---- Para cuántos: lo único que se ajusta sin hablar (B3) ----
     const deCasa = (ctx.vista.datos.personas || []).filter((p) => p.circulo === 'familia').length;
-    const raciones = entrada({
-      value: receta?.raciones || (nueva && comensales) || '', placeholder: 'Los de casa', inputmode: 'numeric', 'aria-label': 'Para cuántos',
+    const cuantas = entrada({
+      value: receta?.raciones || (nueva && comensales) || '', placeholder: String(deCasa), inputmode: 'numeric', 'aria-label': 'Para cuántos',
     });
+    const raciones = {
+      get value() { return cuantas.value; },
+      set value(cuanto) { cuantas.value = cuanto; },
+      senalar(antes) { const distinto = antes.trim() !== cuantas.value.trim(); cuantas.classList.toggle('cambiado', distinto); return distinto; },
+      quitarSenal() { cuantas.classList.remove('cambiado'); },
+    };
     const cuantosSon = () => Math.min(Number.parseInt(raciones.value, 10) || deCasa, 200);
     // De donde sale la proporción: siempre de lo escrito y no de lo ya
     // redondeado, para que subir y bajar deje lo mismo que había.
@@ -825,48 +804,17 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
 
     const campos = { nombre, como, tiempo, raciones, etiquetas, ingredientes, pasos, cuando, nota, menuCantidad, menuNota };
     const enPantalla = () => Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, c.value]));
-    const quitarSenales = () => {
-      for (const c of Object.values(campos)) { c.classList.remove('cambiado'); c.quitarSenal?.(); }
-      resumen?.classList.remove('cambiado');
-    };
-    const poner = (valores) => {
-      for (const [k, c] of Object.entries(campos)) if (k in valores) c.value = valores[k];
-      medir.forEach((m) => m());
-      pintarMenu();
-    };
+    const quitarSenales = () => { for (const c of Object.values(campos)) c.quitarSenal(); };
+    // Una línea a medio escribir se da por escrita antes de tocar nada.
+    const soltarLinea = () => { if (document.activeElement?.matches('.rt-escribe')) document.activeElement.blur(); };
+    const poner = (valores) => { for (const [k, c] of Object.entries(campos)) if (k in valores) c.value = valores[k]; };
 
-    // ---- En el menú: lo que dirá el plato al volver (E1) ----
-    let resumen = null;
-    const camposDelMenu = el('div', { hidden: true }, [campo('Cantidad', menuCantidad), campo('Nota', menuNota)]);
-    const pintarMenu = () => {
-      if (resumen) vaciar(resumen.firstChild).append(...resumenDelMenu({ cantidad: menuCantidad.value.trim(), nota: menuNota.value.trim() }).filter(Boolean));
-    };
-    if (plato) {
-      resumen = el('div', { class: 'receta-menu' }, [
-        el('div'),
-        botonIcono('editar', {
-          etiqueta: 'Corregir lo que dice el menú',
-          onclick: () => {
-            toque();
-            resumen.hidden = true;
-            camposDelMenu.hidden = false;
-            medir.forEach((m) => m());
-            menuCantidad.focus();
-          },
-        }),
-      ]);
-      pintarMenu();
-      cuerpo.append(el('div', { class: 'grupo' }, [el('p', { class: 'grupo-titulo', texto: 'En el menú' }), resumen, camposDelMenu]));
-    }
     const copiarCuando = () => {
       const dice = cuando.value.trim();
       if (!plato || dice === cuandoCopiado) return;
       menuNota.value = notaConCuando(menuNota.value, cuandoCopiado, dice).slice(0, TOPE_DE_NOTA_DE_PLATO);
       cuandoCopiado = dice;
-      medir.forEach((m) => m());
-      pintarMenu();
     };
-    cuando.addEventListener('change', copiarCuando);
 
     const avisoDePasos = el('div', { class: 'receta-ajustar', hidden: true }, [
       el('p', { class: 'pista', role: 'status' }),
@@ -882,8 +830,6 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
         quitarSenales();
         ingredientes.value = ingredientesEnProporcion(base.ingredientes, factor);
         menuCantidad.value = cantidadEnProporcion(base.menu, factor).slice(0, TOPE_DE_CUANTO);
-        medir.forEach((m) => m());
-        pintarMenu();
       }
       mirarPasos();
     };
@@ -895,21 +841,18 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     };
     const mover = (cuanto) => () => {
       toque();
+      soltarLinea();
       raciones.value = String(Math.max(1, Math.min(200, cuantosSon() + cuanto)));
       ajustar();
     };
     const paso = el('div', { class: 'paso receta-para' }, [
+      el('span', { texto: 'Para' }),
       el('button', { type: 'button', 'aria-label': 'Uno menos', onclick: mover(-1) }, ['−']),
-      raciones,
+      cuantas,
       el('button', { type: 'button', 'aria-label': 'Uno más', onclick: mover(1) }, ['+']),
     ]);
-    raciones.addEventListener('input', ajustar);
-    raciones.addEventListener('focus', () => raciones.select());
-    // Lo que se corrige a mano es la medida nueva de la que partir.
-    for (const c of [ingredientes, menuCantidad]) c.addEventListener('input', () => fijarBase());
-    menuCantidad.addEventListener('input', pintarMenu);
-    menuNota.addEventListener('input', pintarMenu);
-    pasos.addEventListener('input', () => mirarPasos());
+    cuantas.addEventListener('input', () => { raciones.quitarSenal(); ajustar(); });
+    cuantas.addEventListener('focus', () => cuantas.select());
 
     // ---- Afinarla hablando (A1 · D1) ----
     // Cada turno guarda cómo estaba todo antes: deshacerlo vuelve ahí, y se lleva
@@ -947,19 +890,9 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
       como: 'cómo se cocina', raciones: 'para cuántos', etiquetas: 'las etiquetas', cuando: 'cuándo se hace',
       nota: 'la nota', menuCantidad: 'la cantidad del menú', menuNota: 'la nota del menú',
     };
-    const CON_LINEAS = ['ingredientes', 'pasos', 'nota'];
-    /** Señala lo que es distinto de `antes` y dice qué campos son. */
-    const senalar = (antes) => {
-      quitarSenales();
-      const cambiados = Object.keys(NOMBRES).filter((k) => campos[k].value.trim() !== antes[k].trim());
-      for (const k of cambiados) {
-        if (k.startsWith('menu')) resumen?.classList.add('cambiado');
-        if (!CON_LINEAS.includes(k)) { campos[k].classList.add('cambiado'); continue; }
-        const habia = new Set(lineasDe(antes[k]));
-        senalarLineas(campos[k], new Set(campos[k].value.split('\n').filter((l) => l.trim() && !habia.has(l.trim()))));
-      }
-      return cambiados.map((k) => NOMBRES[k]);
-    };
+    /** Pinta lo que es distinto de `antes`, hasta la petición siguiente, y dice qué
+     *  campos son (C1 · D1). */
+    const senalar = (antes) => Object.keys(NOMBRES).filter((k) => campos[k].senalar(antes[k])).map((k) => NOMBRES[k]);
     /** Lo contestado, en los campos. Al escribirla o completarla, lo que ya
      *  estaba puesto se respeta; un resumen o una nota no se vacían nunca. */
     const aplicar = (escrita, hace, antes) => {
@@ -987,8 +920,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     };
     const ensenarLoCambiado = () => {
       // Los ingredientes antes que nada: es lo que se quiere ver de un cambio.
-      const primero = [ingredientes.parentElement.querySelector('mark'), cuando.classList.contains('cambiado') ? cuando : null,
-        capa.desplazador.querySelector('.senal-de-lineas mark'), capa.desplazador.querySelector('.cambiado')].find(Boolean);
+      const primero = ingredientes.nodo.querySelector('ins, del') || capa.desplazador.querySelector('ins, del, .cambiado');
       const caja = capa.desplazador.getBoundingClientRect();
       const suya = primero?.getBoundingClientRect();
       if (suya && (suya.top < caja.top || suya.bottom > caja.bottom)) primero.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -997,6 +929,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     const deshacer = (turno) => {
       const donde = turnos.indexOf(turno);
       if (donde < 0) return;
+      soltarLinea();
       const ahora = foto();
       const fuera = turnos.splice(donde);
       deshechos?.remove();
@@ -1017,6 +950,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
     let ocupada = false;
     const pedir = async (pide, dicho) => {
       if (ocupada) return;
+      soltarLinea();
       if (!nombre.value.trim()) { avisar('Ponle antes un nombre'); nombre.focus(); return; }
       deshechos?.remove();
       deshechos = null;
@@ -1070,6 +1004,7 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
         if (pide && pide === dicho) charla.devolver(pide);
         return;
       }
+      soltarLinea();
       aplicar(contestado, hace, antes.valores);
       const cambiado = senalar(antes.valores);
       if (hace === 'escribir') quitarSenales();
@@ -1087,16 +1022,6 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
         marcador: queHace() === 'escribir' ? 'Cómo la quieres' : 'Qué cambiarías', atajos: atajos(), siempre: queHace() === 'escribir',
       }),
     });
-    if (hablar) setTimeout(charla.enfocar, 340);
-    for (const [k, c] of Object.entries(campos)) {
-      c.addEventListener('input', () => {
-        c.classList.remove('cambiado');
-        if (k === 'ingredientes' || k === 'pasos') charla.actualizar();
-      });
-    }
-
-    const campoRaciones = campo('Para cuántos', paso);
-    campoRaciones.append(avisoDePasos);
     if (nueva && recetas(ctx.vista.datos).length) {
       cuerpo.append(el('div', { class: 'grupo' }, [
         filaConFlecha('Elegir del recetario', () => {
@@ -1106,17 +1031,23 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
       ]));
     }
 
+    const apartado = (titulo, ...nodos) => el('section', { class: 'rt-apartado' }, [el('h2', { class: 'grupo-titulo', texto: titulo }), ...nodos]);
+    const conNombre = (titulo, nodo) => el('div', { class: 'rt-dicho' }, [el('span', { texto: titulo }), nodo]);
+    cuerpo.append(el('div', { class: 'receta-texto' }, [
+      nombre.nodo,
+      plato ? el('div', { class: 'receta-menu' }, [
+        el('p', { class: 'grupo-titulo', texto: 'En el menú' }), menuCantidad.nodo, menuNota.nodo,
+      ]) : null,
+      el('div', { class: 'rt-cabeza' }, [paso, tiempo.nodo]),
+      avisoDePasos,
+      cuando.nodo,
+      apartado('Ingredientes', ingredientes.nodo),
+      apartado('Pasos', pasos.nodo),
+      apartado('Nota', nota.nodo),
+      apartado('Más datos', conNombre('Se cocina', como.nodo), conNombre('Etiquetas', etiquetas.nodo), paraQue,
+        el('p', { class: 'pista', texto: 'Las de invitados no se proponen para las cenas de diario.' })),
+    ]));
     cuerpo.append(
-      campo('Nombre', nombre),
-      campoRaciones,
-      campo('Minutos', tiempo),
-      campo('Cuándo se hace', cuando),
-      campo('Ingredientes', ingredientes),
-      campo('Pasos', pasos),
-      campo('Nota', nota),
-      campo('Cómo se cocina', como, 'Plancha, horno, vapor…'),
-      campo('Para cuándo', paraQue, 'Las de invitados no se proponen para las cenas de diario.'),
-      campo('Etiquetas', etiquetas, 'Separadas por comas.'),
       el('div', { class: 'acciones' }, [
         el('button', {
           class: 'boton crecer', type: 'button',
@@ -1161,5 +1092,5 @@ export function abrirFormularioReceta(ctx, id, { plato = null, comensales = null
         }, [receta ? 'Guardar' : 'Crear']),
       ]),
     );
-  });
+  }, receta ? [quitarReceta(ctx, receta, cerrarFormulario)] : [], { clave: `receta:${id || 'nueva'}` });
 }
