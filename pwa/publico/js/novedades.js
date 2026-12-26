@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.2',
+    fecha: '2026-12-26',
+    titulo: 'La compra entiende las piezas',
+    lineas: [
+      'Si el menú dice «2 piernas» o «3 de unos 2,5 kg», la compra pide esas piezas y ajusta el resto de la receta.',
+      'Las recetas escritas se compran con sus propias cantidades, sin que la IA las recalcule.',
+    ],
+  },
+  {
     version: '2.18.0',
     fecha: '2026-12-26',
     titulo: 'Un evento, en un enlace',

@@ -514,7 +514,8 @@ export const INSTRUCCION_INGREDIENTES_POR_DEFECTO = [
   'los ingredientes que ya tienen escritos, y entonces usas esos y no otros.',
   'Por cada plato, una línea «PLATO N» con su número y debajo un ingrediente por',
   'línea con esta forma exacta: «- nombre | cantidad | unidad | sección».',
-  'La cantidad es un número para todas las personas, y puede quedar vacía en lo',
+  'La cantidad es un número para todas las personas, salvo que del plato te diga',
+  'otra cosa, y puede quedar vacía en lo',
   'que se echa a ojo. La unidad es una de estas: ud, g, kg, ml, l, paquete,',
   'bolsa, lata, bote, botella, manojo, diente, cda, cdta, pizca. La sección es',
   'una de estas: frutas, carne, pescado, lacteos, panaderia, despensa,',
@@ -530,9 +531,11 @@ const MAXIMO_PLATOS_POR_TANDA = 15;
 /**
  * El material de ese encargo: los platos pedidos, los comensales y la cocina.
  * **La dieta de casa no va**, porque es de la familia y no de los invitados.
+ * Con `talCual`, las cantidades de una receta escrita no se ajustan a los
+ * comensales: eso lo hace el teléfono, que sabe para cuántos es cada plato.
  * Devuelve también `platos`, en el orden en que se numeran.
  */
-export function componerMaterialDeIngredientes(instantanea, eventoId, ids) {
+export function componerMaterialDeIngredientes(instantanea, eventoId, ids, { talCual = false } = {}) {
   const evento = (instantanea.eventos || []).find((e) => e.id === eventoId);
   if (!evento || !instantanea.platos) return { lineas: [], platos: [] };
   const platos = instantanea.platos
@@ -553,6 +556,10 @@ export function componerMaterialDeIngredientes(instantanea, eventoId, ids) {
       const para = receta.raciones || deCasa;
       lineas.push(`Ingredientes escritos del plato ${i + 1}${para ? `, para ${para} personas` : ''}: `
         + String(receta.ingredientes).split('\n').join('; ').slice(0, 1200));
+      if (talCual) {
+        lineas.push(`Del plato ${i + 1} copia cada cantidad y su unidad como están escritas, sin ajustarlas a las `
+          + 'personas de hoy ni pasar piezas a peso; solo si falta alguna, calcúlala para las personas de esa receta.');
+      }
     }
   });
   return { titulo: 'Ingredientes', lineas, platos };

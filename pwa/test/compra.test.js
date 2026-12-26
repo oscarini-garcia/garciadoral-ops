@@ -207,13 +207,45 @@ test('para cuántos: lo corregido, lo que dice el menú si se puede comparar o l
     { id: 'solomillo', raciones: 30, ingredientes: '7,5 kg de solomillo\n100 g de mantequilla' },
     { id: 'lasana', raciones: 6, ingredientes: 'x', ingredientes_datos: [ing('Placas de lasaña', 20, 'ud'), ing('Carne picada', 1, 'kg')] },
   ];
-  const para = (nombre, receta_id, cantidad, campos = {}) => paraDelPlato(plato('p', nombre, { receta_id, cantidad, ...campos }), recetas, 42);
+  const para = (nombre, receta_id, cantidad, campos = {}) => paraDelPlato(plato('p', nombre, { receta_id, cantidad, ...campos }), { recetas }, 42);
   assert.equal(para('Gratinado', 'gratinado', '5 kg de patata, 2 fuentes'), 40);
   assert.equal(para('Gambas a la sartén', 'gambas', '4 kg (2 cajas de 2 kg)'), 32);
   assert.equal(para('Solomillo al horno', 'solomillo', '3 de unos 2,5 kg'), 30);
   assert.equal(para('Macarrones', null, '12 raciones'), 12);
   for (const nada of ['3', '2 fuentes', '9 a 10 litros', 'Lo que sobre', null]) assert.equal(para('Lasaña', 'lasana', nada), 42);
   assert.equal(para('Gambas', 'gambas', '4 kg', { para: 20 }), 20);
+});
+
+test('las piezas del menú se comparan con las de la receta, escritas antes o después del nombre', () => {
+  const recetas = [
+    { id: 'solomillo', raciones: 38, ingredientes: 'Solomillos enteros, 3 (unos 2,5 kg cada uno)\nSal, 50 g' },
+    { id: 'pierna', raciones: 38, ingredientes: 'Sal fina, 36 g\nPiernas de cordero recental, 2 (sin hueso, de 1,9 kg)\nLimón, 1 (zumo)' },
+    { id: 'naranjas', raciones: 6, ingredientes: '- 12 naranjas\n- 1,5 l de agua' },
+    { id: 'casa', ingredientes: '1 pollo' },
+  ];
+  const datos = { recetas, personas: [1, 2, 3, 4].map((n) => ({ id: `c${n}`, circulo: 'familia' })) };
+  const para = (nombre, receta_id, cantidad, ...resto) => paraDelPlato(plato('p', nombre, { receta_id, cantidad }), datos, 42, ...resto);
+  assert.equal(para('Solomillo al horno', 'solomillo', '3 de unos 2,5 kg'), 38);
+  assert.equal(para('Solomillo al horno', 'solomillo', '6 piezas de 2,5 kg'), 76);
+  assert.equal(para('Pierna de cordero', 'pierna', '2 piernas'), 38);
+  assert.equal(para('Pierna de cordero', 'pierna', '2 piernas', { raciones: 38, ingredientes: [ing('Pierna de cordero', 3.8, 'kg')] }), 38);
+  assert.equal(para('Naranjas con canela', 'naranjas', '2 cajas de 3 kg'), 42, 'una caja no es una naranja');
+  assert.equal(para('Pollo asado', 'casa', '3 pollos'), 12, 'sin decir para cuántos, la receta es para los de casa');
+});
+
+test('lo comprado por piezas sale como dice el menú', () => {
+  const evento = cena('ev', '2026-12-31', { extra: { comensales: 42 } });
+  const datos = {
+    eventos: [evento], personas: [], compras: [],
+    platos: [plato('p1', 'Pierna de cordero', { receta_id: 'r', cantidad: '2 piernas' })],
+    recetas: [{ id: 'r', nombre: 'Pierna', raciones: 38, ingredientes: 'Piernas de cordero, 2 (sin hueso)\nAgua, 300 ml', activo: 1 }],
+  };
+  const propuestos = new Map([['p1', [ing('Pierna de cordero', 2, 'ud', 'carne'), ing('Agua', 300, 'ml')]]]);
+  const { lineas } = componerRepaso(datos, evento, propuestos);
+  assert.deepEqual(lineas.map((l) => [l.cantidad, l.unidad]), [[2, 'ud'], [300, 'ml']]);
+  aplicar(datos, alAceptarElRepaso(datos, evento, { propuestos, lineas, yo: 'yo' }));
+  assert.equal(datos.recetas[0].raciones, 38);
+  assert.deepEqual(datos.recetas[0].ingredientes_datos.map((i) => i.cantidad), [2, 300]);
 });
 
 test('la compra respeta la cantidad del menú, y solo la de los platos elegidos', () => {
@@ -238,7 +270,8 @@ test('una receta escrita para ocho sigue siendo para ocho al calcularla para má
     eventos: [evento], personas: [], compras: [], platos: [plato('p1', 'Gambas', { receta_id: 'g' })],
     recetas: [{ id: 'g', nombre: 'Gambas', raciones: 8, ingredientes: '1 kg de gambas', activo: 1 }],
   };
-  const propuestos = new Map([['p1', [ing('Gambas', 5, 'kg', 'pescado'), ing('Sal')]]]);
+  // La IA copia las cantidades de la receta; a los comensales las lleva el repaso.
+  const propuestos = new Map([['p1', [ing('Gambas', 1, 'kg', 'pescado'), ing('Sal')]]]);
   const { lineas } = componerRepaso(datos, evento, propuestos);
   assert.equal(lineas[0].cantidad, 5);
   aplicar(datos, alAceptarElRepaso(datos, evento, { propuestos, lineas, yo: 'yo' }));

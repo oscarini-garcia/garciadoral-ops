@@ -475,7 +475,7 @@ async function verMenu(argumentos, { leer, lector, hoy }) {
       if (!plato.lo_trae) lineas.push('  No se compra.');
       continue;
     }
-    if (comensales) lineas.push(`  Se compra para ${Math.round(paraDelPlato(plato, instantanea.recetas, comensales))}.`);
+    if (comensales) lineas.push(`  Se compra para ${Math.round(paraDelPlato(plato, instantanea, comensales))}.`);
     const sabidos = ingredientesDelPlato(plato, instantanea.recetas);
     const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
     if (sabidos) {

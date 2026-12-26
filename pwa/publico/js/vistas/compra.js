@@ -681,7 +681,7 @@ function hacerLaCompra(ctx, eventoId) {
             pie ? el('span', { class: 'compra-nota', texto: pie }) : null,
           ]),
         ]),
-        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos.recetas, comensales)))) : null,
+        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos, comensales)))) : null,
       ]);
     };
 

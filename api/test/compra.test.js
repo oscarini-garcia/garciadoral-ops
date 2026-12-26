@@ -166,6 +166,9 @@ test('el encargo de ingredientes no lleva la dieta de casa, ni platos que no se 
   assert.match(texto, /para 4 personas: Pasta; Carne/);
   assert.doesNotMatch(texto, /grasa|picante|Tiramisú|Gazpacho/);
   assert.deepEqual(material.platos.map((p) => p.id), ['a']);
+  assert.doesNotMatch(texto, /como están escritas/, 'un teléfono sin actualizar las espera ajustadas');
+  const talCual = componerMaterialDeIngredientes(instantanea, 'ev', ['a'], { talCual: true }).lineas.join('\n');
+  assert.match(talCual, /Del plato 1 copia cada cantidad y su unidad como están escritas/);
 });
 
 test('se leen los ingredientes por plato y se descarta lo que no tiene su forma', () => {

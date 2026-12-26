@@ -741,8 +741,10 @@ function recetaCambiadaDeMuestra(borrador) {
 const PLATOS_POR_TANDA = 15;
 
 /**
- * Los ingredientes de unos platos para los comensales de su comida, propuestos
- * por la IA (`specs/compra-y-comidas-con-invitados.md` §5). No se guardan aquí:
+ * Los ingredientes de unos platos, propuestos por la IA para los comensales de
+ * su comida; los de una receta escrita, con las cantidades de la receta
+ * (`tal_cual`), que luego ajusta el repaso
+ * (`specs/compra-y-comidas-con-invitados.md` §5). No se guardan aquí:
  * los guarda el repaso al aceptarlos. Los platos viajan por la cola, así que se
  * sincroniza antes y se reintenta mientras el servidor aún no los ve.
  */
@@ -766,7 +768,7 @@ export async function pedirIngredientes(eventoId, platos) {
     try {
       const { platos: leidos = [] } = await esperarEncargo((encargo) => peticion('/api/comida/ingredientes', {
         method: 'POST',
-        body: JSON.stringify({ encargo, evento_id: eventoId, platos }),
+        body: JSON.stringify({ encargo, evento_id: eventoId, platos, tal_cual: true }),
       }));
       return leidos;
     } catch (error) {
