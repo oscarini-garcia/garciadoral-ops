@@ -11,7 +11,7 @@
 
 import {
   TOPE_DE_NOMBRE, articulosDe, claveDeNombre, comensalesDe, esBasico, estaComprado, ingredientesDelPlato,
-  lineaIgual, menuDe, necesidades, partirArticulo, platosDe, repasar, seccionDe,
+  lineaIgual, menuDe, necesidades, paraDelPlato, partirArticulo, platosDe, repasar, seCompra, seccionDe,
 } from './compra-reglas.js';
 import { estaActivo, nuevoId } from './modelo.js';
 
@@ -69,9 +69,31 @@ export const alQuitarLoComprado = (datos) => articulosDe(datos).filter(estaCompr
 
 // ----------------------------------------------------------------- El repaso --
 
-/** Los platos que se hacen en casa y de los que no se sabe qué llevan. */
-export const platosSinIngredientes = (datos, eventoId) => menuDe(datos, eventoId)
-  .filter((p) => !p.lo_trae && !ingredientesDelPlato(p, datos.recetas));
+/** Los platos que entran en la compra. */
+export const platosQueSeCompran = (datos, eventoId) => menuDe(datos, eventoId).filter((p) => seCompra(datos, p));
+
+/**
+ * La marca de con qué se hizo la compra: los platos que entraban, su receta, lo
+ * que decía el menú y cuántos erais. Se guarda en `extra.compra_de` del evento,
+ * y si ya no coincide es que hay algo que actualizar.
+ */
+export function huellaDeCompra(datos, evento) {
+  const texto = JSON.stringify([comensalesDe(evento), ...platosQueSeCompran(datos, evento.id).map((p) => [
+    p.id, p.nombre, p.receta_id || null, Number(p.para) || null, p.cantidad || null,
+    (datos.recetas || []).find((r) => r.id === p.receta_id)?.ingredientes || null,
+  ]).sort((a, b) => a[0].localeCompare(b[0]))]);
+  let suma = 5381;
+  for (let i = 0; i < texto.length; i += 1) suma = (suma * 33 + texto.charCodeAt(i)) >>> 0;
+  return suma.toString(36);
+}
+
+/** ¿Ha cambiado el menú o los comensales desde que se hizo la compra? */
+export const compraAntigua = (datos, evento) => Boolean(evento.extra?.compra_de)
+  && evento.extra.compra_de !== huellaDeCompra(datos, evento);
+
+/** Los platos que se compran y de los que no se sabe qué llevan. */
+export const platosSinIngredientes = (datos, eventoId) => platosQueSeCompran(datos, eventoId)
+  .filter((p) => !ingredientesDelPlato(p, datos.recetas));
 
 /**
  * El repaso de una comida: qué falta por añadir, qué cambia y qué sobra.
@@ -84,10 +106,15 @@ export function componerRepaso(datos, evento, propuestos = new Map()) {
   const comensales = comensalesDe(evento);
   const sinDatos = [];
   const platos = [];
-  for (const plato of menuDe(datos, evento.id).filter((p) => !p.lo_trae)) {
+  for (const plato of platosQueSeCompran(datos, evento.id)) {
     const sabidos = ingredientesDelPlato(plato, datos.recetas)
       || (propuestos.has(plato.id) ? { raciones: comensales, ingredientes: propuestos.get(plato.id) } : null);
-    if (sabidos) platos.push({ id: plato.id, ...sabidos });
+    if (sabidos) {
+      platos.push({
+        id: plato.id, ...sabidos, raciones: sabidos.raciones || comensales,
+        para: paraDelPlato(plato, datos.recetas, comensales, sabidos),
+      });
+    }
     else sinDatos.push(plato);
   }
   const { anadir, cambiar, sobran } = repasar(
@@ -125,6 +152,7 @@ export function alAceptarElRepaso(datos, evento, { propuestos = new Map(), linea
   const comensales = comensalesDe(evento);
   const nuevas = new Map();
   const recetas = (datos.recetas || []).filter((r) => estaActivo(r));
+  const deCasa = (datos.personas || []).filter((p) => p.circulo === 'familia').length;
 
   for (const plato of menuDe(datos, evento.id)) {
     const ingredientes = propuestos.get(plato.id);
@@ -133,9 +161,18 @@ export function alAceptarElRepaso(datos, evento, { propuestos = new Map(), linea
     const clave = claveDeNombre(plato.nombre);
     const receta = recetas.find((r) => r.id === plato.receta_id) || recetas.find((r) => claveDeNombre(r.nombre) === clave);
     if (receta) {
+      // Un texto escrito para 8 sigue siendo para 8: lo que se lleva a su medida
+      // son las cantidades que la IA ha dado para los de esta comida.
+      const suyas = Number(receta.raciones) || deCasa || comensales;
       cambios.push({
         tipo: 'receta', id: receta.id,
-        campos: { ...calculado, ...(receta.ingredientes ? {} : { ingredientes: ingredientes.map(enTexto).join('\n') }) },
+        campos: receta.ingredientes
+          ? {
+            raciones: suyas,
+            ingredientes_datos: ingredientes.map((i) => (i.cantidad
+              ? { ...i, cantidad: Number(((i.cantidad * suyas) / comensales).toFixed(4)) } : i)),
+          }
+          : { ...calculado, ingredientes: ingredientes.map(enTexto).join('\n') },
       });
       if (plato.receta_id !== receta.id) cambios.push({ tipo: 'plato', id: plato.id, campos: { receta_id: receta.id } });
     } else if (esLoQueEs(plato, ingredientes)) {

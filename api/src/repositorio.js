@@ -90,6 +90,8 @@ const CAMPOS = {
   // (`specs/compra-y-comidas-con-invitados.md` §10).
   plato: [
     'evento_id', 'nombre', 'parte', 'orden', 'receta_id', 'lo_trae', 'lo_traen', 'cantidad', 'nota', 'raciones', 'ingredientes_datos',
+    // Si entra en la compra, y para cuántos (`0043_que_se_compra.unavez.sql`).
+    'se_compra', 'para',
     'autor_id', 'activo',
   ],
   compra: [

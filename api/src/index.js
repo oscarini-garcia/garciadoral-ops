@@ -1115,12 +1115,18 @@ async function redactarReceta({ receta_id: recetaId = '', borrador = null }, lec
  * instantánea. Propone y no guarda: lo aceptado en el repaso lo guarda el
  * teléfono por la cola de siempre.
  */
-async function proponerIngredientes(peticion, env) {
+async function proponerIngredientes(peticion, env, ctx) {
   const lector = await lectorAutenticado(peticion, env);
+  const cuerpo = await peticion.json().catch(() => ({}));
+  return conEncargo({
+    db: env.DB, id: cuerpo?.encargo, personaId: lector.id, ctx, trabajo: () => calcularIngredientes(cuerpo || {}, lector, env),
+  });
+}
+
+async function calcularIngredientes({ evento_id: eventoId = '', platos: pedidos = [] }, lector, env) {
   if (!(await cabeUnaMas(env.DB, lector.id))) {
     throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
   }
-  const { evento_id: eventoId = '', platos: pedidos = [] } = await peticion.json().catch(() => ({}));
   if (!eventoId || !Array.isArray(pedidos)) return json({ error: 'falta la comida' }, 400);
 
   const registro = await leerRegistro(env.DB);
