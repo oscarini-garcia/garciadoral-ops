@@ -17,8 +17,8 @@
 import { Rechazo } from './portero/errores.js';
 import {
   LA_CASA, PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, claveDeNombre, comensalesDe, comidasConCompra, deFamilia, esComida, estaComprado, ingredientesDelPlato,
-  limpiarIngrediente, lineaIgual, menuDe, nombresDeQuienTrae, numeroDe, paraDelPlato, partirArticulo, pendientes, platosDe, porPlato, porSeccion,
+  articulosDe, claveDeNombre, comensalesDe, comidasConCompra, deFamilia, edadesDe, esComida, estaComprado, ingredientesDelPlato,
+  limpiarIngrediente, lineaIgual, menuDe, nombresDeQuienTrae, numeroDe, paraDelPlato, partirArticulo, pendientes, platosDe, porPlato, porSeccion, racionesDeLaComida, textoDeEdades,
   quienLoTrae, seCompra, seccionDe,
   textoDeArticulo, textoDeCantidad, unidadDe,
 } from './compra-reglas.js';
@@ -184,12 +184,19 @@ function lineaDePlato(instantanea, plato) {
   ].filter(Boolean).join(' · '), 'plato', plato.id);
 }
 
+/** «Comensales: 42 (30 adultos, 8 niños y 4 adolescentes: unas 40 raciones de adulto).» */
+function lineaDeComensales(instantanea, evento) {
+  const edades = comensalesDe(evento) ? textoDeEdades(edadesDe(instantanea, evento)) : null;
+  return `Comensales: ${comensalesDe(evento) || 'sin decir'}${edades
+    ? ` (${edades}: unas ${Math.round(racionesDeLaComida(instantanea, evento))} raciones de adulto)` : ''}.`;
+}
+
 /** Lo que una comida añade a su detalle: los comensales, el menú y la compra. */
 export function detalleDeComida(evento, instantanea) {
   if (!instantanea.platos || !esComida(instantanea, evento)) return [];
   const menu = menuDe(instantanea, evento.id);
   return [
-    `Comensales: ${comensalesDe(evento) || 'sin decir'}.`,
+    lineaDeComensales(instantanea, evento),
     menu.length ? 'Menú:' : 'Menú: sin platos todavía.',
     ...menu.map((p) => `  ${nombreDeParte(p.parte)}: ${lineaDePlato(instantanea, p)}`),
     cuantoFalta(instantanea, evento),
@@ -466,7 +473,7 @@ async function verMenu(argumentos, { leer, lector, hoy }) {
   const menu = menuDe(instantanea, evento.id);
   const comensales = comensalesDe(evento);
   const compra = articulosDe(instantanea, evento.id);
-  const lineas = [conRef(nombreDeLista(evento), 'evento', evento.id), `Comensales: ${comensales || 'sin decir'}.`];
+  const lineas = [conRef(nombreDeLista(evento), 'evento', evento.id), lineaDeComensales(instantanea, evento)];
   if (!menu.length) lineas.push('Sin platos todavía.');
   for (const plato of menu) {
     lineas.push(`${nombreDeParte(plato.parte)}: ${lineaDePlato(instantanea, plato)}`);
@@ -475,7 +482,7 @@ async function verMenu(argumentos, { leer, lector, hoy }) {
       if (!plato.lo_trae) lineas.push('  No se compra.');
       continue;
     }
-    if (comensales) lineas.push(`  Se compra para ${Math.round(paraDelPlato(plato, instantanea, comensales))}.`);
+    if (comensales) lineas.push(`  Se compra para ${Math.round(paraDelPlato(plato, instantanea, comensales, undefined, racionesDeLaComida(instantanea, evento)))}.`);
     const sabidos = ingredientesDelPlato(plato, instantanea.recetas);
     const receta = plato.receta_id ? (instantanea.recetas || []).find((r) => r.id === plato.receta_id) : null;
     if (sabidos) {

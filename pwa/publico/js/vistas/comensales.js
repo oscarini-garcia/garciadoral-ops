@@ -17,7 +17,9 @@ import { guardar } from '../sincronizacion.js';
 import { normalizar, nombreCompleto } from '../modelo.js';
 import { gruposDeGente, sinRepetirGente } from '../familias.js';
 import { TOPE_DE_COMENSALES, cuentaDeComensales, participantesCon, sinNombreAhora } from '../compra.js';
-import { comensalesDe } from '../compra-reglas.js';
+import { comensalesDe, repartoPorEdad, RACION_DE_ADOLESCENTE, RACION_DE_NINO } from '../compra-reglas.js';
+
+const enComa = (n) => String(n).replace('.', ',');
 
 export function abrirQuienViene(ctx, eventoId) {
   const eventoAhora = () => (ctx.vista.datos.eventos || []).find((e) => e.id === eventoId);
@@ -47,6 +49,33 @@ export function abrirQuienViene(ctx, eventoId) {
     };
     const menos = el('button', { type: 'button', 'aria-label': 'Uno menos sin nombre', onclick: () => poner(-1) }, ['−']);
     const lista = el('div', { class: 'quien-viene' });
+
+    // Los niños y adolescentes que se dicen; los elegidos con fecha cuentan solos.
+    const dicho = { ninos: evento.extra?.ninos || 0, adolescentes: evento.extra?.adolescentes || 0 };
+    const reparto = () => repartoPorEdad(
+      (ctx.vista.datos.personas || []).filter((p) => elegidos.has(p.id)), evento.inicio, elegidos.size + quedanSinNombre(), dicho,
+    );
+    const filaDeEdad = (cual, nombre, pista, uno) => {
+      const cuantos = el('span', { class: 'comida-cuantos' });
+      const mover = (n) => { toque(); dicho[cual] = reparto()[cual] + n; pintar(); };
+      const quitar = el('button', { type: 'button', 'aria-label': `Un ${uno} menos`, onclick: () => mover(-1) }, ['−']);
+      const poner1 = el('button', { type: 'button', 'aria-label': `Un ${uno} más`, onclick: () => mover(1) }, ['+']);
+      return {
+        fila: el('div', { class: 'fila-ajuste fila-quieta' }, [
+          el('span', { class: 'fila-ajuste-nombre' }, [nombre, ' ', el('span', { class: 'quien-viene-edad', texto: pista })]),
+          el('div', { class: 'paso comida-paso' }, [quitar, cuantos, poner1]),
+        ]),
+        pintar: (r, suelo) => {
+          cuantos.textContent = String(r[cual]);
+          quitar.disabled = r[cual] <= suelo;
+          poner1.disabled = r.adultos <= 0;
+        },
+      };
+    };
+    const ninos = filaDeEdad('ninos', 'Niños', 'hasta 11 años', 'niño');
+    const adolescentes = filaDeEdad('adolescentes', 'Adolescentes', '12 a 17', 'adolescente');
+    const adultos = el('span', { class: 'fila-ajuste-nota' });
+    const enRaciones = el('p', { class: 'pista' });
 
     const casilla = (texto, estado, alTocar) => el('button', {
       class: 'llevar-casilla', type: 'button', role: 'checkbox', 'aria-label': texto, 'aria-checked': estado,
@@ -91,6 +120,13 @@ export function abrirQuienViene(ctx, eventoId) {
       const quedan = quedanSinNombre();
       total.textContent = cuentaDeComensales(elegidos.size, quedan);
       cifra.textContent = String(quedan);
+      const r = reparto();
+      ninos.pintar(r, r.conocidos.nino);
+      adolescentes.pintar(r, r.conocidos.adolescente);
+      adultos.textContent = String(r.adultos);
+      const cuenta = r.adultos + r.ninos * RACION_DE_NINO + r.adolescentes * RACION_DE_ADOLESCENTE;
+      enRaciones.textContent = `Para la compra, un niño cuenta como ${enComa(RACION_DE_NINO)} raciones de adulto y un adolescente como ${enComa(RACION_DE_ADOLESCENTE)}.${
+        r.ninos || r.adolescentes ? ` Sois unas ${Math.round(cuenta)} raciones.` : ''}`;
       // Una familia plegada no enseña quién de ella viene.
       total.dataset.puesto = [...elegidos].sort().join();
       menos.disabled = quedan === 0;
@@ -126,6 +162,11 @@ export function abrirQuienViene(ctx, eventoId) {
           menos, cifra, el('button', { type: 'button', 'aria-label': 'Uno más sin nombre', onclick: () => poner(1) }, ['+']),
         ]),
       ])]),
+      el('div', { class: 'grupo quien-viene-edades' }, [
+        el('div', { class: 'fila-ajuste fila-quieta' }, [el('span', { class: 'fila-ajuste-nombre', texto: 'Adultos' }), adultos]),
+        ninos.fila, adolescentes.fila,
+      ]),
+      enRaciones,
       el('div', { class: 'buscador quien-viene-buscar' }, [buscar]), lista,
       el('div', { class: 'acciones' }, [
         el('button', {
@@ -137,7 +178,10 @@ export function abrirQuienViene(ctx, eventoId) {
             if (comensales > TOPE_DE_COMENSALES) { avisar(`Son ${TOPE_DE_COMENSALES} como mucho`); return; }
             await guardar('evento', eventoId, {
               participantes: participantesCon(fresco.participantes, elegidos),
-              extra: { ...(fresco.extra || {}), comensales: comensales || null },
+              extra: {
+                ...(fresco.extra || {}), comensales: comensales || null,
+                ninos: Math.min(dicho.ninos, comensales) || null, adolescentes: Math.min(dicho.adolescentes, comensales) || null,
+              },
             });
             toque('media');
             cerrarFormulario();

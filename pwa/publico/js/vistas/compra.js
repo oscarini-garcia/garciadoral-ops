@@ -24,7 +24,7 @@ import { leerVistaDeCompra, recordarElegidos, recordarVistaDeCompra } from '../a
 import { nuevoId } from '../modelo.js';
 import {
   PARTES, SECCIONES, TIPO_COMIDA, TOPE_DE_CUANTO, TOPE_DE_NOMBRE, TOPE_DE_NOTA, TOPE_DE_NOTA_DE_PLATO, UNIDADES,
-  articulosDe, comensalesDe, comidasDeLaCesta, esComida, estaComprado, losQueTraen, menuDe, numeroDe, paraDelPlato, partirArticulo,
+  articulosDe, comensalesDe, comidasDeLaCesta, edadesDe, esComida, estaComprado, losQueTraen, menuDe, numeroDe, paraDelPlato, partirArticulo, racionesDeLaComida, repasoPorPlato, textoDeEdades,
   pendientes, platosDe, porPlato, porSeccion, quienLoTrae, seCompra, textoDeCantidad,
   textoParaCompartir,
 } from '../compra-reglas.js';
@@ -648,7 +648,7 @@ function hacerLaCompra(ctx, eventoId) {
       ]);
     };
 
-    const filaDeQue = (plato, datos, comensales, sinSaber) => {
+    const filaDeQue = (plato, datos, comensales, sinSaber, raciones) => {
       const entra = seCompra(datos, plato);
       const pie = [
         plato.cantidad ? `Menú: ${plato.cantidad}` : null, quienLoTrae(datos, plato),
@@ -666,7 +666,7 @@ function hacerLaCompra(ctx, eventoId) {
             pie ? el('span', { class: 'compra-nota', texto: pie }) : null,
           ]),
         ]),
-        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos, comensales)))) : null,
+        entra && comensales ? paso(plato, Math.max(1, Math.round(paraDelPlato(plato, datos, comensales, undefined, raciones)))) : null,
       ]);
     };
 
@@ -677,15 +677,19 @@ function hacerLaCompra(ctx, eventoId) {
       const evento = eventoPorId(ctx, eventoId);
       if (!evento) return;
       const comensales = comensalesDe(evento);
+      const raciones = racionesDeLaComida(datos, evento) || undefined;
+      const edades = comensales ? textoDeEdades(edadesDe(datos, evento)) : null;
       const sinSaber = new Set(platosSinIngredientes(datos, eventoId).map((p) => p.id));
       vaciar(nodo).append(
         el('div', { class: 'grupo' }, [
           filaConFlecha('Quién viene', () => { toque(); abrirQuienViene(ctx, eventoId); }, { nota: notaDeQuienViene(ctx, evento) }),
         ]),
-        el('p', { class: 'pista', texto: 'Marca los platos que compráis. A la derecha, para cuántos es cada uno.' }),
+        el('p', { class: 'pista', texto: edades
+          ? `Sois ${edades}: unas ${Math.round(raciones)} raciones de adulto. Marca los platos que compráis; a la derecha, para cuántas raciones es cada uno.`
+          : 'Marca los platos que compráis. A la derecha, para cuántos es cada uno.' }),
         el('div', { class: 'grupo compra-grupo' }, [
           el('div', { class: 'acordeon-lista' }, menuDe(datos, eventoId)
-            .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)).map((p) => filaDeQue(p, datos, comensales, sinSaber))),
+            .sort((a, b) => orden.indexOf(a.id) - orden.indexOf(b.id)).map((p) => filaDeQue(p, datos, comensales, sinSaber, raciones))),
         ]),
       );
     };
@@ -748,7 +752,11 @@ function abrirRepaso(ctx, eventoId) {
         }
         if (!nodo.isConnected) return;
       }
-      pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver: () => cerrarFormulario({ y: QUE_COMPRAIS }), otraVez: preparar });
+      pintarRepaso(nodo, ctx, eventoId, {
+        propuestos, motivo, volver: () => cerrarFormulario({ y: QUE_COMPRAIS }), otraVez: preparar,
+        // Cambiar el orden no es cambiar la compra.
+        alOrdenar: (cambiado) => { capa.antes = cambiado ? '' : null; },
+      });
       // Las líneas llegan más tarde que la barra, y su verbo sube cuando están.
       subirVerbos(nodo, capa.nodo.querySelector('.barra-derecha'));
       // Lo que acaba de llegar no lo ha escrito nadie: salir ahora no pregunta.
@@ -758,7 +766,7 @@ function abrirRepaso(ctx, eventoId) {
   });
 }
 
-function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez }) {
+function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez, alOrdenar }) {
   const evento = eventoPorId(ctx, eventoId);
   const { lineas, sobran, sinDatos } = componerRepaso(ctx.vista.datos, evento, propuestos);
   const marcas = [];
@@ -772,13 +780,14 @@ function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez
     ]));
   }
 
-  const fila = (texto, marcada, detras) => {
+  const fila = (texto, marcada, detras, pie = null) => {
     const estado = { marcada };
     const casilla = el('button', {
       class: 'llevar-casilla', type: 'button', role: 'checkbox', 'aria-label': texto,
       onclick: () => { toque(); estado.marcada = !estado.marcada; pintar(); contar(); },
     });
-    const nombre = el('span', { class: 'llevar-titulo', texto });
+    const titulo = el('span', { class: 'llevar-titulo', texto });
+    const nombre = pie ? el('div', { class: 'compra-texto' }, [titulo, el('span', { class: 'compra-nota', texto: pie })]) : titulo;
     const raiz = el('div', { class: 'llevar compra-articulo compra-repaso' }, [
       el('div', { class: 'llevar-cuerpo' }, [casilla, nombre]), detras,
     ]);
@@ -792,21 +801,37 @@ function pintarRepaso(nodo, ctx, eventoId, { propuestos, motivo, volver, otraVez
     return { estado, raiz };
   };
 
-  for (const seccion of SECCIONES) {
-    const suyas = lineas.filter((l) => l.seccion === seccion.id).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-    if (!suyas.length) continue;
-    nodo.append(el('div', { class: 'grupo compra-grupo' }, [
-      el('p', { class: 'grupo-titulo', texto: seccion.nombre }),
-      el('div', { class: 'acordeon-lista' }, suyas.map((linea) => {
-        const antes = textoDeCantidad(linea.cantidad, linea.unidad);
-        const cantidad = entrada({
-          class: 'compra-cantidad-editar', value: antes, 'aria-label': `Cantidad de ${linea.nombre}`, autocomplete: 'off',
-        });
-        const { estado, raiz } = fila(linea.nombre, linea.marcada, cantidad);
-        marcas.push({ linea, estado, cantidad, antes });
-        return raiz;
-      })),
-    ]));
+  const menu = menuDe(ctx.vista.datos, eventoId);
+  const filas = new Map();
+  for (const linea of [...lineas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))) {
+    const antes = textoDeCantidad(linea.cantidad, linea.unidad);
+    const cantidad = entrada({
+      class: 'compra-cantidad-editar', value: antes, 'aria-label': `Cantidad de ${linea.nombre}`, autocomplete: 'off',
+    });
+    const suyos = menu.filter((p) => (linea.platos || []).includes(p.id));
+    const { estado, raiz } = fila(linea.nombre, linea.marcada, cantidad, suyos.length > 1 ? suyos.map((p) => p.nombre).join(' · ') : null);
+    marcas.push({ linea, estado, cantidad, antes });
+    filas.set(linea, raiz);
+  }
+  // Al cambiar de orden se mueven las mismas filas, con lo que se haya tocado.
+  const grupos = el('div', { class: 'compra-repaso-grupos' });
+  const ordenar = () => {
+    const ordenadas = marcas.map((m) => m.linea);
+    const partes = leerVistaDeCompra() === 'seccion'
+      ? SECCIONES.map((s) => ({ nombre: s.nombre, lineas: ordenadas.filter((l) => l.seccion === s.id) })).filter((g) => g.lineas.length)
+      : repasoPorPlato(ordenadas, menu);
+    vaciar(grupos).append(...partes.map((g) => el('div', { class: 'grupo compra-grupo' }, [
+      el('p', { class: 'grupo-titulo', texto: g.nombre }),
+      el('div', { class: 'acordeon-lista' }, g.lineas.map((l) => filas.get(l))),
+    ])));
+  };
+  if (lineas.length) {
+    nodo.append(segmentadoDeVista(() => {
+      ordenar();
+      alOrdenar(marcas.some((m) => m.estado.marcada !== m.linea.marcada || m.cantidad.value.trim() !== m.antes)
+        || quitadas.some((q) => !q.estado.marcada));
+    }), grupos);
+    ordenar();
   }
 
   const quitadas = sobran.map((articulo) => {
