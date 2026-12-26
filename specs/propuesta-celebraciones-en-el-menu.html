@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celebraciones en el menú de abajo</title>
+<meta name="claude:search" content="Ronda de opciones con seis preguntas: las notas largas de una comida, el orden del listado de celebraciones pasadas y por venir, cuáles entran, cómo se valora una que ya pasó, dónde lo pide la aplicación y el nombre en la barra. Se toca para elegir y se copia la decisión.">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  html { color-scheme: light dark; }
+  .par { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .solo { display: block; max-width: 250px; margin: 0 auto; }
+  .tel { display: flex; flex-direction: column; position: relative; min-height: 236px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-hard); border-radius: 14px; padding: 8px; font-size: 12px; line-height: 1.35; }
+  .nav { display: flex; justify-content: space-between; gap: 6px; color: var(--ac); padding: 2px 2px 8px; }
+  .nav b { color: var(--ink); }
+  .gr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 7px; }
+  .fi { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  .fi:first-child { border-top: 0; }
+  .fi > span { flex: none; max-width: 72%; } .fi i { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-style: normal; color: var(--sub); text-align: right; }
+  .fi.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+  .gt { display: block; font-size: 16px; font-weight: 650; padding: 0 2px 7px; }
+  .sub { display: block; color: var(--sub); padding: 2px 2px 5px; }
+  .velo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lift); border-top: 1px solid var(--line-hard); border-radius: 14px 14px 0 0; padding: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 8px; }
+  .chip { border: 1px solid var(--line-hard); border-radius: 99px; padding: 3px 8px; }
+  .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink); }
+  .pie { display: block; margin-top: 7px; color: var(--sub); font-size: 13px; }
+  .obody, .mock { display: block; }
+  .nav > * { white-space: nowrap; }
+  .nav { font-size: 11px; } @media (max-width: 420px) { .tel { padding: 6px; } .nav { font-size: 9.5px; gap: 3px; } }
+  .hoja .nav { font-size: 10px; gap: 3px; }
+  #bloque { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  @media (max-width: 420px) { .optrow { flex-wrap: wrap; } .mock { padding: 8px; } }
+  .cambia { background: color-mix(in srgb, var(--ac) 24%, transparent); border-radius: 4px; padding: 0 3px; }
+  .lin { display: block; padding: 2px 8px; overflow-wrap: anywhere; } .lin:last-child { padding-bottom: 7px; }
+  .tit { padding: 5px 8px 1px; } .lin s { color: var(--sub); }
+
+  .opc { opacity: .55; }
+  .sig { flex: none; display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--line); font-size: 10px; }
+  .sig.on { background: var(--ac); color: var(--ac-ink); }
+  .tres { display: flex; gap: 4px; flex: none; }
+  .ac, .dos.ac { color: var(--ac); }
+  .seg2 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--line); border-radius: 8px; padding: 2px; margin-bottom: 7px; text-align: center; }
+  .seg2 > span { padding: 3px; border-radius: 6px; } .seg2 .on { background: var(--card); }
+  .dos { display: block; color: var(--sub); font-size: 11px; }
+  .pq { display: block; color: var(--sub); font-size: 11px; padding: 3px 4px; }
+  .barra6 { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 0 6px; font-size: 11px; line-height: 1.3; text-align: center; color: var(--sub); max-width: 390px; margin: 0 auto; }
+  .barra6 span { min-width: 0; white-space: nowrap; } .barra6 svg { display: block; width: 22px; height: 22px; margin: 0 auto 2px; }
+  .barra6 .on { color: var(--ac); }
+  @media (max-width: 420px) { .barra6 { margin: 0 -4px; font-size: 10px; } }
+</style></head><body>
+<div class="wrap"><h1>Celebraciones en el menú de abajo</h1>
+<p class="stand">Elijas lo que elijas: Celebraciones pasa <b>abajo, antes de Cenas</b>, y su icono sale de la cabecera. Se añade desde el propio listado: <b>una que viene</b>, con fecha y menú, o <b>una que ya pasó</b>, con su nombre y su año, que se abre como la de tu captura. Y se quitan las iniciales que salían encima de la flecha en cada nota.</p>
+<p class="stand">Los dibujos llevan datos de ejemplo.</p>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · Las notas de la comida</p><p class="qtitle">¿Qué hago con el texto largo de «Cena de Nochevieja»?</p><p class="qwhy">He leído ese texto: casi todo está ya en la cantidad y la nota de cada plato. Solo en el texto están el recuento de adultos y menores, cómo se sirve, «sin refrescos ni café» y qué horno es para cada cosa.</p>
+<div class="opts"><button class="opt" data-t="A1" aria-pressed="false">
+<span class="optrow"><span class="tok">A1</span><span class="oname">No se ve; se queda al editar</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Nochevieja</b><span>✎ ↥</span></span><span class="gr"><span class="fi "><span>Agua</span><i>la casa</i></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Un plato</span></span><i></i></span></span><span class="chips"><span class="chip on">Repasar los ingredientes</span></span><span class="gr"><span class="fi "><span>Comentarios</span><i></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Editar</b><span></span></span><span class="gr"><span class="fi "><span>Comensales</span><i>42</i></span><span class="fi "><span>Dónde</span><i>En casa</i></span></span><span class="gr"><span class="sub tit">Notas</span><span class="lin">42 personas. Sopa para todos…</span></span></span></span><span class="pie">Izquierda, la comida; derecha, su formulario.</span></span><span class="obody">Desaparece de la pantalla en todas las comidas con invitados y <b>no se pierde nada</b>. Quien solo mira la comida no sabe que hay notas.</span></button>
+<button class="opt" data-t="A2" aria-pressed="false">
+<span class="optrow"><span class="tok">A2</span><span class="oname">Se borra el texto</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Nochevieja</b><span>✎ ↥</span></span><span class="gr"><span class="fi "><span>Agua</span><i>la casa</i></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Un plato</span></span><i></i></span></span><span class="chips"><span class="chip on">Repasar los ingredientes</span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Cordero</b><span></span></span><span class="gr"><span class="fi "><span>Cuánto</span><i>2 piernas</i></span></span><span class="gr"><span class="sub tit">Nota</span><span class="lin">Se regenera el 31, en el horno portátil.</span></span></span></span><span class="pie">Lo de cada horno pasa antes a su plato.</span></span><span class="obody">Queda un solo sitio donde mirar. Paso los hornos a la nota de cada plato y borro lo demás. <b>El recuento de adultos y menores se pierde.</b> En otras comidas, las notas se seguirían viendo.</span></button>
+<button class="opt" data-t="A3" aria-pressed="false">
+<span class="optrow"><span class="tok">A3</span><span class="oname">Una fila que lo abre</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Nochevieja</b><span>✎ ↥</span></span><span class="gr"><span class="fi "><span>Agua</span><i>la casa</i></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Un plato</span></span><i></i></span></span><span class="chips"><span class="chip on">Repasar los ingredientes</span></span><span class="gr"><span class="fi "><span>Notas</span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Notas</b><span></span></span><span class="gr"><span class="lin">42 personas. Sopa para todos.</span><span class="lin">Horno 1: solomillos</span><span class="lin">Horno 2: gratinado</span></span></span></span><span class="pie">Una línea en vez de una pantalla.</span></span><span class="obody">Sigue a mano el día de la cena. <b>Es una fila más</b> en una pantalla que ya es larga.</span></button>
+<button class="opt none" data-t="A0" aria-pressed="false"><span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a A</summary><textarea id="notaA" data-n="A" aria-label="Nota a A" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="B"><p class="qhead">Pregunta B · El listado</p><p class="qtitle">¿Cómo se ordenan las que han pasado y las que no?</p><p class="qwhy">Hoy solo salen las del cuaderno, agrupadas por año, y las comidas que vienen están en la agenda.</p>
+<div class="opts"><button class="opt" data-t="B1" aria-pressed="false">
+<span class="optrow"><span class="tok">B1</span><span class="oname">Por venir arriba, pasadas debajo</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span>+</span></span><span class="pq">Por venir</span><span class="gr"><span class="fi "><span>Nochevieja</span><i>31 dic · 15 platos</i></span><span class="fi "><span>Año Nuevo</span><i>1 ene · 10 platos</i></span><span class="fi "><span><span class="ac">+ Una que viene</span></span><i></i></span></span><span class="pq">2026</span><span class="gr"><span class="fi "><span>Nochebuena</span><i>11 notas</i></span><span class="fi "><span>Cumpleaños en casa</span><i><span class="ac">¿Cómo fue?</span></i></span><span class="fi "><span><span class="ac">+ Una que ya pasó</span></span><i></i></span></span></span></span><span class="pie">La más próxima, la primera.</span></span><span class="obody">Todo en una pantalla y se añade en cada grupo. Al pasar el día, <b>baja sola</b> a su año. Con muchos años, las antiguas quedan lejos.</span></button>
+<button class="opt" data-t="B2" aria-pressed="false">
+<span class="optrow"><span class="tok">B2</span><span class="oname">Un conmutador</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span>+</span></span><span class="seg2"><span class="on">Por venir</span><span>Pasadas</span></span><span class="gr"><span class="fi "><span>Nochevieja</span><i>31 dic</i></span><span class="fi "><span>Año Nuevo</span><i>1 ene</i></span><span class="fi "><span><span class="ac">+ Una que viene</span></span><i></i></span></span></span><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span>+</span></span><span class="seg2"><span>Por venir</span><span class="on">Pasadas</span></span><span class="pq">2026</span><span class="gr"><span class="fi "><span>Nochebuena</span><i>11 notas</i></span></span><span class="pq">2025</span><span class="gr"><span class="fi "><span>Nochebuena</span><i>6 notas</i></span><span class="fi "><span><span class="ac">+ Una que ya pasó</span></span><i></i></span></span></span></span><span class="pie">Dos listas cortas.</span></span><span class="obody">Ordenado aunque crezca. <b>Lo que falta por valorar queda escondido</b> si se abre en «Por venir», y casi todo el año esa lista estará vacía.</span></button>
+<button class="opt" data-t="B3" aria-pressed="false">
+<span class="optrow"><span class="tok">B3</span><span class="oname">Por celebración, con sus años dentro</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span>+</span></span><span class="gr"><span class="fi "><span>Nochevieja</span><i>31 dic</i></span><span class="fi "><span>Año Nuevo</span><i>1 ene</i></span><span class="fi "><span>Nochebuena</span><i>2026, 2025</i></span><span class="fi "><span>Reyes</span><i>2026</i></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Una celebración</span></span><i></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Nochebuena</b><span></span></span><span class="seg2"><span class="on">2026</span><span>2025</span></span><span class="gr"><span class="fi "><span>Quesos</span><i>Repetir</i></span><span class="fi "><span>Pastas</span><i>Quitar</i></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Otro año</span></span><i></i></span></span></span></span><span class="pie">Una fila por nombre.</span></span><span class="obody">Reúne en un sitio todo lo de Nochebuena, venga o haya pasado. <b>Las que solo se hacen una vez</b> ocupan lo mismo que las de cada año.</span></button>
+<button class="opt none" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a B</summary><textarea id="notaB" data-n="B" aria-label="Nota a B" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="C"><p class="qhead">Pregunta C · Qué entra</p><p class="qtitle">¿Qué celebraciones salen solas en la lista?</p><p class="qwhy">Las pasadas las puedes añadir siempre a mano, con su nombre y su año.</p>
+<div class="opts"><button class="opt" data-t="C1" aria-pressed="false">
+<span class="optrow"><span class="tok">C1</span><span class="oname">Las comidas con invitados</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span></span></span><span class="pq">Por venir</span><span class="gr"><span class="fi "><span>Nochevieja</span><i>31 dic · 15 platos</i></span><span class="fi "><span>Cena con amigos</span><i>16 ene · 6 platos</i></span></span><span class="pq">2026</span><span class="gr"><span class="fi "><span>Nochebuena</span><i>11 notas</i></span></span></span></span><span class="pie">Las mismas que ya creas en la agenda.</span></span><span class="obody">No se apunta nada dos veces: añadir una que viene crea la comida, con su menú y sus invitados. <b>Entra también una cena corriente con amigos.</b> Reyes solo sale si hay comida o la añades.</span></button>
+<button class="opt" data-t="C2" aria-pressed="false">
+<span class="optrow"><span class="tok">C2</span><span class="oname">Solo las que marques</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Editar</b><span></span></span><span class="gr"><span class="fi "><span>Cuál</span><i>Cena con amigos</i></span><span class="fi "><span>Cuándo</span><i>16 ene</i></span><span class="fi "><span>Comensales</span><i>8</i></span></span><span class="gr"><span class="fi "><span>Es una celebración</span><i>No</i></span></span></span></span><span class="pie">Un interruptor en cada comida.</span></span><span class="obody">La lista lleva solo lo importante. <b>Hay que acordarse de marcarla</b>; si no, no pregunta después cómo fue. Las de Navidad vendrían ya marcadas.</span></button>
+<button class="opt" data-t="C3" aria-pressed="false">
+<span class="optrow"><span class="tok">C3</span><span class="oname">También cumpleaños y ocasiones de regalos</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span></span></span><span class="pq">Por venir</span><span class="gr"><span class="fi "><span>Nochevieja</span><i>31 dic · comida</i></span><span class="fi "><span>Reyes</span><i>6 ene · regalos</i></span><span class="fi "><span>Cumpleaños de un tío</span><i>14 ene</i></span><span class="fi "><span>Cena con amigos</span><i>16 ene · comida</i></span><span class="fi "><span>Cumpleaños de una prima</span><i>22 ene</i></span></span></span></span><span class="pie">Todo lo que se celebra.</span></span><span class="obody">No se queda nada fuera. <b>Una lista larga</b>, porque cada persona de Gente con fecha añade una fila al año.</span></button>
+<button class="opt none" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a C</summary><textarea id="notaC" data-n="C" aria-label="Nota a C" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="D"><p class="qhead">Pregunta D · Cómo se valora</p><p class="qtitle">Cuando ha pasado, ¿cómo se apunta qué tal fue?</p><p class="qwhy">El resultado es siempre el de tu captura: Repetir, Cambiar, Quitar y Organizar.</p>
+<div class="opts"><button class="opt" data-t="D1" aria-pressed="false">
+<span class="optrow"><span class="tok">D1</span><span class="oname">Plato a plato, y un texto para lo demás</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>¿Cómo fue?</b><span></span></span><span class="pq">Repetir · Cambiar · Quitar</span><span class="gr"><span class="fi"><span>Sopa</span><span class="tres"><span class="sig on">✓</span><span class="sig">~</span><span class="sig">×</span></span></span><span class="fi"><span>Salpicón</span><span class="tres"><span class="sig">✓</span><span class="sig on">~</span><span class="sig">×</span></span></span><span class="fi "><span><span class="dos">Hacer menos</span></span><i></i></span><span class="fi"><span>Turrones</span><span class="tres"><span class="sig">✓</span><span class="sig">~</span><span class="sig on">×</span></span></span><span class="fi"><span>Uvas</span><span class="tres"><span class="sig">✓</span><span class="sig">~</span><span class="sig">×</span></span></span></span><span class="gr"><span class="sub tit">Lo demás</span><span class="lin">Faltaron sillas, y empezar antes</span></span><span class="chips"><span class="chip">✦ Repartir en notas</span></span></span></span><span class="pie">El menú ya está puesto.</span></span><span class="obody">Un toque por plato, con detalle si quieres; lo que no toques no se apunta. Lo demás se escribe o se dicta y la IA lo reparte. <b>Es la pantalla más larga.</b> Sin menú guardado, solo sale el texto.</span></button>
+<button class="opt" data-t="D2" aria-pressed="false">
+<span class="optrow"><span class="tok">D2</span><span class="oname">Solo plato a plato</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>¿Cómo fue?</b><span></span></span><span class="gr"><span class="fi"><span>Sopa</span><span class="tres"><span class="sig on">✓</span><span class="sig">~</span><span class="sig">×</span></span></span><span class="fi"><span>Salpicón</span><span class="tres"><span class="sig">✓</span><span class="sig on">~</span><span class="sig">×</span></span></span><span class="fi"><span>Turrones</span><span class="tres"><span class="sig">✓</span><span class="sig">~</span><span class="sig on">×</span></span></span><span class="fi"><span>Uvas</span><span class="tres"><span class="sig">✓</span><span class="sig">~</span><span class="sig">×</span></span></span></span><span class="gr"><span class="fi "><span><span class="ac">+ Una nota</span></span><i></i></span></span></span></span><span class="pie">Sin escribir nada.</span></span><span class="obody">Lo más rápido y funciona sin conexión. <b>La organización y los regalos</b> van en notas sueltas, de una en una.</span></button>
+<button class="opt" data-t="D3" aria-pressed="false">
+<span class="optrow"><span class="tok">D3</span><span class="oname">Como ahora: un texto que se reparte</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>¿Cómo fue?</b><span></span></span><span class="gr"><span class="sub tit">Cómo fue</span><span class="lin">La sopa, bien. Salpicón, hacer menos. Los turrones sobraron.</span></span><span class="chips"><span class="chip on">Repartir</span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Revisar</b><span></span></span><span class="pq">Repetir</span><span class="gr"><span class="fi "><span>Sopa</span><i></i></span></span><span class="pq">Cambiar</span><span class="gr"><span class="fi "><span>Salpicón</span><i>hacer menos</i></span></span><span class="pq">Quitar</span><span class="gr"><span class="fi "><span>Turrones</span><i></i></span></span></span></span><span class="pie">Lo que ya existe.</span></span><span class="obody">Vale igual con menú o sin él, y se puede dictar. <b>Es fácil olvidar platos</b>, y necesita conexión.</span></button>
+<button class="opt none" data-t="D0" aria-pressed="false"><span class="optrow"><span class="tok">D0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a D</summary><textarea id="notaD" data-n="D" aria-label="Nota a D" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="E" data-multi="true"><p class="qhead">Pregunta E · Dónde te lo pide</p><p class="qtitle">¿Dónde aparece «¿Cómo fue?»?</p><p class="qwhy">Puedes elegir varias. Deja de salir en cuanto apuntas algo.</p>
+<div class="opts"><button class="opt" data-t="E1" aria-pressed="false">
+<span class="optrow"><span class="tok">E1</span><span class="oname">En el listado y en la propia comida</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span></span><b>Celebraciones</b><span></span></span><span class="pq">2026</span><span class="gr"><span class="fi "><span>Nochevieja<span class="dos ac">¿Cómo fue?</span></span><i></i></span><span class="fi "><span>Nochebuena<span class="dos">11 notas</span></span><i></i></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Nochevieja</b><span></span></span><span class="gr"><span class="fi on"><span><span class="ac">¿Cómo fue?</span></span><i>›</i></span></span><span class="gr"><span class="fi "><span>Comensales</span><i>42</i></span><span class="fi "><span>Menú</span><i>15 platos</i></span></span></span></span><span class="pie">Se queda ahí hasta que lo rellenes.</span></span><span class="obody">No interrumpe y sirve semanas después. <b>Hay que acordarse de entrar.</b></span></button>
+<button class="opt" data-t="E2" aria-pressed="false">
+<span class="optrow"><span class="tok">E2</span><span class="oname">En el día siguiente de la agenda</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span></span><b>Viernes 1 Ene</b><span></span></span><span class="gr"><span class="fi "><span>Lío</span><i>☀ 🌙</i></span><span class="fi "><span>Esta noche</span><i>Tortilla</i></span></span><span class="gr"><span class="fi on"><span>Nochevieja, ¿cómo fue?</span><i>›</i></span></span><span class="gr"><span class="fi "><span>14:00</span><i>Comida de Año Nuevo</i></span></span></span></span><span class="pie">Una línea durante tres días.</span></span><span class="obody">Se ve al abrir la aplicación, con el recuerdo reciente. <b>Una línea más</b> en Día, y solo para quien lleva el cuaderno.</span></button>
+<button class="opt" data-t="E3" aria-pressed="false">
+<span class="optrow"><span class="tok">E3</span><span class="oname">Con un aviso en el teléfono</span></span>
+<span class="mock"><span class="solo"><span class="tel"><span class="nav"><span></span><b>Bloqueado</b><span></span></span><span class="gr"><span class="fi "><span><b>GarciaDoral</b></span><i>12:00</i></span><span class="lin">Nochevieja: ¿cómo fue?</span></span></span></span><span class="pie">A mediodía del día siguiente.</span></span><span class="obody">El que menos se olvida. <b>Suena</b> tras cada comida con invitados, también las corrientes.</span></button>
+<button class="opt none" data-t="E0" aria-pressed="false"><span class="optrow"><span class="tok">E0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a E</summary><textarea id="notaE" data-n="E" aria-label="Nota a E" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="F"><p class="qhead">Pregunta F · El nombre abajo</p><p class="qtitle">¿Qué pone en la barra?</p><p class="qwhy">Va antes de Cenas, solo para quienes lleváis el cuaderno. Con seis pestañas, «Celebraciones» mide 73 puntos y cada hueco, 65.</p>
+<div class="opts"><button class="opt" data-t="F1" aria-pressed="false">
+<span class="optrow"><span class="tok">F1</span><span class="oname">«Fiestas»</span><span class="rec">RECOMENDADA</span></span>
+<span class="mock"><span class="barra6"><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/>
+      </svg>Agenda</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/>
+        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8"/>
+      </svg>Regalos</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.6"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.4a4 4 0 0 1 0 7.2"/>
+      </svg>Gente</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>
+      </svg>Sitios</span><span class="on" ><svg viewBox="0 0 24 24" aria-hidden="true"  fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6z"/><path d="M6 4v16M3.8 8H6M3.8 12H6M3.8 16H6"/><path d="M10 9h5M10 13h5"/>
+            </svg>Fiestas</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="5.6"/><circle cx="12" cy="13" r="2.6"/>
+        <path d="M3 3.5v4.5a1.5 1.5 0 0 0 3 0V3.5M4.5 9.5V21"/><path d="M21 3.5c-1.8 0-2.6 2-2.6 4.5v2.5H21M21 3.5V21"/>
+      </svg>Cenas</span></span><span class="pie">Dentro, el título sigue siendo «Celebraciones».</span></span><span class="obody">Cabe con holgura y al mismo tamaño que las demás. <b>Es otra palabra</b> para lo mismo.</span></button>
+<button class="opt" data-t="F2" aria-pressed="false">
+<span class="optrow"><span class="tok">F2</span><span class="oname">«Celebrar»</span></span>
+<span class="mock"><span class="barra6"><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/>
+      </svg>Agenda</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/>
+        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8"/>
+      </svg>Regalos</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.6"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.4a4 4 0 0 1 0 7.2"/>
+      </svg>Gente</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>
+      </svg>Sitios</span><span class="on" ><svg viewBox="0 0 24 24" aria-hidden="true"  fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6z"/><path d="M6 4v16M3.8 8H6M3.8 12H6M3.8 16H6"/><path d="M10 9h5M10 13h5"/>
+            </svg>Celebrar</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="5.6"/><circle cx="12" cy="13" r="2.6"/>
+        <path d="M3 3.5v4.5a1.5 1.5 0 0 0 3 0V3.5M4.5 9.5V21"/><path d="M21 3.5c-1.8 0-2.6 2-2.6 4.5v2.5H21M21 3.5V21"/>
+      </svg>Cenas</span></span><span class="pie">El mismo principio de palabra.</span></span><span class="obody">Se reconoce y cabe. <b>Es un verbo</b> entre nombres.</span></button>
+<button class="opt" data-t="F3" aria-pressed="false">
+<span class="optrow"><span class="tok">F3</span><span class="oname">«Celebraciones», con letra más pequeña</span></span>
+<span class="mock"><span class="barra6"><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/>
+      </svg>Agenda</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/>
+        <path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>
+        <path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C13 3 12 8 12 8"/>
+      </svg>Regalos</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.6"/>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.4a4 4 0 0 1 0 7.2"/>
+      </svg>Gente</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/>
+      </svg>Sitios</span><span class="on" style="font-size:.82em"><svg viewBox="0 0 24 24" aria-hidden="true"  fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 4h11a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 17 20H6z"/><path d="M6 4v16M3.8 8H6M3.8 12H6M3.8 16H6"/><path d="M10 9h5M10 13h5"/>
+            </svg>Celebraciones</span><span class="" ><svg  viewBox="0 0 24 24" aria-hidden="true" fill="none"
+           stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13" r="5.6"/><circle cx="12" cy="13" r="2.6"/>
+        <path d="M3 3.5v4.5a1.5 1.5 0 0 0 3 0V3.5M4.5 9.5V21"/><path d="M21 3.5c-1.8 0-2.6 2-2.6 4.5v2.5H21M21 3.5V21"/>
+      </svg>Cenas</span></span><span class="pie">Solo ella, a 9 puntos.</span></span><span class="obody">El nombre exacto. <b>Se lee peor</b> y se nota distinta de las otras cinco.</span></button>
+<button class="opt none" data-t="F0" aria-pressed="false"><span class="optrow"><span class="tok">F0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a F</summary><textarea id="notaF" data-n="F" aria-label="Nota a F" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<div class="foot"><p>Tocar una que viene abre su comida, con invitados, menú y compra. Tocar una que ya pasó abre sus notas y, si tuvo menú, una fila para verlo. Las que se llaman igual se siguen juntando por años.</p><p>El cuaderno lo siguen viendo solo quienes administran la casa.</p><pre id="bloque" hidden></pre></div></div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy">Copiar</button></div></div>
+<script>  const KEY = "options.celebraciones-en-el-menu";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — falta: " + missing.join(", ") : "")
+      : "Toca una opción de cada pregunta.";
+    copy.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    copy.textContent = ok ? "Copiado" : "Cópialo abajo";
+    if (!ok) { const b = document.getElementById("bloque"); b.textContent = text; b.hidden = false; b.scrollIntoView(); }
+    setTimeout(() => { copy.textContent = "Copiar"; }, 2000);
+  });
+
+  paint();
+</script></body></html>
