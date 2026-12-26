@@ -890,6 +890,9 @@ export async function buscarSanto(nombre) {
 export const guardarAjustesDeIa = (campos) =>
   peticion('/api/ia', { method: 'POST', body: JSON.stringify(campos) });
 
+/** Busca ya los últimos modelos, sin esperar a la revisión del mes. */
+export const revisarModelosDeIa = () => peticion('/api/ia/modelos', { method: 'POST' });
+
 /** Redacta y devuelve la traza entera, salga bien o mal. */
 export const probarRedaccion = (fecha, eventos = []) =>
   peticion('/api/ia/probar', { method: 'POST', body: JSON.stringify({ fecha, eventos }) });

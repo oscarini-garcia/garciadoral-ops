@@ -1397,7 +1397,7 @@ error visible: es arruinar una sorpresa.
 | CallMeBot | 0 €, servicio gratuito de un tercero y sin garantía |
 | Dominio | 10–15 € al año. `galoopa.store` ya está pagado; el subdominio no cuesta nada aparte |
 | Apple Developer Program | 99 € al año, solo si quiere la app iOS |
-| API de Anthropic | Se paga por uso y solo si configura la clave. Contar un día o proponer un regalo son unos cientos de palabras: con Haiku, céntimos al mes en un hogar |
+| API de Anthropic | Se paga por uso y solo si configura la clave. Contar un día o proponer un regalo son unos cientos de palabras. Cada encargo usa Haiku, Sonnet u Opus según lo que pida (`api/src/modelos.js`), y lo más caro, reescribir una receta entera con Opus, son unos céntimos cada vez |
 
 ---
 
@@ -1422,6 +1422,7 @@ error visible: es arruinar una sorpresa.
 | La app revierte la actualización sola | No se llamó a `notifyAppReady()` | Lo hace `iniciarNativo()` al arrancar; compruebe que `app.js` lo sigue llamando |
 | El despachador dejó de ejecutarse | GitHub deshabilita los workflows programados tras sesenta días sin commits en la rama por defecto. Reactívelo desde Actions y active el workflow `mantenimiento` |
 | Una ruta nueva de la API contesta 404 | El Worker no se ha desplegado. Lance `desplegar-api` desde Actions, o `npm run desplegar` desde `api/`. La web y el OTA se publican solos; el Worker solo desde que existe ese workflow |
+| La IA no usa el último modelo | Se comprueba la primera madrugada de cada mes. Ajustes → Inteligencia artificial → «Buscar modelos nuevos» lo hace en el momento, y si uno nuevo no contesta lo dice ahí y se sigue con el anterior |
 | El botón de contar el día no aparece | No hay clave de Anthropic guardada. Póngala en Ajustes → Inteligencia artificial, que solo ven los administradores |
 | El botón de proponer un regalo no aparece | Lo mismo, o la idea todavía no tiene ninguna persona nombrada: con una etiqueta sola no se propone nada |
 | Contar el día siempre acaba compartiendo la lista tal cual | Algo falla en la llamada al modelo. El botón *Probar* de ese mismo apartado enseña la traza de cada intento: código HTTP, tipo de error y el mensaje de la API |

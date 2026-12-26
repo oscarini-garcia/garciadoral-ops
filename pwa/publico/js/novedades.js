@@ -18,6 +18,16 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.13.0',
+    fecha: '2026-12-26',
+    titulo: 'La IA, siempre al día',
+    lineas: [
+      'Ya no hay que elegir modelo: cada cosa usa el que le conviene, y siempre el último.',
+      'Una vez al mes se comprueba si ha salido uno nuevo y se cambia solo, después de ver que contesta.',
+      'Quien administra ve cuáles son en Ajustes, y puede buscar nuevos en el momento.',
+    ],
+  },
+  {
     version: '2.12.0',
     fecha: '2026-12-26',
     titulo: 'Más cosas sin conexión',

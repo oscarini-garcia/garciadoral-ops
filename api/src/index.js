@@ -39,7 +39,8 @@
  *   POST   /api/adjunto     · sube una foto o un PDF a una idea o un regalo
  *   GET    /api/adjunto     · los bytes de un adjunto (?id=…, &miniatura=1)
  *   GET    /api/ia          · configuración de la redacción (administradores)
- *   POST   /api/ia          · guarda clave, modelo e instrucción (administradores)
+ *   POST   /api/ia          · guarda clave e instrucciones (administradores)
+ *   POST   /api/ia/modelos  · busca ya los últimos modelos (administradores)
  *   POST   /api/ia/chispa   · cinco frases para la pantalla de Hoy
  *   POST   /api/ia/lio      · cinco frases dichas por el perro
  *   POST   /api/ia/probar   · redacta y devuelve la traza entera (administradores)
@@ -121,10 +122,10 @@ import {
   interpretarFelicitaciones,
   interpretarPropuestas,
   leerConfiguracion,
-  modelosDisponibles,
   redactar,
   temasDeLaCasa,
 } from './redaccion.js';
+import { probarModelo, revisarModelos, revisarSiToca } from './modelos.js';
 
 const TIPOS_JSON = { 'content-type': 'application/json; charset=utf-8' };
 
@@ -676,7 +677,7 @@ async function buscarElSanto(peticion, env) {
 
   const configuracion = await leerConfiguracion(env.DB);
   const resultado = await redactar({
-    configuracion, material, instruccion: INSTRUCCION_SANTO_POR_DEFECTO, tope: 40,
+    configuracion, material, instruccion: INSTRUCCION_SANTO_POR_DEFECTO, tarea: 'santo', tope: 40,
   });
 
   const santo = interpretarSanto(resultado.texto);
@@ -809,7 +810,7 @@ async function sugerirUnRegalo(peticion, env) {
   // Cinco propuestas no caben en el tope de dos frases con el que se cuenta un
   // día: con él, la quinta llega cortada a la mitad.
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.regalo, tope: 700,
+    configuracion, material, instruccion: configuracion.regalo, tarea: 'regalo', tope: 700,
   });
 
   const propuestas = interpretarPropuestas(resultado.texto);
@@ -855,7 +856,7 @@ async function felicitarUnCumple(peticion, env) {
   if (!material.lineas.length) return json({ error: 'esa persona no está' }, 404);
 
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.felicitacion, tope: 700,
+    configuracion, material, instruccion: configuracion.felicitacion, tarea: 'felicitacion', tope: 700,
   });
 
   const felicitaciones = interpretarFelicitaciones(resultado.texto);
@@ -904,7 +905,7 @@ async function apuntarEnUnSitio(peticion, env) {
   if (!material.lineas.length) return json({ error: 'ese sitio no está' }, 404);
 
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.apunte, tope: 700,
+    configuracion, material, instruccion: configuracion.apunte, tarea: 'apunte', tope: 700,
   });
 
   const propuestas = interpretarPropuestas(resultado.texto);
@@ -950,7 +951,7 @@ async function proponerCenas(peticion, env) {
   if (!material.lineas.length) return json({ error: 'las cenas son de quien vive en casa' }, 403);
 
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.cena, tope: 900,
+    configuracion, material, instruccion: configuracion.cena, tarea: 'cena', tope: 900,
   });
 
   const propuestas = interpretarCenas(resultado.texto, material.cuantas);
@@ -1078,6 +1079,7 @@ async function escribirReceta(peticion, env) {
     configuracion,
     material,
     instruccion: borrador ? INSTRUCCION_BORRADOR_POR_DEFECTO : INSTRUCCION_RECETA_POR_DEFECTO,
+    tarea: borrador ? 'borrador' : 'receta',
     tope: borrador ? 4000 : 1200,
   });
   // A medias no vale: sustituiría a una entera y se llevaría los últimos pasos.
@@ -1120,7 +1122,7 @@ async function proponerIngredientes(peticion, env) {
 
   const configuracion = await leerConfiguracion(env.DB);
   const resultado = await redactar({
-    configuracion, material, instruccion: INSTRUCCION_INGREDIENTES_POR_DEFECTO,
+    configuracion, material, instruccion: INSTRUCCION_INGREDIENTES_POR_DEFECTO, tarea: 'ingredientes',
     tope: 400 + material.platos.length * 350,
   });
   const leidos = interpretarIngredientes(resultado.texto);
@@ -1158,7 +1160,7 @@ async function repartirCelebracion(peticion, env) {
   }
 
   const resultado = await redactar({
-    configuracion: await leerConfiguracion(env.DB), material, instruccion: INSTRUCCION_NOTAS_POR_DEFECTO,
+    configuracion: await leerConfiguracion(env.DB), material, instruccion: INSTRUCCION_NOTAS_POR_DEFECTO, tarea: 'notas',
     tope: Math.min(4000, 500 + String(texto).length),
   });
   const notas = interpretarNotas(resultado.texto);
@@ -1198,7 +1200,7 @@ async function sugerirEmojiDeSitio(peticion, env) {
 
   const configuracion = await leerConfiguracion(env.DB);
   const resultado = await redactar({
-    configuracion, material, instruccion: INSTRUCCION_EMOJI_POR_DEFECTO, tope: 100,
+    configuracion, material, instruccion: INSTRUCCION_EMOJI_POR_DEFECTO, tarea: 'emoji', tope: 100,
   });
 
   const emojis = interpretarEmojis(resultado.texto);
@@ -1262,7 +1264,7 @@ async function escribirLaChispa(peticion, env) {
   }
 
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.chispa, tope: 700,
+    configuracion, material, instruccion: configuracion.chispa, tarea: 'chispa', tope: 700,
   });
 
   const frases = interpretarChispas(resultado.texto);
@@ -1301,7 +1303,7 @@ async function escribirLoDeLio(peticion, env) {
   }
 
   const resultado = await redactar({
-    configuracion, material, instruccion: configuracion.lio, tope: 700,
+    configuracion, material, instruccion: configuracion.lio, tarea: 'lio', tope: 700,
   });
 
   const frases = interpretarChispas(resultado.texto);
@@ -1312,18 +1314,23 @@ async function escribirLoDeLio(peticion, env) {
 
 async function leerAjustesDeIa(peticion, env) {
   await administradorAutenticado(peticion, env);
-  const configuracion = await leerConfiguracion(env.DB);
-  const { modelos, de } = await modelosDisponibles(configuracion.clave);
-  return json({ ...configuracionPublica(configuracion), modelos, modelos_de: de });
+  return json(configuracionPublica(await leerConfiguracion(env.DB)));
+}
+
+/** La revisión del mes, a mano: por si acaba de salir uno. */
+async function revisarLosModelos(peticion, env) {
+  await administradorAutenticado(peticion, env);
+  await revisarModelos(env.DB);
+  return json(configuracionPublica(await leerConfiguracion(env.DB)));
 }
 
 async function guardarAjustesDeIa(peticion, env) {
   const administrador = await administradorAutenticado(peticion, env);
   const {
-    clave, modelo, instruccion, regalo, felicitacion, apunte, chispa, lio, cena,
+    clave, instruccion, regalo, felicitacion, apunte, chispa, lio, cena,
   } = await peticion.json().catch(() => ({}));
   const configuracion = await guardarConfiguracion(env.DB, administrador, {
-    clave, modelo, instruccion, regalo, felicitacion, apunte, chispa, lio, cena,
+    clave, instruccion, regalo, felicitacion, apunte, chispa, lio, cena,
   });
   return json(configuracionPublica(configuracion));
 }
@@ -1349,12 +1356,20 @@ async function probarLaRedaccion(peticion, env) {
   // clave, el modelo y la instrucción, no que hoy haya algo que contar.
   const material = propio.lineas.length ? propio : MATERIAL_DE_PRUEBA;
   const resultado = await redactar({ configuracion, material });
+  // Contar un día solo pasa por uno de los tres: a los demás se les pregunta
+  // aparte, que una prueba que no los toca no dice si funcionan.
+  const probados = new Set(resultado.intentos.map((i) => i.modelo));
+  const otros = configuracion.clave
+    ? await Promise.all(Object.values(configuracion.modelos.familias)
+      .filter(({ id }) => !probados.has(id))
+      .map(({ id }) => probarModelo(configuracion.clave, id)))
+    : [];
 
   return json({
     texto: resultado.texto,
     modelo: resultado.modelo,
     motivo: resultado.motivo || null,
-    intentos: resultado.intentos,
+    intentos: [...resultado.intentos, ...otros],
     material: material.lineas,
     omitidos: material.omitidos || [],
   });
@@ -1472,6 +1487,7 @@ const RUTAS = [
   ['POST', '/api/ia', guardarAjustesDeIa],
   ['POST', '/api/ia/chispa', escribirLaChispa],
   ['POST', '/api/ia/lio', escribirLoDeLio],
+  ['POST', '/api/ia/modelos', revisarLosModelos],
   ['POST', '/api/ia/probar', probarLaRedaccion],
   ['GET', '/api/mcp/enlace', leerEnlaceDeClaude],
   ['POST', '/api/mcp/enlace', crearEnlaceDeClaude],
@@ -1562,6 +1578,12 @@ export default {
       sincronizarViajes(env, { ahora }).catch(async (error) => {
         await anotarFalloDeCron(env, ahora, error);
         return { estado: 'error' };
+      }),
+    );
+    // Y, la primera madrugada de cada mes, los modelos de la IA (`modelos.js`).
+    ctx.waitUntil(
+      revisarSiToca(env.DB, { ahora }).catch((error) => {
+        console.warn('revisión de modelos fallida', String(error?.message || error));
       }),
     );
   },

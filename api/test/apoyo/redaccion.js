@@ -8,6 +8,8 @@
  * ninguna ha pasado.
  */
 
+import { interpretarModelos } from '../../src/modelos.js';
+
 /** Un `fetch` de mentira que contesta por turnos, y anota lo que le llega. */
 export function fetchDe(respuestas) {
   const llamadas = [];
@@ -32,7 +34,7 @@ export const respuestaConTexto = (texto) => ({
 });
 
 export const CONFIGURACION = {
-  clave: 'sk-ant-secreta-9876', modelo: 'claude-haiku-4-5', instruccion: 'Cuenta el día.',
+  clave: 'sk-ant-secreta-9876', modelos: interpretarModelos(), instruccion: 'Cuenta el día.',
 };
 
 export const INSTANTANEA = {

@@ -27,6 +27,16 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Los modelos de la IA, solos (2.13.0).** Todo en `api/src/modelos.js`: cada
+  encargo tiene su familia y su esfuerzo en `TAREAS` —Haiku, Sonnet u Opus— y un
+  encargo nuevo se añade ahí y se pasa como `tarea` a `redactar`. El último de
+  cada familia se guarda en `ia.modelos` (`configuracion`) y lo revisa el cron de
+  la madrugada una vez al mes (`revisarSiToca`), sin cron propio porque
+  Cloudflare los cuenta por cuenta. Uno nuevo solo entra si contesta; si no, se
+  reintenta cada día. El selector de Ajustes se retiró y `ia.modelo` ya no se
+  lee. **Los modelos de ahora piensan y eso cuenta en `max_tokens`**: `intentar`
+  suma `MARGEN_PARA_PENSAR` al tope de cada encargo. Queda: si una familia cambia
+  la forma de su identificador (`leerId`), se seguiría con el anterior.
 - **Sin conexión (2.12.0).** Qué funciona y qué no, en `specs/especificacion.md`
   §9. Los adjuntos esperan en `subidas` y sus bytes se conservan en `bytes`
   (IndexedDB, versión 2, `almacen.js`): `subirPendientes` los manda tras la cola

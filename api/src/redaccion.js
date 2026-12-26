@@ -42,19 +42,7 @@ import { IDS_TURNO, TURNOS, conAusencias, cuadroEn, inicioDeVentana, normalizarV
 import { eventosDeFestivos } from './festivos.js';
 import { comensalesDe, limpiarIngrediente } from './compra-reglas.js';
 import { TOPE_DE_CUADERNO, limpiarNota } from './celebraciones-reglas.js';
-
-const ANTHROPIC = 'https://api.anthropic.com/v1';
-const VERSION_API = '2023-06-01';
-
-/** Lista de reserva, y a la vez cadena de repuesto cuando un modelo falla. El
- *  orden es de más barato a más caro: el trabajo es de dos frases. */
-export const MODELOS_DE_RESERVA = [
-  { id: 'claude-haiku-4-5', nombre: 'Claude Haiku 4.5' },
-  { id: 'claude-sonnet-5', nombre: 'Claude Sonnet 5' },
-  { id: 'claude-opus-5', nombre: 'Claude Opus 5' },
-];
-
-export const MODELO_POR_DEFECTO = MODELOS_DE_RESERVA[0].id;
+import { TAREAS, cadenaDeModelos, intentar, interpretarModelos, modelosPublicos } from './modelos.js';
 
 export const INSTRUCCION_POR_DEFECTO = [
   'Eres quien escribe los recados de una familia. Te doy lo que hay en un día o',
@@ -597,7 +585,6 @@ const MESES = [
 
 const CLAVES = {
   clave: 'ia.clave',
-  modelo: 'ia.modelo',
   instruccion: 'ia.instruccion',
   regalo: 'ia.regalo',
   felicitacion: 'ia.felicitacion',
@@ -617,7 +604,8 @@ export async function leerConfiguracion(db) {
   return {
     clave: clave?.valor || '',
     guardada_en: clave?.actualizado_en || null,
-    modelo: filas.get(CLAVES.modelo)?.valor || MODELO_POR_DEFECTO,
+    // Fuera de `CLAVES` a propósito: los pone la revisión del mes, nadie a mano.
+    modelos: interpretarModelos(filas.get('ia.modelos')?.valor),
     instruccion: filas.get(CLAVES.instruccion)?.valor || INSTRUCCION_POR_DEFECTO,
     regalo: filas.get(CLAVES.regalo)?.valor || INSTRUCCION_REGALO_POR_DEFECTO,
     felicitacion: filas.get(CLAVES.felicitacion)?.valor || INSTRUCCION_FELICITACION_POR_DEFECTO,
@@ -640,7 +628,9 @@ export function configuracionPublica(configuracion) {
     hay_clave: Boolean(configuracion.clave),
     cola: configuracion.clave ? configuracion.clave.slice(-4) : null,
     guardada_en: configuracion.guardada_en,
-    modelo: configuracion.modelo,
+    ...modelosPublicos(configuracion.modelos),
+    // Lo leen las aplicaciones anteriores a la 2.13.0, que lo elegían.
+    modelo: configuracion.modelos.familias.haiku.id,
     instruccion: configuracion.instruccion,
     regalo: configuracion.regalo,
     felicitacion: configuracion.felicitacion,
@@ -678,39 +668,6 @@ export async function guardarConfiguracion(db, persona, campos = {}) {
   }
   if (escrituras.length) await db.batch(escrituras);
   return leerConfiguracion(db);
-}
-
-// ------------------------------------------------------------------ Modelos --
-
-/** El configurado primero y el resto detrás, sin repetirlo. */
-export function cadenaDeModelos(modelo) {
-  const reserva = MODELOS_DE_RESERVA.map((m) => m.id);
-  const primero = modelo || MODELO_POR_DEFECTO;
-  return [primero, ...reserva.filter((id) => id !== primero)];
-}
-
-/**
- * Los modelos que Anthropic ofrece a esa cuenta. Si no contesta —o no hay
- * clave— se devuelve la lista de reserva, que es la misma por la que baja la
- * redacción cuando un modelo falla.
- */
-export async function modelosDisponibles(clave, buscar = fetch) {
-  if (!clave) return { modelos: MODELOS_DE_RESERVA, de: 'reserva' };
-
-  try {
-    const respuesta = await buscar(`${ANTHROPIC}/models?limit=100`, {
-      headers: { 'x-api-key': clave, 'anthropic-version': VERSION_API },
-    });
-    if (!respuesta.ok) return { modelos: MODELOS_DE_RESERVA, de: 'reserva' };
-
-    const datos = await respuesta.json();
-    const modelos = (datos.data || [])
-      .map((m) => ({ id: m.id, nombre: m.display_name || m.id }))
-      .filter((m) => m.id);
-    return modelos.length ? { modelos, de: 'anthropic' } : { modelos: MODELOS_DE_RESERVA, de: 'reserva' };
-  } catch {
-    return { modelos: MODELOS_DE_RESERVA, de: 'reserva' };
-  }
 }
 
 // -------------------------------------------------------------- El material --
@@ -1579,65 +1536,6 @@ function aniosQueCumple(persona, hoy) {
 
 // ----------------------------------------------------------------- Llamada --
 
-async function intentar({ clave, modelo, instruccion, material, tope, buscar }) {
-  const arranque = Date.now();
-  const cuerpo = {
-    model: modelo,
-    max_tokens: tope || TOPE_DE_SALIDA,
-    system: instruccion,
-    messages: [{
-      role: 'user',
-      // La nota —«es dentro de tres días: cuéntalo en futuro»— va entre el
-      // título y la lista, para que el tiempo verbal no dependa de que la
-      // instrucción editable de Ajustes lo diga.
-      content: [material.titulo, material.nota, ...material.lineas].filter(Boolean).join('\n'),
-    }],
-  };
-
-  // Sin parámetros de muestreo ni de razonamiento: los modelos nuevos rechazan
-  // `temperature` y `budget_tokens` con un 400, y para dos frases no hacen falta.
-  const respuesta = await buscar(`${ANTHROPIC}/messages`, {
-    method: 'POST',
-    headers: {
-      'x-api-key': clave,
-      'anthropic-version': VERSION_API,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(cuerpo),
-  });
-
-  const ms = Date.now() - arranque;
-  const datos = await respuesta.json().catch(() => ({}));
-
-  if (!respuesta.ok) {
-    return {
-      modelo,
-      ms,
-      estado: respuesta.status,
-      tipo: datos?.error?.type || 'error',
-      mensaje: datos?.error?.message || `la API respondió ${respuesta.status}`,
-    };
-  }
-
-  // Un rechazo por política llega con 200 y sin texto útil: cuenta como intento
-  // fallido y se prueba con el siguiente modelo.
-  if (datos.stop_reason === 'refusal') {
-    return { modelo, ms, estado: 200, tipo: 'refusal', mensaje: 'el modelo declinó redactarlo' };
-  }
-
-  const texto = (datos.content || [])
-    .filter((bloque) => bloque.type === 'text')
-    .map((bloque) => bloque.text)
-    .join('')
-    .trim();
-
-  if (!texto) {
-    return { modelo, ms, estado: 200, tipo: 'vacio', mensaje: 'la respuesta no traía texto' };
-  }
-
-  return { modelo, ms, estado: 200, texto, uso: datos.usage || null, cortado: datos.stop_reason === 'max_tokens' };
-}
-
 /**
  * Redacta bajando por la cadena de modelos hasta que uno conteste.
  *
@@ -1645,11 +1543,14 @@ async function intentar({ clave, modelo, instruccion, material, tope, buscar }) 
  * milisegundos de cada intento—, que es lo que se enseña al probar desde
  * Ajustes. Sin eso, un fallo de configuración se investiga a ciegas.
  *
+ * `tarea` dice de qué encargo se trata, y de ahí salen la familia del modelo y
+ * cuánto se le deja pensar (`TAREAS`, en `modelos.js`).
+ *
  * `instruccion` es el encargo, y cada función tiene el suyo: contar un día o
  * proponer un regalo. Sin ella se usa el de contar, que es el que la
  * configuración llama así desde que era el único.
  */
-export async function redactar({ configuracion, material, instruccion, tope, buscar = fetch }) {
+export async function redactar({ configuracion, material, instruccion, tarea = 'contar', tope, buscar = fetch }) {
   if (!configuracion.clave) {
     return { texto: null, modelo: null, intentos: [], motivo: 'no hay clave configurada' };
   }
@@ -1658,20 +1559,20 @@ export async function redactar({ configuracion, material, instruccion, tope, bus
   }
 
   const intentos = [];
-  for (const modelo of cadenaDeModelos(configuracion.modelo)) {
-    let intento;
-    try {
-      intento = await intentar({
-        clave: configuracion.clave,
-        modelo,
-        instruccion: instruccion || configuracion.instruccion || INSTRUCCION_POR_DEFECTO,
-        material,
-        tope,
-        buscar,
-      });
-    } catch (error) {
-      intento = { modelo, ms: null, estado: null, tipo: 'red', mensaje: String(error.message || error) };
-    }
+  // La nota —«es dentro de tres días: cuéntalo en futuro»— va entre el título y
+  // la lista, para que el tiempo verbal no dependa de que la instrucción
+  // editable de Ajustes lo diga.
+  const contenido = [material.titulo, material.nota, ...material.lineas].filter(Boolean).join('\n');
+  for (const modelo of cadenaDeModelos(tarea, configuracion.modelos)) {
+    const intento = await intentar({
+      clave: configuracion.clave,
+      modelo,
+      instruccion: instruccion || configuracion.instruccion || INSTRUCCION_POR_DEFECTO,
+      contenido,
+      tope: tope || TOPE_DE_SALIDA,
+      esfuerzo: TAREAS[tarea].esfuerzo,
+      buscar,
+    });
 
     intentos.push(intento);
     if (intento.texto) return { texto: intento.texto, modelo, intentos, cortado: intento.cortado };
