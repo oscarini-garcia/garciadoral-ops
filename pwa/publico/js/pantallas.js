@@ -167,7 +167,7 @@ function guardarAlVolver(capa, verbo) {
 /** Lo que hay puesto en un formulario, para saber si ha cambiado. Lo que no se
  *  lea en sus controles se dice con `data-puesto`. */
 function loPuesto(nodo) {
-  const escrito = [...nodo.querySelectorAll('input:not([type="search"]), textarea, select')]
+  const escrito = [...nodo.querySelectorAll('input:not([type="search"]), textarea:not(.rt-escribe), select')]
     .map((c) => (c.type === 'checkbox' ? c.checked : c.value));
   // Los días del calendario no: la fecha elegida ya la dice su botón.
   const elegido = [...nodo.querySelectorAll('[aria-pressed="true"]:not(.calendario-dia), [aria-checked="true"], .fecha-boton, .paso span, .lio-dia-nombre')]

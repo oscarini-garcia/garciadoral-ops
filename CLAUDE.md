@@ -27,15 +27,23 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
-- **La IA no se corta al cambiar de aplicación (2.15.2).** iOS cierra la conexión
+- **La receta, en texto (2.16.0).** Decidido como A1 · B1 · C1 · D1 en
+  `specs/propuesta-receta-en-texto.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §6. `abrirReceta` (`vistas/cenas.js`)
+  es la única pantalla de una receta: se retiraron el formulario con recuadros
+  (`abrirFormularioReceta`), la pantalla de solo leer y `senalarLineas`. Las
+  piezas son `dato` y `lineas` (`vistas/receta-texto.js`), y qué se pinta lo dice
+  `receta-cambios.js`. El cuadro de escribir lleva `.rt-escribe` y no cuenta en
+  `loPuesto`: lo escrito va en `data-puesto`. Lo que más abajo diga del formulario
+  de una receta es de antes de esto. Queda: ver en el teléfono el teclado al
+  tocar una línea y si al desplazar se tocan sin querer.
+- **La IA no se corta al cambiar de aplicación (2.16.0).** iOS cierra la conexión
   al irse: `conEncargo` (`api/src/encargos.js`, tabla `encargo`, migración
   `0042`) termina lo pedido y lo guarda, y `esperarEncargo`
   (`pwa/publico/js/encargo.js`) lo recoge con el mismo identificador. Solo lo usa
   `/api/cena/receta`; otro encargo largo se envuelve igual. Cloudflare solo da
   unos 30 segundos después de irse el teléfono: lo que no quepa se retoma al
   volver. Queda: probarlo en el teléfono.
-- **La receta en texto.** Ronda abierta en `specs/propuesta-receta-en-texto.html`,
-  sin decidir.
 - **Afinar una receta, hablando (2.15.0).** Decidido como A1 · B3 · C2 · D1 · E1
   en `specs/propuesta-afinar-la-receta.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. La barra es

@@ -1665,15 +1665,40 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .receta-cuando { margin: 0 0 8px; }
 .receta-ajustar { flex: 1 0 100%; display: flex; flex-direction: column; gap: 6px; padding-bottom: 4px; }
 .receta-ajustar[hidden] { display: none; }
-.receta-para input { width: 92px; text-align: center; font-variant-numeric: tabular-nums; }
-.campo-fila > .receta-para { margin-left: auto; }
+/* La receta como texto: sin recuadros, y cada línea se corrige tocándola. */
+.receta-texto { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; font-size: 17px; line-height: 1.45; }
+.receta-texto .grupo-titulo { padding: 0; margin: 0; font-weight: 400; }
+.rt-linea, .rt-escribe { display: block; width: calc(100% + 16px); margin: 0 -8px; padding: 5px 8px; border-radius: 8px; }
+.rt-linea { min-height: 34px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; cursor: text; }
+.rt-linea:active { background: var(--paper-3); }
+.rt-linea[data-vacia="si"] { color: var(--ink-faint); }
+.rt-escribe { border: 0; background: var(--grupo); box-shadow: 0 0 0 1.5px var(--tinta); color: var(--ink); font: inherit; letter-spacing: inherit; resize: none; overflow: hidden; }
+.rt-escribe:focus { outline: none; }
+.rt-escribe::placeholder { color: var(--ink-faint); }
+.rt-nombre { font-family: var(--serif); font-weight: 500; font-size: 30px; line-height: 1.15; letter-spacing: -.01em; }
+.rt-suave { font-size: 15px; line-height: 1.4; color: var(--ink-soft); }
+.rt-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.rt-cabeza > .rt-dato { min-width: 88px; }
+.receta-para input { width: 52px; min-height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.receta-para button { background: var(--paper-3); border-radius: 50%; color: var(--tinta); }
+.receta-para > span { margin-right: 6px; }
+.rt-apartado { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.rt-lista { margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+ol.rt-lista > li { position: relative; padding-left: 26px; }
+ol.rt-lista > li:not(.rt-quitada) { counter-increment: paso; }
+ol.rt-lista > li:not(.rt-quitada)::before { content: counter(paso) '.'; position: absolute; left: 0; top: 5px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rt-quitada { padding-block: 5px; }
+.rt-anadir { min-height: 36px; }
+.rt-dicho { display: flex; align-items: baseline; gap: 16px; }
+.rt-dicho > span { flex: none; width: 84px; font-size: 15px; color: var(--ink-soft); }
+.rt-dicho > .rt-dato { flex: 1; min-width: 0; }
+.rt-apartado > .seg { display: flex; margin-top: 6px; }
+.rt-apartado > .seg button { flex: 1; }
+/* Lo que ha cambiado la última petición: en otro color, y lo quitado, tachado. */
+.receta-texto ins, .receta-texto .cambiado { color: var(--aviso); font-weight: 600; text-decoration: none; }
+.receta-texto del { color: var(--ink-soft); text-decoration: line-through; }
 /* Lo que dirá el menú de ese plato, y cambia a la vez que la receta. */
-.receta-menu { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); }
-.receta-menu[hidden] { display: none; }
-.receta-menu > div { flex: 1; min-width: 0; }
-.receta-menu p { margin: 0; overflow-wrap: anywhere; }
-.receta-menu-nota { margin-top: 3px; font-size: 15px; line-height: 1.4; color: var(--ink-soft); white-space: pre-line; }
-.receta-menu.cambiado { background: var(--tinta-suave); }
+.receta-menu { padding: 9px 14px; background: var(--grupo); border: 1px solid var(--line); border-radius: var(--radio); }
 
 /* La conversación con la que se afina, al pie de la receta y siempre a mano. */
 .afinar { flex: none; display: flex; flex-direction: column; min-height: 0; max-height: 46%; padding: 8px max(16px, calc((100% - var(--ancho)) / 2)); background: var(--paper); border-top: 1px solid var(--line); }
@@ -1705,8 +1730,6 @@ table.presupuesto td:not(:first-child) { text-align: right; }
 .afinar-escribir ::placeholder { color: var(--ink-soft); }
 .afinar-escribir .icono-accion { border-radius: 50%; background: var(--tinta); color: var(--paper); }
 .afinar-escribir .icono-accion:disabled { background: var(--paper-3); color: var(--ink-faint); }
-.afinar-abrir { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 36px; text-align: left; font-size: 17px; color: var(--ink-soft); }
-.afinar-abrir .icono-svg svg { width: 17px; height: 17px; color: var(--tinta); }
 /* Mientras se escribe en la receta con el teclado abierto, el sitio es para ella. */
 @media (pointer: coarse) {
   .capa:has(> .desplazador :is(input, textarea):focus) > .afinar { display: none; }
@@ -2089,12 +2112,6 @@ body.con-hoja .avisos { bottom: calc(20px + env(safe-area-inset-bottom)); }
 .campo textarea { min-height: 76px; resize: vertical; width: 100%; }
 .campo textarea.crece { resize: none; overflow: hidden; line-height: 1.35; overflow-wrap: break-word; }
 .campo textarea.crece[rows="1"] { min-height: 28px; }
-/* Lo que ha cambiado la IA, hasta que se toca. */
-.campo.con-senal { position: relative; }
-.campo.con-senal textarea { position: relative; }
-.senal-de-lineas { position: absolute; font-size: 17px; line-height: 1.35; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; pointer-events: none; -webkit-user-select: none; user-select: none; }
-.senal-de-lineas mark { color: transparent; background: var(--tinta-suave); border-radius: 4px; }
-.campo :is(input, textarea).cambiado { background: var(--tinta-suave); border-radius: 4px; }
 .campo input:focus, .campo textarea:focus { outline: none; }
 .campo ::placeholder { color: var(--ink-faint); opacity: .75; }
 .campos > .campo-fila { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 48px; padding-block: 8px; }

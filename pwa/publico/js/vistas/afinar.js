@@ -1,8 +1,7 @@
 /**
- * La conversación con la que se afina una receta: una barra al pie de su
- * formulario, con lo hablado justo encima (`specs/propuesta-afinar-la-receta.html`,
+ * La conversación con la que se afina una receta: una barra al pie de ella, con lo hablado justo encima (`specs/propuesta-afinar-la-receta.html`,
  * A1 · D1). Aquí está solo lo que se ve; qué se pide y qué se aplica lo decide
- * quien la pone (`abrirFormularioReceta`).
+ * quien la pone (`abrirReceta`).
  */
 import { botonIcono, crecerConTexto, el, icono, vaciar } from '../ui.js';
 import { toque } from '../native.js';
@@ -117,7 +116,6 @@ export function conversacion(capa, { alPedir, estado }) {
     nodo,
     actualizar,
     abrir,
-    enfocar: () => cuadro.focus({ preventScroll: true }),
     vaciarCuadro: () => { cuadro.value = ''; medir(); actualizar(); },
     devolver: (texto) => { if (!cuadro.value.trim()) { cuadro.value = texto; medir(); } actualizar(); },
     ocupar: (si) => { ocupada = si; nodo.dataset.ocupada = si ? 'si' : 'no'; actualizar(); },
@@ -143,10 +141,3 @@ export function conversacion(capa, { alPedir, estado }) {
     reponer: (nodos) => { nodos.forEach(anadir); },
   };
 }
-
-/** La misma barra donde la receta solo se lee: abre el formulario ya hablando. */
-export const barraParaAfinar = (capa, alTocar) => capa.desplazador.after(el('div', { class: 'afinar', 'data-altura': 'cerrada' }, [
-  el('div', { class: 'afinar-escribir' }, [
-    el('button', { class: 'afinar-abrir', type: 'button', onclick: () => { toque(); alTocar(); } }, [icono('destello'), 'Qué cambiarías']),
-  ]),
-]));

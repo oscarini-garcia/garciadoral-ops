@@ -82,11 +82,18 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - **la barra** está al pie, con lo hablado justo encima: cerrada, a media altura o entera. Sin receta dice «Cómo la quieres» y ofrece «Escribirla con IA»; ya escrita, «Qué cambiarías», con atajos. También está en la receta que solo se lee, y abre el formulario ya hablando;
 - **la IA recuerda** lo pedido antes, contesta en una frase qué ha cambiado y, si algo se entiende de dos maneras, pregunta con respuestas de un toque. Una respuesta cortada se descarta entera;
 - un cambio corrige a la vez ingredientes, pasos, minutos, cómo se cocina, para cuántos, cuándo se hace, etiquetas y, si deja de ser verdad, el nombre y la nota. Al escribirla o completarla, lo que ya estaba puesto se respeta;
-- **se aplica en el acto** y sale señalado. Cada respuesta lleva un icono que vuelve a como estaba antes de ella, y se lleva lo pedido después; lo deshecho se puede rehacer hasta la siguiente petición;
+- **se aplica en el acto** y sale en otro color (abajo). Cada respuesta lleva un icono que vuelve a como estaba antes de ella, y se lleva lo pedido después; lo deshecho se puede rehacer hasta la siguiente petición;
 - **«Para cuántos»** lleva − y +, y ajusta en proporción los ingredientes y la cantidad del menú, sin IA ni conexión (`pwa/publico/js/receta-cantidades.js`). Los pasos solo los corrige la IA: si nombran cantidades para otros, se dice y se ofrece «Poner los pasos al día». Un solo ingrediente se cambia hablando o escribiéndolo;
 - **«Cuándo se hace»** es una frase para toda la receta, y se copia a la nota del plato;
 - **«En el menú»**, arriba, solo si se abrió desde un plato: su cantidad y su nota, que cambian a la vez que la receta, se corrigen con el lápiz y se guardan con ella. En los demás platos con la misma receta no cambia nada. La compra tampoco cambia sola: si ya estaba hecha, el plato ofrece «Repasar la compra».
-- **sigue aunque se cambie de aplicación** (2.15.2): el teléfono pone un identificador al encargo, el Worker lo termina y lo guarda un día (tabla `encargo`, `api/src/encargos.js`), y al volver se recoge con el mismo (`pwa/publico/js/encargo.js`). Si se quedó a medias, se retoma. Cerrar la aplicación del todo sí pierde lo hablado.
+- **sigue aunque se cambie de aplicación** (2.16.0): el teléfono pone un identificador al encargo, el Worker lo termina y lo guarda un día (tabla `encargo`, `api/src/encargos.js`), y al volver se recoge con el mismo (`pwa/publico/js/encargo.js`). Si se quedó a medias, se retoma. Cerrar la aplicación del todo sí pierde lo hablado.
+
+**La receta es un texto** (2.16.0; `specs/propuesta-receta-en-texto.html`, A1 · B1 · C1 · D1), y no un formulario con recuadros. Leerla, corregirla y afinarla son la misma pantalla:
+
+- **tocar una línea** la escribe ahí mismo (`pwa/publico/js/vistas/receta-texto.js`). Intro abre la siguiente, vaciarla la quita y pegar varias las reparte. Vale también para el nombre, los minutos, cuándo se hace, la nota, lo que dice el menú y los demás datos;
+- **lo que cambia una petición** va en otro color, solo las palabras distintas, y lo quitado, tachado (`pwa/publico/js/receta-cambios.js`). Un paso reescrito entero sale entero en color, sin el de antes;
+- **el color dura** hasta la petición siguiente, hasta corregir esa línea a mano o hasta cambiar para cuántos es;
+- una que ya existe se guarda al salir; una nueva lleva «Crear».
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 

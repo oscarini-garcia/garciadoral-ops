@@ -34,7 +34,7 @@ import {
 } from '../compra.js';
 
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
-import { abrirElegirReceta, abrirFormularioReceta, abrirReceta } from './cenas.js';
+import { abrirElegirReceta, abrirReceta } from './cenas.js';
 import { abrirQuienViene } from './comensales.js';
 import { campoDeQuienTrae } from './quien-lo-trae.js';
 import { avisoDeOtrosAnios, filaDeComoFue, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
@@ -513,7 +513,7 @@ function abrirPlato(ctx, eventoId, id) {
       } else {
         deReceta.append(filaConFlecha('Receta', () => {
           toque();
-          abrirFormularioReceta(ctx, null, {
+          abrirReceta(ctx, null, {
             ...delPlato, plato: { ...delPlato.plato, nombre: nombre.value.trim() }, alElegir: enlazar,
           });
         }, { nota: 'Añadir' }));
