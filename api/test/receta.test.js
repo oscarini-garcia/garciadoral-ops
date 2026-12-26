@@ -119,5 +119,8 @@ test('la conversación trae qué ha cambiado y el resumen del menú, o una pregu
   assert.deepEqual(interpretarConversa('PREGUNTA: ¿Más corta o con menos cosas?\nOPCIONES: Más corta | Menos cosas'), {
     ingredientes: [], pasos: [], tiempo: null, pregunta: '¿Más corta o con menos cosas?', opciones: ['Más corta', 'Menos cosas'],
   });
+  assert.deepEqual(interpretarConversa('RESPUESTA: Sí: salen 240 g por persona.'), {
+    ingredientes: [], pasos: [], tiempo: null, pregunta: 'Sí: salen 240 g por persona.', opciones: [],
+  });
   assert.deepEqual(interpretarConversa('DICE: No puedo.').ingredientes, []);
 });

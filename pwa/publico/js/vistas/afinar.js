@@ -102,8 +102,8 @@ export function conversacion(capa, { alPedir, estado }) {
     mio: (texto) => anadir(el('p', { class: 'afinar-mio', texto })),
     /** Lo que contesta la IA. `alDeshacer` lleva su icono, y `opciones` son
      *  respuestas de un toque a lo que pregunta. */
-    suyo: (texto, { alDeshacer = null, opciones = [], pensando = false } = {}) => {
-      const burbuja = el('div', { class: 'afinar-suyo', 'data-pensando': pensando ? 'si' : 'no' }, [
+    suyo: (texto, { alDeshacer = null, opciones = [] } = {}) => {
+      const burbuja = el('div', { class: 'afinar-suyo' }, [
         el('p', { texto }),
         alDeshacer ? botonIcono('deshacer', { etiqueta: 'Deshacer este cambio', onclick: () => { toque(); alDeshacer(); } }) : null,
       ]);
@@ -112,6 +112,21 @@ export function conversacion(capa, { alPedir, estado }) {
           class: 'boton-mini', type: 'button', onclick: () => { if (!ocupada) { toque(); alPedir(o, o); } },
         }, [o]))));
       }
+      return anadir(burbuja);
+    },
+    /** Mientras contesta: tres puntos que se mueven y, si tarda, los segundos que
+     *  lleva. Quien la pide la quita. */
+    pensando: () => {
+      const cuanto = el('span', { class: 'afinar-segundos', 'aria-hidden': 'true' });
+      const burbuja = el('div', { class: 'afinar-suyo afinar-pensando' }, [
+        'Pensando', el('span', { class: 'afinar-puntos', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')]), cuanto,
+      ]);
+      const inicio = Date.now();
+      const reloj = setInterval(() => {
+        if (!burbuja.isConnected) { clearInterval(reloj); return; }
+        const van = Math.round((Date.now() - inicio) / 1000);
+        if (van >= 5) cuanto.textContent = `${van} s`;
+      }, 1000);
       return anadir(burbuja);
     },
     /** La línea de lo deshecho, con su vuelta atrás. */

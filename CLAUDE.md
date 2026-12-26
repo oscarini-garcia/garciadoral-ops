@@ -34,6 +34,10 @@ pendiente. El hook lo inyecta al final del mapa.
   barra de flechas y visto la pone iOS: la quita `@capacitor/keyboard`
   (`resize: none`) y **solo llega con una build nueva desde el Mac**, la 4. Queda:
   archivarla, y confirmar las dos cosas en el teléfono.
+- **Preguntar no es cambiar (2.16.1).** En la conversación de una receta, una
+  pregunta vuelve como `RESPUESTA:` y viaja en `pregunta` sin opciones, así que
+  no reescribe nada y tarda menos. La espera es `charla.pensando()`. Queda: ver
+  con preguntas de verdad si la IA las distingue de un encargo.
 - **La receta, en texto (2.16.0).** Decidido como A1 · B1 · C1 · D1 en
   `specs/propuesta-receta-en-texto.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. `abrirReceta` (`vistas/cenas.js`)

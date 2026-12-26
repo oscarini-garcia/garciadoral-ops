@@ -23,6 +23,7 @@ export const NOVEDADES = [
     titulo: 'Sitio para escribir',
     lineas: [
       'Con el teclado abierto se esconde la barra de abajo y la cabecera se queda en su sitio.',
+      'Al afinar una receta se ve que la IA está pensando, y si solo le preguntas algo contesta antes.',
     ],
   },
   {

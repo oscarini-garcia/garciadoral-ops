@@ -967,7 +967,7 @@ export function abrirReceta(ctx, id, { plato = null, comensales = null, alElegir
       charla.vaciarCuadro();
       ocupada = true;
       charla.ocupar(true);
-      const espera = charla.suyo(hace === 'escribir' ? 'Escribiendo la receta…' : 'Cambiando la receta…', { pensando: true });
+      const espera = charla.pensando();
       let contestado;
       let fallo = null;
       try {

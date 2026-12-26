@@ -326,8 +326,10 @@ export const INSTRUCCION_CONVERSA_POR_DEFECTO = [
   ...RECETA_ENTERA,
   'Hablas con quien cocina, así que delante de todo escribe una línea «DICE: …»:',
   'una frase corta, tratándole de tú, con lo que has cambiado y sus cifras, como',
-  '«Quito la nata y subo la leche a 2,25 l». Si no pide un cambio sino que',
-  'pregunta algo, contéstalo ahí en dos frases y devuelve la receta idéntica.',
+  '«Quito la nata y subo la leche a 2,25 l».',
+  'Si no pide un cambio sino que pregunta algo, no escribas la receta: responde',
+  'solo con una línea «RESPUESTA: …», en dos frases, con las cifras que hagan',
+  'falta y sin decir que has cambiado nada. Si ves algo que corregir, propónlo.',
   'Después de las cinco líneas y antes de «INGREDIENTES» añade «CUANDO: …», qué',
   'se hace cada día si no se hace todo el mismo («Hornear la víspera, regenerar',
   'el mismo día», o con sus fechas si ya las usan), y vacía si se hace todo en el',
@@ -469,7 +471,7 @@ export function interpretarReceta(texto) {
 }
 
 const LO_QUE_SE_DICE = {
-  DICE: ['dice', 400], PREGUNTA: ['pregunta', 300], OPCIONES: ['opciones', 300], CUANDO: ['cuando', 200],
+  DICE: ['dice', 400], RESPUESTA: ['respuesta', 900], PREGUNTA: ['pregunta', 300], OPCIONES: ['opciones', 300], CUANDO: ['cuando', 200],
   MENU: ['menu_cantidad', 60], 'NOTA MENU': ['menu_nota', 500], 'NOTA RECETA': ['nota', 1800],
 };
 
@@ -482,13 +484,16 @@ export function interpretarConversa(texto) {
   const resto = [];
   for (const linea of String(texto || '').split('\n')) {
     const llana = linea.normalize('NFD').replace(/\p{M}/gu, '');
-    const clave = llana.match(/^[\s*]*(DICE|PREGUNTA|OPCIONES|CUANDO|MENU|NOTA (?:DEL? )?(?:LA )?(?:MENU|RECETA))[*\s]*:/)?.[1]
+    const clave = llana.match(/^[\s*]*(DICE|RESPUESTA|PREGUNTA|OPCIONES|CUANDO|MENU|NOTA (?:DEL? )?(?:LA )?(?:MENU|RECETA))[*\s]*:/)?.[1]
       .replace(/ (?:DEL? )?(?:LA )?(?=MENU|RECETA)/, ' ');
     if (!clave) { resto.push(linea); continue; }
     const [campo, tope] = LO_QUE_SE_DICE[clave];
     const valor = linea.slice(linea.indexOf(':') + 1).replace(/\*\*/g, '').trim().replace(/^«([^»]*)»$/, '$1');
     if (valor.length <= tope) extra[campo] = /^([-–—]|vac[ií]a?|nada|ningun[oa])?\.?$/i.test(valor) ? '' : valor.replace(/\s*¶\s*/g, '\n');
   }
+  // Lo que solo se contesta viaja como una pregunta sin opciones: el teléfono la
+  // enseña y no toca la receta.
+  if (extra.respuesta) return { ingredientes: [], pasos: [], tiempo: null, pregunta: extra.respuesta, opciones: [] };
   if (extra.pregunta) {
     const opciones = (extra.opciones || '').split('|').map((o) => o.trim()).filter((o) => o && o.length <= 60).slice(0, 3);
     return { ingredientes: [], pasos: [], tiempo: null, pregunta: extra.pregunta, opciones };

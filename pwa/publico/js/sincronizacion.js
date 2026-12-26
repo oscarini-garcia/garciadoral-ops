@@ -729,6 +729,7 @@ function recetaCambiadaDeMuestra(borrador) {
       cuando: 'Hacer la víspera, calentar el mismo día', dice: 'La dejas hecha la víspera y el mismo día solo la calientas.',
     };
   }
+  if (/\?$/.test(pide.trim())) return { ingredientes: [], pasos: [], pregunta: 'Sí, cuadran para los que sois.', opciones: [] };
   if (/sencilla/i.test(pide)) return { ingredientes: [], pasos: [], pregunta: '¿Con menos pasos o con menos ingredientes?', opciones: ['Menos pasos', 'Menos ingredientes'] };
   return {
     dice: 'La hago con coliflor.', nombre: `${borrador.nombre} (otra)`, como: 'Horno', etiquetas: 'ligera', tiempo: 25,
