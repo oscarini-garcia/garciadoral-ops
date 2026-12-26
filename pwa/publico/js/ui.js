@@ -85,6 +85,9 @@ export function avatar(persona, clase = 'avatar') {
  * un botón no consigue.
  */
 const ICONOS = {
+  arriba: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  deshacer: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  rehacer: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
   editar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   compartir: '<path d="M12 3v13"/><path d="m8 7 4-4 4 4"/><path d="M4 13v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/>',
   borrar: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/>'

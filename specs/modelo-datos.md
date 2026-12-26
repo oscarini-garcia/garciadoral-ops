@@ -198,6 +198,8 @@ Lo decidido está en `compra-y-comidas-con-invitados.md`. Migración `0034`. Son
 
 **Heredan la visibilidad del evento.** Quien no ve la comida no recibe su menú ni su compra, y tampoco puede escribir en ellos: el Worker lo comprueba al enviar y al recibir.
 
+**La receta gana una columna más, `cuando`** (migración `0041`): una frase con qué se hace cada día, que se copia a la nota del plato.
+
 **La receta gana tres columnas**: `para_invitados`, que la deja fuera de las propuestas de diario; y `raciones` con `ingredientes_datos`, la lista con cantidades que se calcula de los ingredientes escritos y se vacía cuando ese texto cambia.
 
 ### 2.11 El enlace de Claude

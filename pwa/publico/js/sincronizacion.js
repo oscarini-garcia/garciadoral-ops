@@ -11,6 +11,7 @@
  * sencillamente no lo trae y desaparece de su dispositivo.
  */
 
+import { cantidadEnProporcion, lineaEnProporcion } from './receta-cantidades.js';
 import {
   clavesDeBytes, guardarBytes, guardarConCambios, guardarDocumento, guardarInstantanea, guardarSubida, leerBytes,
   leerCola, leerDocumento, leerInstantanea, leerSubidas, quitarBytes, quitarSubida, vaciarCola,
@@ -712,12 +713,24 @@ function recetaCambiadaDeMuestra(borrador) {
   const lineas = (texto) => String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
   const ingredientes = lineas(borrador.ingredientes);
   const pasos = lineas(borrador.pasos);
-  const factor = borrador.ajustar_desde ? Number(borrador.raciones) / borrador.ajustar_desde : 0;
-  if (factor) {
-    return { ingredientes: ingredientes.map((i) => i.replace(/^\d+/, (n) => Math.ceil(n * factor))), pasos, tiempo: 50 };
+  const pide = borrador.orientacion || '';
+  const para = Number(/^para (\d+)$/i.exec(pide)?.[1]);
+  if (para) {
+    const factor = para / Number(borrador.raciones);
+    return {
+      ingredientes: ingredientes.map((i) => lineaEnProporcion(i, factor)), pasos, tiempo: 50, raciones: para,
+      dice: `Todo para ${para}.`, menu_cantidad: cantidadEnProporcion(borrador.menu?.cantidad, factor),
+    };
   }
+  if (/v[ií]spera/i.test(pide)) {
+    return {
+      ingredientes, pasos: [...pasos, 'Calentar tapado antes de servir.'], tiempo: Number(borrador.tiempo) || null,
+      cuando: 'Hacer la víspera, calentar el mismo día', dice: 'La dejas hecha la víspera y el mismo día solo la calientas.',
+    };
+  }
+  if (/sencilla/i.test(pide)) return { ingredientes: [], pasos: [], pregunta: '¿Con menos pasos o con menos ingredientes?', opciones: ['Menos pasos', 'Menos ingredientes'] };
   return {
-    nombre: `${borrador.nombre} (otra)`, como: 'Horno', etiquetas: 'ligera', tiempo: 25,
+    dice: 'La hago con coliflor.', nombre: `${borrador.nombre} (otra)`, como: 'Horno', etiquetas: 'ligera', tiempo: 25,
     ingredientes: ['1 coliflor', ...ingredientes.slice(1)], pasos: ['Asar la coliflor media hora.', ...pasos.slice(1)],
   };
 }

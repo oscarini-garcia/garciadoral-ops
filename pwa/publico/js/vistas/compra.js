@@ -469,6 +469,26 @@ function abrirPlato(ctx, eventoId, id) {
     // Sin ella la fila es la misma y dice «Añadir»
     // (`specs/propuesta-receta-en-un-plato.html`, A1).
     let enlazada = false;
+    let otraCompra = false;
+    // Lo que la receta enseña y corrige de este plato: arranca de lo que haya
+    // escrito aquí, y al guardarla lo deja también en estos campos.
+    const delPlato = {
+      plato: {
+        id, nombre: nombre.value.trim() || plato?.nombre, dia: String(eventoPorId(ctx, eventoId)?.inicio || '').slice(0, 10),
+        leer: () => ({ cantidad: cantidad.value.trim(), nota: nota.value.trim() }),
+        alGuardar: async (nuevo) => {
+          if (nuevo.cantidad !== cantidad.value.trim() || nuevo.nota !== nota.value.trim()) {
+            cantidad.value = nuevo.cantidad;
+            nota.value = nuevo.nota;
+            await guardar('plato', id, { cantidad: nuevo.cantidad || null, nota: nuevo.nota || null });
+          }
+          // La compra no cambia sola: si ya estaba hecha, se ofrece repasarla.
+          otraCompra ||= nuevo.otrasCantidades && articulosDe(ctx.vista.datos, eventoId).length > 0;
+          pintarReceta();
+        },
+      },
+      comensales: comensalesDe(eventoPorId(ctx, eventoId)),
+    };
     const deReceta = el('div', { class: 'grupo' });
     const pintarReceta = () => {
       const fresco = (ctx.vista.datos.platos || []).find((p) => p.id === id);
@@ -485,7 +505,7 @@ function abrirPlato(ctx, eventoId, id) {
         deReceta.append(
           filaConFlecha('Receta', () => {
             // Pudo quitarse del recetario desde aquí mismo.
-            if ((ctx.vista.datos.recetas || []).some((r) => r.id === suya.id && r.activo !== false && r.activo !== 0)) abrirReceta(ctx, suya.id);
+            if ((ctx.vista.datos.recetas || []).some((r) => r.id === suya.id && r.activo !== false && r.activo !== 0)) abrirReceta(ctx, suya.id, delPlato);
             else pintarReceta();
           }, { nota: suya.nombre }),
           filaConFlecha('Cambiar de receta', () => abrirElegirReceta(ctx, { actual: suya.id, alElegir: enlazar })),
@@ -494,10 +514,15 @@ function abrirPlato(ctx, eventoId, id) {
         deReceta.append(filaConFlecha('Receta', () => {
           toque();
           abrirFormularioReceta(ctx, null, {
-            plato: { nombre: nombre.value.trim(), cantidad: cantidad.value.trim(), nota: nota.value.trim() },
-            comensales: comensalesDe(eventoPorId(ctx, eventoId)), alElegir: enlazar,
+            ...delPlato, plato: { ...delPlato.plato, nombre: nombre.value.trim() }, alElegir: enlazar,
           });
         }, { nota: 'Añadir' }));
+      }
+      if (otraCompra) {
+        deReceta.append(
+          filaConFlecha('Repasar la compra', () => { toque(); otraCompra = false; pintarReceta(); abrirRepaso(ctx, eventoId); }),
+          el('p', { class: 'pista', texto: 'La receta ha cambiado, y la compra de esta comida ya estaba hecha.' }),
+        );
       }
     };
     if (plato) {

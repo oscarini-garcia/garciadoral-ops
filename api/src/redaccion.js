@@ -292,7 +292,7 @@ export const INSTRUCCION_RECETA_POR_DEFECTO = [
  * ingredientes, unos pasos o unos minutos de la versión anterior
  * (`specs/propuesta-refinar-la-receta.html`, C2).
  */
-export const INSTRUCCION_BORRADOR_POR_DEFECTO = [
+const RECETA_ENTERA = [
   'Escribes o cambias la receta de un plato para una familia que cocina en casa.',
   'Te doy el nombre, para cuántos es, con qué cocinan y lo que ya haya escrito.',
   'Responde siempre con la receta entera y nada más, con esta forma exacta.',
@@ -312,8 +312,41 @@ export const INSTRUCCION_BORRADOR_POR_DEFECTO = [
   'Si la escribes desde cero: sencilla y realista, ocho pasos como mucho, y que',
   'respete la dieta si te la digo; si es para una comida con invitados, piensa en',
   'esa comida y no en un día de diario.',
-  'No preguntes ni expliques nada. En español de España, sin emojis y sin comillas.',
+];
+const ESTILO_DE_RECETA = 'En español de España, sin emojis y sin comillas.';
+
+export const INSTRUCCION_BORRADOR_POR_DEFECTO = [
+  ...RECETA_ENTERA, 'No preguntes ni expliques nada.', ESTILO_DE_RECETA,
 ].join(' ');
+
+/** La misma, cuando se afina conversando (`specs/propuesta-afinar-la-receta.html`):
+ *  además de la receta dice qué ha cambiado, corrige el resumen del plato en el
+ *  menú y, si una petición tiene dos lecturas, pregunta. */
+export const INSTRUCCION_CONVERSA_POR_DEFECTO = [
+  ...RECETA_ENTERA,
+  'Hablas con quien cocina, así que delante de todo escribe una línea «DICE: …»:',
+  'una frase corta, tratándole de tú, con lo que has cambiado y sus cifras, como',
+  '«Quito la nata y subo la leche a 2,25 l». Si no pide un cambio sino que',
+  'pregunta algo, contéstalo ahí en dos frases y devuelve la receta idéntica.',
+  'Después de las cinco líneas y antes de «INGREDIENTES» añade «CUANDO: …», qué',
+  'se hace cada día si no se hace todo el mismo («Hornear la víspera, regenerar',
+  'el mismo día», o con sus fechas si ya las usan), y vacía si se hace todo en el',
+  'día. Si cambian el día, corrige también los pasos que lo nombran y añade los',
+  'que hagan falta para guardar y recalentar.',
+  'Si te doy lo que dice el menú, añade «MENU: …», cuánto se hace en menos de 60',
+  'caracteres («2,5 kg de patata, 1 fuente»), y «NOTA MENU: …»; y si te doy la',
+  'nota de la receta, «NOTA RECETA: …». En las tres corrige solo lo que ya no sea',
+  'verdad y conserva lo demás letra por letra, como quién lo hace o dónde, y los',
+  '«¶», que separan párrafos. Si cambia CUANDO, esa misma frase va en NOTA MENU,',
+  'letra por letra, en lugar de lo que dijera de cuándo se hace.',
+  'Si lo que piden se puede entender de dos maneras que darían recetas distintas,',
+  'no adivines: responde solo con una línea «PREGUNTA: …» y otra «OPCIONES: … |',
+  '…», con dos o tres respuestas de pocas palabras. No preguntes lo que ya esté',
+  'contestado ni lo que puedas decidir sin riesgo.',
+  ESTILO_DE_RECETA,
+].join(' ');
+
+const TURNOS_QUE_SE_RECUERDAN = 8;
 
 /**
  * El material de una receta que se está escribiendo, venga o no del recetario
@@ -333,8 +366,21 @@ export function componerMaterialDeBorrador(instantanea, borrador) {
   };
   const casa = instantanea.cenas_casa || {};
   if (borrador.para_invitados) lineas.push('Es para una comida con invitados.');
-  cuenta('Cuánto se quiere hacer', borrador.cantidad);
-  cuenta('Nota del plato', borrador.nota, 500);
+  const conversa = borrador.conversa === true;
+  const { menu } = borrador;
+  if (conversa) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(borrador.dia || '')) lineas.push(`La comida es el ${formatearFecha(borrador.dia)}.`);
+    if (menu) {
+      lineas.push(`Lo que dice el menú de cuánto se hace: ${texto(menu.cantidad, 60) || 'nada todavía'}`);
+      lineas.push(`La nota del menú: ${texto(menu.nota, 500).replace(/\s*\n\s*/g, ' ¶ ') || 'nada todavía'}`);
+    }
+    // Una nota puede tener párrafos, y aquí cada dato es una línea.
+    if (texto(borrador.nota, 1501).length <= 1500) cuenta('La nota de la receta', String(borrador.nota || '').trim().replace(/\s*\n\s*/g, ' ¶ '), 1800);
+    cuenta('Cuándo se hace', borrador.cuando);
+  } else {
+    cuenta('Cuánto se quiere hacer', borrador.cantidad);
+    cuenta('Nota del plato', borrador.nota, 500);
+  }
   cuenta('Cómo se cocina', borrador.como);
   cuenta('Minutos', borrador.tiempo, 5);
   cuenta('Etiquetas', borrador.etiquetas);
@@ -348,7 +394,18 @@ export function componerMaterialDeBorrador(instantanea, borrador) {
 
   const ingredientes = cuenta('Ingredientes ya escritos', borrador.ingredientes, 4000);
   const pasos = cuenta('Pasos ya escritos', borrador.pasos, 4000);
-  const comoLaQuieren = cuenta('Cómo la quieren', borrador.orientacion, 300);
+  const pasosPara = Number.parseInt(borrador.pasos_para, 10);
+  if (conversa && pasos && pasosPara > 0 && pasosPara !== cuantos) {
+    lineas.push(`Los ingredientes ya están para ${cuantos}, pero los pasos se escribieron para ${pasosPara}: `
+      + 'corrige las cantidades, los tiempos y los recipientes que nombran.');
+  }
+  const hablado = (conversa && Array.isArray(borrador.hablado) ? borrador.hablado : []).slice(-TURNOS_QUE_SE_RECUERDAN)
+    .map((t) => [texto(t?.pide, 300), texto(t?.dice, 300)]).filter(([pide]) => pide);
+  if (hablado.length) {
+    lineas.push('Lo hablado hasta ahora, que ya está aplicado en lo escrito:');
+    for (const [pide, dice] of hablado) lineas.push(`Pidió: ${pide}`, ...(dice ? [`Contestaste: ${dice}`] : []));
+  }
+  const comoLaQuieren = cuenta(conversa && hablado.length ? 'Lo que pide ahora' : 'Cómo la quieren', borrador.orientacion, 300);
   if (ingredientes || pasos) {
     if (antes > 0 && antes !== cuantos) {
       lineas.push(`Las cantidades escritas son para ${antes} personas: pásalas todas a ${cuantos}, también las que `
@@ -409,6 +466,36 @@ export function interpretarReceta(texto) {
   }
   if (!ingredientes.length || !pasos.length) return { ingredientes: [], pasos: [], tiempo: null };
   return { ingredientes: ingredientes.slice(0, 60), pasos: pasos.slice(0, 40), tiempo, ...datos };
+}
+
+const LO_QUE_SE_DICE = {
+  DICE: ['dice', 400], PREGUNTA: ['pregunta', 300], OPCIONES: ['opciones', 300], CUANDO: ['cuando', 200],
+  MENU: ['menu_cantidad', 60], 'NOTA MENU': ['menu_nota', 500], 'NOTA RECETA': ['nota', 1800],
+};
+
+/**
+ * Lo mismo, con lo que se añade al conversar. Una pregunta va sola y no cambia
+ * nada; lo que no venga escrito no aparece, y lo que venga vacío, vacío.
+ */
+export function interpretarConversa(texto) {
+  const extra = {};
+  const resto = [];
+  for (const linea of String(texto || '').split('\n')) {
+    const llana = linea.normalize('NFD').replace(/\p{M}/gu, '');
+    const clave = llana.match(/^[\s*]*(DICE|PREGUNTA|OPCIONES|CUANDO|MENU|NOTA (?:DEL? )?(?:LA )?(?:MENU|RECETA))[*\s]*:/)?.[1]
+      .replace(/ (?:DEL? )?(?:LA )?(?=MENU|RECETA)/, ' ');
+    if (!clave) { resto.push(linea); continue; }
+    const [campo, tope] = LO_QUE_SE_DICE[clave];
+    const valor = linea.slice(linea.indexOf(':') + 1).replace(/\*\*/g, '').trim().replace(/^«([^»]*)»$/, '$1');
+    if (valor.length <= tope) extra[campo] = /^([-–—]|vac[ií]a?|nada|ningun[oa])?\.?$/i.test(valor) ? '' : valor.replace(/\s*¶\s*/g, '\n');
+  }
+  if (extra.pregunta) {
+    const opciones = (extra.opciones || '').split('|').map((o) => o.trim()).filter((o) => o && o.length <= 60).slice(0, 3);
+    return { ingredientes: [], pasos: [], tiempo: null, pregunta: extra.pregunta, opciones };
+  }
+  const { pregunta: _p, opciones: _o, ...dicho } = extra;
+  const receta = interpretarReceta(resto.join('\n'));
+  return receta.ingredientes.length ? { ...receta, ...dicho } : receta;
 }
 
 /**

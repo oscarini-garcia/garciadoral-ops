@@ -385,7 +385,7 @@ test('Claude escribe una receta entera, el plato la usa y no se pisa sin permiso
       { nombre: 'Pierna de cordero', cantidad: 2, unidad: 'kg', seccion: 'carne' },
       { nombre: 'Patatas', cantidad: 1.5, unidad: 'kg', nota: 'en rodajas' }, { nombre: 'Sal' },
     ],
-    pasos: ['Salar.', 'Hornear 90 minutos.'],
+    pasos: ['Salar.', 'Hornear 90 minutos.'], cuando: 'Salar la víspera',
   };
   const dada = await usar('apuntar_receta', receta);
   assert.equal(dada.error, false, dada.texto);
@@ -397,6 +397,8 @@ test('Claude escribe una receta entera, el plato la usa y no se pisa sin permiso
   assert.equal(fila.ingredientes_datos.length, 3);
   assert.equal(fila.pasos, 'Salar.\nHornear 90 minutos.');
   assert.ok(fila.para_invitados);
+  assert.equal(fila.cuando, 'Salar la víspera');
+  assert.match(dada.texto, /Cuándo se hace: Salar la víspera/);
 
   await usar('apuntar_evento', { titulo: 'Cena con los Ruiz', fecha: dentroDe(4), tipo: 'comida', comensales: 8 });
   await usar('apuntar_plato', { comida: 'ruiz', nombre: 'Pierna del domingo', receta: 'cordero al horno' });

@@ -27,6 +27,18 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **Afinar una receta, hablando (2.15.0).** Decidido como A1 · B3 · C2 · D1 · E1
+  en `specs/propuesta-afinar-la-receta.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §6. La barra es
+  `vistas/afinar.js` y solo pinta; qué se pide y se aplica está en
+  `abrirFormularioReceta`, que manda el borrador con `conversa: true` y lo lee
+  `interpretarConversa`. Los teléfonos sin actualizar siguen con
+  `INSTRUCCION_BORRADOR_POR_DEFECTO`. «Para cuántos» ajusta en el teléfono, siempre
+  desde lo escrito y no desde lo ya redondeado (`base`). `plato` es ahora
+  `{ id, nombre, dia, leer, alGuardar }` y lo pone `abrirPlato`. `receta.cuando`
+  es la migración `0041`. Sustituye a los botones de la 2.11.0 y la 2.10.0. Queda:
+  ver en el teléfono la barra con el teclado abierto (`cenir`, sobre
+  `visualViewport`), y con recetas de verdad si respeta lo que no cambia.
 - **Celebraciones, en la barra (2.14.0).** Decidido como A1 · B1 · C1 · D1 · E1 ·
   F3 en `specs/propuesta-celebraciones-en-el-menu.html`; manda
   `specs/celebraciones.md` §4 y §5. La pestaña (`pintarCelebraciones`) junta las
