@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.14.1',
+    fecha: '2026-12-26',
+    titulo: 'Quién lo trae, sin repetir',
+    lineas: [
+      'Al elegir quién trae un plato, cada persona sale una sola vez, aunque esté en varias familias.',
+      'Todas las familias se siguen pudiendo elegir enteras.',
+    ],
+  },
+  {
     version: '2.14.0',
     fecha: '2026-12-26',
     titulo: 'Celebraciones, en la barra de abajo',

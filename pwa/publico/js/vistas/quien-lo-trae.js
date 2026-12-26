@@ -3,7 +3,8 @@
  *
  * Una persona, varias, una familia entera o la casa donde se come
  * (`specs/compra-y-comidas-con-invitados.md` §4). Los tres últimos van arriba,
- * a un toque; debajo, un buscador y todos los demás por familias. Lo que se
+ * a un toque; debajo, un buscador y todos los demás por familias, cada persona
+ * en una sola aunque esté en varias. Lo que se
  * guarda son identificadores, así que corregir un nombre en su ficha lo corrige
  * en el menú.
  */
@@ -12,7 +13,7 @@ import { campo, el, entrada, icono, vaciar } from '../ui.js';
 import { toque } from '../native.js';
 import { ultimosElegidos } from '../almacen.js';
 import { nombreCompleto, normalizar } from '../modelo.js';
-import { gruposDeGente } from '../familias.js';
+import { gruposDeGente, sinRepetirGente } from '../familias.js';
 import { LA_CASA, deFamilia, losQueTraen, menuDe, nombresDeQuienTrae } from '../compra-reglas.js';
 
 const CUANTOS = 3;
@@ -39,13 +40,19 @@ export function campoDeQuienTrae(ctx, { eventoId, elegidos = [], escrito = null 
   const buscar = entrada({ type: 'search', placeholder: 'Buscar una familia o a alguien', 'aria-label': 'Buscar', autocomplete: 'off' });
   const lista = el('div', { class: 'quien-viene' });
 
-  const cambiar = (id, grupo = null) => {
+  // Quien está en dos familias cuenta como puesto si se eligió entera cualquiera.
+  const enterasCon = (id) => grupos.filter((g) => g.familia && ids.includes(g.familia) && g.personas.some((p) => p.id === id));
+  const puesta = (id) => ids.includes(id) || enterasCon(id).length > 0;
+
+  const cambiar = (id) => {
     toque();
     suelto = null;
+    const enteras = enterasCon(id);
     if (ids.includes(id)) ids = ids.filter((x) => x !== id);
-    else if (grupo?.familia && ids.includes(grupo.familia)) {
+    else if (enteras.length) {
       // Estaba la familia entera: quitar a uno es dejar a los demás.
-      ids = [...ids.filter((x) => x !== grupo.familia), ...grupo.personas.map((p) => p.id).filter((x) => x !== id)];
+      const familias = enteras.map((g) => g.familia);
+      ids = [...new Set([...ids.filter((x) => !familias.includes(x)), ...enteras.flatMap((g) => g.personas.map((p) => p.id))])].filter((x) => x !== id);
     } else ids = [...ids, id];
     // Con la familia entera, sus personas sueltas sobran.
     for (const g of grupos) if (g.familia && ids.includes(g.familia)) ids = ids.filter((x) => !g.personas.some((p) => p.id === x));
@@ -68,29 +75,29 @@ export function campoDeQuienTrae(ctx, { eventoId, elegidos = [], escrito = null 
 
   const deGrupo = (grupo, personas, buscando) => {
     const entera = Boolean(grupo.familia) && ids.includes(grupo.familia);
-    const puesta = (p) => entera || ids.includes(p.id);
-    const deUno = (clase) => (p) => renglon(nombreCompleto(p), puesta(p) ? 'true' : 'false', () => cambiar(p.id, grupo), { clase });
+    const deUno = (clase) => (p) => renglon(nombreCompleto(p), puesta(p.id) ? 'true' : 'false', () => cambiar(p.id), { clase });
     // Los sueltos no son una familia: se eligen de uno en uno.
     if (!grupo.familia) return [el('p', { class: 'grupo-titulo', texto: grupo.nombre }), el('div', { class: 'acordeon-lista' }, personas.map(deUno('')))];
-    const abierto = buscando || abiertos.has(grupo.id);
-    const cuantos = grupo.personas.filter(puesta).length;
+    const abierto = personas.length > 0 && (buscando || abiertos.has(grupo.id));
+    const cuantos = personas.filter((p) => puesta(p.id)).length;
     const cabecera = renglon(grupo.nombre, entera ? 'true' : cuantos ? 'mixed' : 'false', () => cambiar(grupo.familia), {
       clase: 'quien-viene-familia',
-      detras: el('button', {
+      // Si todos los suyos salen en otra familia, no hay nada que desplegar.
+      detras: personas.length === 0 ? null : el('button', {
         class: 'llevar-texto', type: 'button', 'aria-expanded': abierto ? 'true' : 'false',
         onclick: () => { toque(); if (!abiertos.delete(grupo.id)) abiertos.add(grupo.id); pintar(); },
       }, [
         el('span', { class: 'llevar-titulo', texto: grupo.nombre }),
-        el('span', { class: 'llevar-firma', texto: entera ? 'toda la familia' : cuantos ? `${cuantos} de ${grupo.personas.length}` : String(grupo.personas.length) }),
+        el('span', { class: 'llevar-firma', texto: entera ? 'toda la familia' : cuantos ? `${cuantos} de ${personas.length}` : String(personas.length) }),
       ]),
     });
-    cabecera.append(el('span', { class: 'quien-viene-angulo', 'data-abierto': abierto ? 'si' : 'no', 'aria-hidden': 'true' }, [icono('angulo')]));
+    if (personas.length) cabecera.append(el('span', { class: 'quien-viene-angulo', 'data-abierto': abierto ? 'si' : 'no', 'aria-hidden': 'true' }, [icono('angulo')]));
     return [el('div', { class: 'acordeon-lista' }, [cabecera, ...(abierto ? personas.map(deUno('quien-viene-persona')) : [])])];
   };
 
   function pintar() {
     vaciar(fila).append(
-      ...[...new Set([...ultimos, ...ids])].map((id) => chip(nombresDeQuienTrae(datos, [id])?.[0] || 'Alguien', ids.includes(id), () => cambiar(id))),
+      ...[...new Set([...ultimos.filter((id) => !enterasCon(id).length), ...ids])].map((id) => chip(nombresDeQuienTrae(datos, [id])?.[0] || 'Alguien', ids.includes(id), () => cambiar(id))),
       ...(suelto ? [chip(suelto, true, () => { toque(); suelto = null; pintar(); })] : []),
     );
     const aguja = normalizar(buscar.value).trim();
@@ -99,10 +106,12 @@ export function campoDeQuienTrae(ctx, { eventoId, elegidos = [], escrito = null 
     if (!aguja || normalizar(casa).includes(aguja)) {
       lista.append(el('div', { class: 'acordeon-lista' }, [renglon(casa, ids.includes(LA_CASA) ? 'true' : 'false', () => cambiar(LA_CASA))]));
     }
-    for (const grupo of grupos) {
-      const encaja = !aguja || (grupo.familia && normalizar(grupo.nombre).includes(aguja));
-      const personas = encaja ? grupo.personas : grupo.personas.filter((p) => normalizar(`${nombreCompleto(p)} ${p.apodo || ''}`).includes(aguja));
-      if (personas.length) lista.append(...deGrupo(grupo, personas, !encaja));
+    const encaja = (grupo) => !aguja || Boolean(grupo.familia && normalizar(grupo.nombre).includes(aguja));
+    const quedan = grupos.map((grupo) => (encaja(grupo) ? grupo : {
+      ...grupo, personas: grupo.personas.filter((p) => normalizar(`${nombreCompleto(p)} ${p.apodo || ''}`).includes(aguja)),
+    }));
+    for (const grupo of sinRepetirGente(quedan)) {
+      if (grupo.personas.length || (grupo.familia && encaja(grupo))) lista.append(...deGrupo(grupo, grupo.personas, !encaja(grupo)));
     }
     if (!lista.childElementCount) lista.append(el('p', { class: 'vacio', texto: 'Nadie se llama así en Gente.' }));
   }
