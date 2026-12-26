@@ -86,6 +86,7 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - **«Para cuántos»** lleva − y +, y ajusta en proporción los ingredientes y la cantidad del menú, sin IA ni conexión (`pwa/publico/js/receta-cantidades.js`). Los pasos solo los corrige la IA: si nombran cantidades para otros, se dice y se ofrece «Poner los pasos al día». Un solo ingrediente se cambia hablando o escribiéndolo;
 - **«Cuándo se hace»** es una frase para toda la receta, y se copia a la nota del plato;
 - **«En el menú»**, arriba, solo si se abrió desde un plato: su cantidad y su nota, que cambian a la vez que la receta, se corrigen con el lápiz y se guardan con ella. En los demás platos con la misma receta no cambia nada. La compra tampoco cambia sola: si ya estaba hecha, el plato ofrece «Repasar la compra».
+- **sigue aunque se cambie de aplicación** (2.15.2): el teléfono pone un identificador al encargo, el Worker lo termina y lo guarda un día (tabla `encargo`, `api/src/encargos.js`), y al volver se recoge con el mismo (`pwa/publico/js/encargo.js`). Si se quedó a medias, se retoma. Cerrar la aplicación del todo sí pierde lo hablado.
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 

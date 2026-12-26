@@ -91,6 +91,7 @@ import { componerInstantanea } from './filtrado.js';
 import { FICHA, bytesDe, idDelTelefono, prepararAdjunto } from './adjuntos.js';
 import { empujar, empujarSolicitud } from './avisos.js';
 import { hayApnsConfigurado } from './apns.js';
+import { conEncargo } from './encargos.js';
 import { servirMcp } from './mcp/protocolo.js';
 import {
   anotarUso, crearEnlace, credencialDe, enlaceVivo, filaDelEnlace, quitarEnlace,
@@ -1056,12 +1057,18 @@ async function descargarAdjunto(peticion, env) {
  * de siempre, como guarda una cena elegida, para que una receta pedida dos
  * veces a la vez no pise nada.
  */
-async function escribirReceta(peticion, env) {
+async function escribirReceta(peticion, env, ctx) {
   const lector = await lectorAutenticado(peticion, env);
+  const cuerpo = await peticion.json().catch(() => ({}));
+  return conEncargo({
+    db: env.DB, id: cuerpo?.encargo, personaId: lector.id, ctx, trabajo: () => redactarReceta(cuerpo || {}, lector, env),
+  });
+}
+
+async function redactarReceta({ receta_id: recetaId = '', borrador = null }, lector, env) {
   if (!(await cabeUnaMas(env.DB, lector.id))) {
     throw new Rechazo('demasiadas propuestas seguidas; prueba dentro de un minuto');
   }
-  const { receta_id: recetaId = '', borrador = null } = await peticion.json().catch(() => ({}));
   if (borrador && !String(borrador.nombre || '').trim()) return json({ error: 'falta el nombre del plato' }, 400);
   if (!recetaId && !borrador) return json({ error: 'falta la receta' }, 400);
 

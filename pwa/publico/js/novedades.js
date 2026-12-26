@@ -18,6 +18,14 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.15.2',
+    fecha: '2026-12-26',
+    titulo: 'La receta sigue sin ti',
+    lineas: [
+      'Si cambias de aplicación mientras la IA escribe o afina una receta, ya no se corta: al volver, ahí está.',
+    ],
+  },
+  {
     version: '2.15.1',
     fecha: '2026-12-26',
     titulo: 'Tu nombre, arriba',

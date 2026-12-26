@@ -77,6 +77,8 @@ tener que recorrer la aplicación entera cada vez.
   cuentas
 - **derivar.js** — Estados que nadie mantiene a mano.
   derivarEstados
+- **encargos.js** — Los encargos a la IA que siguen aunque el teléfono se vaya: se terminan, se guardan un día…
+  conEncargo
 - **festivos.js** — Los festivos: los oficiales del lugar de la casa, sacados de una tabla por año, y qué…
   LUGAR_POR_DEFECTO · LUGARES · lugarDe · pascua · festivosOficiales · festivosDelRegistro
   esFestivoManual · festivosDelDia · festivoQueAnula · eventosDeFestivos
@@ -167,6 +169,8 @@ tener que recorrer la aplicación entera cada vez.
   componerRepaso · alAceptarElRepaso · alMover · ordenDelUltimo · faltaDelPlato · …y 4 más
 - **demo.js** — Modo demostración.
   cargarRegistroDemo · componerDemo
+- **encargo.js** — Pedirle algo a la IA y esperarlo aunque se cambie de aplicación.
+  esperarEncargo
 - **familias.js** — Las reglas de las familias de Gente: quién está en cada una, con qué relación, y cómo se…
   RELACIONES · TOPE_DE_FAMILIA · palabraDeRelacion · idDeMiembro · encabezan · familiasDe
   familiasDePersona · porQueNoSeQuita · repartoAlQuitar · apellidosDeFamilia · …y 6 más
@@ -412,7 +416,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 
 ## Pruebas
 
-**504** en total.
+**508** en total.
 
 - `tests/test_aeropuertos.py` — 4
 - `tests/test_configuracion.py` — 13
@@ -435,6 +439,7 @@ Worker (`api/wrangler.toml`, `[vars]` y secretos):
 - `api/test/cenas.test.js` — 10
 - `api/test/compra.test.js` — 16
 - `api/test/cuenta.test.js` — 6
+- `api/test/encargos.test.js` — 4
 - `api/test/familias.test.js` — 5
 - `api/test/festivos.test.js` — 6
 - `api/test/ical.test.js` — 19

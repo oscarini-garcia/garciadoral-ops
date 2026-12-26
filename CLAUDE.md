@@ -27,6 +27,15 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
+- **La IA no se corta al cambiar de aplicación (2.15.2).** iOS cierra la conexión
+  al irse: `conEncargo` (`api/src/encargos.js`, tabla `encargo`, migración
+  `0042`) termina lo pedido y lo guarda, y `esperarEncargo`
+  (`pwa/publico/js/encargo.js`) lo recoge con el mismo identificador. Solo lo usa
+  `/api/cena/receta`; otro encargo largo se envuelve igual. Cloudflare solo da
+  unos 30 segundos después de irse el teléfono: lo que no quepa se retoma al
+  volver. Queda: probarlo en el teléfono.
+- **La receta en texto.** Ronda abierta en `specs/propuesta-receta-en-texto.html`,
+  sin decidir.
 - **Afinar una receta, hablando (2.15.0).** Decidido como A1 · B3 · C2 · D1 · E1
   en `specs/propuesta-afinar-la-receta.html`; manda
   `specs/compra-y-comidas-con-invitados.md` §6. La barra es
