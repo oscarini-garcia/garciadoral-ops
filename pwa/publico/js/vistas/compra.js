@@ -34,7 +34,7 @@ import {
 } from '../compra.js';
 
 import { abrirDetalleEvento, abrirFormularioEvento } from './semana.js';
-import { abrirReceta } from './cenas.js';
+import { abrirElegirReceta, abrirFormularioReceta, abrirReceta } from './cenas.js';
 import { abrirQuienViene } from './comensales.js';
 import { campoDeQuienTrae } from './quien-lo-trae.js';
 import { avisoDeOtrosAnios, filaDeOtrosAnios, resumenDeOtrosAnios } from './celebraciones.js';
@@ -464,10 +464,43 @@ function abrirPlato(ctx, eventoId, id) {
       loTrae.nodo, campo('Nota', nota), avisoDeOtrosAnios(ctx, nombre));
 
     // La receta se abre encima, y al volver sigue aquí lo que estuviera a medias.
-    if (plato?.receta_id && recetas.some((r) => r.id === plato.receta_id)) {
-      cuerpo.append(el('div', { class: 'grupo' }, [
-        filaConFlecha('Receta', () => abrirReceta(ctx, plato.receta_id)),
-      ]));
+    // Sin ella la fila es la misma y dice «Añadir»
+    // (`specs/propuesta-receta-en-un-plato.html`, A1).
+    let enlazada = false;
+    const deReceta = el('div', { class: 'grupo' });
+    const pintarReceta = () => {
+      const fresco = (ctx.vista.datos.platos || []).find((p) => p.id === id);
+      const suya = (ctx.vista.datos.recetas || [])
+        .find((r) => r.id === fresco?.receta_id && r.activo !== false && r.activo !== 0);
+      const enlazar = async (recetaId) => {
+        enlazada = true;
+        await guardar('plato', id, { receta_id: recetaId, raciones: null, ingredientes_datos: null });
+        pintarReceta();
+        avisar(recetaId ? 'Receta añadida al plato' : 'El plato se queda sin receta');
+      };
+      vaciar(deReceta);
+      if (suya) {
+        deReceta.append(
+          filaConFlecha('Receta', () => {
+            // Pudo quitarse del recetario desde aquí mismo.
+            if ((ctx.vista.datos.recetas || []).some((r) => r.id === suya.id && r.activo !== false && r.activo !== 0)) abrirReceta(ctx, suya.id);
+            else pintarReceta();
+          }, { nota: suya.nombre }),
+          filaConFlecha('Cambiar de receta', () => abrirElegirReceta(ctx, { actual: suya.id, alElegir: enlazar })),
+        );
+      } else {
+        deReceta.append(filaConFlecha('Receta', () => {
+          toque();
+          abrirFormularioReceta(ctx, null, {
+            plato: { nombre: nombre.value.trim(), cantidad: cantidad.value.trim(), nota: nota.value.trim() },
+            comensales: comensalesDe(eventoPorId(ctx, eventoId)), alElegir: enlazar,
+          });
+        }, { nota: 'Añadir' }));
+      }
+    };
+    if (plato) {
+      pintarReceta();
+      cuerpo.append(deReceta);
     }
 
     if (plato) {
@@ -496,7 +529,7 @@ function abrirPlato(ctx, eventoId, id) {
         nombre: texto, parte, ...loTrae.campos(),
         cantidad: cantidad.value.trim() || null, nota: nota.value.trim() || null,
       };
-      if (!plato || texto !== plato.nombre) {
+      if (!plato || (texto !== plato.nombre && !enlazada)) {
         // Otro nombre es otro plato: su receta es la que se llame igual, si la hay.
         campos.receta_id = recetas.find((r) => r.nombre.trim().toLocaleLowerCase('es') === texto.toLocaleLowerCase('es'))?.id || null;
         campos.raciones = null;

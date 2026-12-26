@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receta en los platos que no la llevan</title>
+<meta name="claude:search" content="Ronda de opciones con tres preguntas sobre una aplicación de agenda: cómo se añade una receta a un plato del menú que no la tiene, qué pantalla se abre y cómo la escribe la IA. Cada opción lleva un dibujo; se toca para elegir y se copia la decisión.">
+<style>
+  :root {
+    --bg: #f1f4f8;
+    --card: #ffffff;
+    --lift: #fafcfe;
+    --ink: #1c2733;
+    --sub: #55677a;
+    --line: rgba(28, 39, 51, 0.12);
+    --line-hard: rgba(28, 39, 51, 0.28);
+    --ac: #1793a8;
+    --ac-ink: #ffffff;
+    --rec: #7a8ea1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14181d;
+      --card: #1e242b;
+      --lift: #242b33;
+      --ink: #dce5ee;
+      --sub: #93a4b5;
+      --line: rgba(220, 229, 238, 0.12);
+      --line-hard: rgba(220, 229, 238, 0.3);
+      --ac: #40c4d8;
+      --ac-ink: #10181d;
+      --rec: #7f92a5;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14181d;
+    --card: #1e242b;
+    --lift: #242b33;
+    --ink: #dce5ee;
+    --sub: #93a4b5;
+    --line: rgba(220, 229, 238, 0.12);
+    --line-hard: rgba(220, 229, 238, 0.3);
+    --ac: #40c4d8;
+    --ac-ink: #10181d;
+    --rec: #7f92a5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 40px 20px 140px; }
+  .mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; }
+  h1 { font-size: 27px; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.01em; text-wrap: balance; }
+  .stand { color: var(--sub); margin: 0 0 8px; max-width: 60ch; }
+  .stand em { color: var(--ink); font-style: italic; }
+  .q { margin-top: 44px; }
+  .qhead {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sub);
+    margin: 0 0 4px;
+  }
+  .qtitle { font-size: 19px; font-weight: 650; margin: 0 0 6px; text-wrap: balance; }
+  .qwhy { color: var(--sub); margin: 0 0 14px; max-width: 62ch; }
+  .opts { display: flex; flex-direction: column; gap: 10px; }
+  .opt {
+    background: var(--card);
+    border: 1.5px solid var(--line);
+    border-radius: 12px;
+    padding: 14px 16px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color 0.12s ease;
+  }
+  .opt:hover { border-color: var(--line-hard); }
+  .opt:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+  .opt[aria-pressed="true"] { border-color: var(--ac); box-shadow: 0 0 0 1.5px var(--ac); }
+  .optrow { display: flex; align-items: baseline; gap: 10px; }
+  .tok {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ac);
+    flex: none;
+  }
+  .oname { font-weight: 640; font-size: 16px; }
+  .rec {
+    margin-left: auto;
+    flex: none;
+    font-size: 10.5px;
+    letter-spacing: 0.07em;
+    color: var(--rec);
+    border: 1px solid var(--line-hard);
+    border-radius: 99px;
+    padding: 2px 8px;
+  }
+  .obody { color: var(--sub); margin: 6px 0 0; font-size: 14.5px; max-width: 62ch; }
+  .obody b { color: var(--ink); font-weight: 600; }
+  /* Mockup block: a static preview of the option, drawn at the same fidelity
+     as its rivals. Never put a button, link or input in here — the card is
+     itself a button and would swallow the tap. */
+  .mock {
+    margin: 12px 0 2px;
+    background: var(--lift);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+  .mock svg { display: block; width: 100%; height: auto; max-height: 200px; }
+  .mock .sample { color: var(--ink); font-size: 14px; line-height: 1.55; margin: 0; }
+  .mock .sample + .sample { margin-top: 8px; }
+  .mock .caption {
+    display: block;
+    margin-top: 8px;
+    color: var(--sub);
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+  .opt.none .oname { color: var(--sub); font-weight: 600; }
+  .opt.none .tok { color: var(--sub); }
+  details.note { margin-top: 10px; }
+  details.note summary {
+    cursor: pointer;
+    color: var(--sub);
+    font-size: 13.5px;
+    list-style: none;
+    display: inline-block;
+    border-bottom: 1px dashed var(--line-hard);
+  }
+  details.note summary::-webkit-details-marker { display: none; }
+  details.note textarea {
+    margin-top: 8px;
+    width: 100%;
+    min-height: 60px;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+  }
+  details.note textarea:focus-visible { outline: 2px solid var(--ac); outline-offset: 1px; }
+  .foot { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: 14px; max-width: 62ch; }
+  .foot b { color: var(--ink); font-weight: 600; }
+  .bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    background: var(--lift);
+    border-top: 1px solid var(--line);
+    padding: 12px max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-bottom));
+  }
+  .barin { max-width: 680px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+  .count { color: var(--sub); font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count .mono { color: var(--ink); }
+  .copy {
+    flex: none;
+    background: var(--ac);
+    color: var(--ac-ink);
+    border: 0;
+    border-radius: 99px;
+    padding: 9px 18px;
+    font: inherit;
+    font-weight: 620;
+    font-size: 14.5px;
+    cursor: pointer;
+  }
+  .copy:disabled { opacity: 0.45; cursor: default; }
+  .copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .opt { transition: none; } }
+
+  html { color-scheme: light dark; }
+  .par { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; }
+  .solo { display: block; max-width: 250px; margin: 0 auto; }
+  .tel { display: flex; flex-direction: column; position: relative; min-height: 236px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-hard); border-radius: 14px; padding: 8px; font-size: 12px; line-height: 1.35; }
+  .nav { display: flex; justify-content: space-between; gap: 6px; color: var(--ac); padding: 2px 2px 8px; }
+  .nav b { color: var(--ink); }
+  .gr { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 9px; margin-bottom: 7px; }
+  .fi { display: flex; justify-content: space-between; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line); }
+  .fi:first-child { border-top: 0; }
+  .fi > span { flex: none; max-width: 72%; } .fi i { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-style: normal; color: var(--sub); text-align: right; }
+  .fi.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+  .gt { display: block; font-size: 16px; font-weight: 650; padding: 0 2px 7px; }
+  .sub { display: block; color: var(--sub); padding: 2px 2px 5px; }
+  .velo { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: var(--lift); border-top: 1px solid var(--line-hard); border-radius: 14px 14px 0 0; padding: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 0 8px; }
+  .chip { border: 1px solid var(--line-hard); border-radius: 99px; padding: 3px 8px; }
+  .chip.on { background: var(--ac); border-color: var(--ac); color: var(--ac-ink); }
+  .pie { display: block; margin-top: 7px; color: var(--sub); font-size: 13px; }
+  .obody, .mock { display: block; }
+  .nav > * { white-space: nowrap; }
+  .nav { font-size: 11px; } @media (max-width: 420px) { .tel { padding: 6px; } .nav { font-size: 9.5px; gap: 3px; } }
+  .hoja .nav { font-size: 10px; gap: 3px; }
+  #bloque { white-space: pre-wrap; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; user-select: all; }
+  @media (max-width: 420px) { .optrow { flex-wrap: wrap; } .mock { padding: 8px; } }
+</style></head><body>
+<div class="wrap"><h1>Receta en los platos que no la llevan</h1>
+<p class="stand"><em>«Para los platos que no llevan receta, enseñar el botón de receta para poder añadirla. Con un botón dentro de IA, generarla para no empezar de cero.»</em></p>
+<p class="stand">Los platos y las recetas de los dibujos son de ejemplo.</p>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · Dónde está</p><p class="qtitle">En un plato sin receta, ¿cómo se ofrece?</p><p class="qwhy">Hoy la fila «Receta» solo aparece si el plato ya tiene una.</p>
+<div class="opts"><button class="opt" data-t="A1" aria-pressed="false">
+<span class="optrow"><span class="tok">A1</span><span class="oname">Una fila «Receta», igual que en los demás</span><span class=rec>RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi"><span>Croquetas</span><i>›</i></span><span class="fi on"><span>Ensalada</span><i>›</i></span><span class="fi"><span>Jamón</span><i>›</i></span></span><span class="sub">Principal</span><span class="gr"><span class="fi"><span>Cordero</span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="gr"><span class="fi on"><span>Receta</span><i>Añadir ›</i></span></span></span></span><span class="pie">La fila está siempre y en el mismo sitio.</span></span><span class="obody">Con receta, la fila la abre; sin ella, dice «Añadir». <b>No hay nada nuevo que aprender.</b> También saldrá en el pan o el jamón, donde casi nunca hará falta.</span></button>
+<button class="opt" data-t="A2" aria-pressed="false">
+<span class="optrow"><span class="tok">A2</span><span class="oname">La fila, y una marca en el menú</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi"><span>Croquetas</span><i>receta ›</i></span><span class="fi on"><span>Ensalada</span><i>›</i></span><span class="fi"><span>Jamón</span><i>›</i></span></span><span class="sub">Principal</span><span class="gr"><span class="fi"><span>Cordero</span><i>receta ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="gr"><span class="fi on"><span>Receta</span><i>Añadir ›</i></span></span></span></span><span class="pie">En la lista se ve qué platos la tienen.</span></span><span class="obody">Lo mismo que A1 y, además, en el menú se distingue cuáles tienen receta sin abrirlos. <b>Es más información en una lista que ya lleva cantidad y quién lo trae.</b></span></button>
+<button class="opt" data-t="A3" aria-pressed="false">
+<span class="optrow"><span class="tok">A3</span><span class="oname">Un botón «+ Receta»</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b></b><span>✎</span></span><span class="sub">Entrante</span><span class="gr"><span class="fi"><span>Croquetas</span><i>›</i></span><span class="fi on"><span>Ensalada</span><i>›</i></span><span class="fi"><span>Jamón</span><i>›</i></span></span><span class="sub">Principal</span><span class="gr"><span class="fi"><span>Cordero</span><i>›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="chips"><span class="chip">+ Receta</span></span></span></span><span class="pie">Botón si falta, fila si ya la tiene.</span></span><span class="obody">Se distingue de los datos del plato y se lee como algo opcional. A cambio, <b>el mismo sitio cambia de forma</b> según haya receta o no.</span></button>
+<button class="opt none" data-t="A0" aria-pressed="false"><span class="optrow"><span class="tok">A0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a A</summary><textarea id="notaA" data-n="A" aria-label="Nota a A" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="B"><p class="qhead">Pregunta B · Qué se abre</p><p class="qtitle">Al tocarlo, ¿qué entra por la derecha?</p><p class="qwhy">Al terminar, la receta queda en el recetario, como receta para invitados, y enlazada al plato.</p>
+<div class="opts"><button class="opt" data-t="B1" aria-pressed="false">
+<span class="optrow"><span class="tok">B1</span><span class="oname">El formulario, con la IA y el recetario arriba</span><span class=rec>RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="gr"><span class="fi on"><span>Receta</span><i>Añadir ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="chips"><span class="chip on">✦ Escribirla con IA</span></span><span class="gr"><span class="fi"><span>Elegir del recetario</span><i>›</i></span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i></i></span><span class="fi"><span>Ingredientes</span><i>Uno por línea</i></span><span class="fi"><span>Pasos</span><i>Un paso por línea</i></span></span></span></span><span class="pie">Escribir, pedirla o elegir una que ya está.</span></span><span class="obody">Todo en una pantalla, con el nombre del plato ya puesto. <b>Si la receta ya existe con otro nombre, se enlaza en vez de repetirla.</b> Es la pantalla más cargada de las tres.</span></button>
+<button class="opt" data-t="B2" aria-pressed="false">
+<span class="optrow"><span class="tok">B2</span><span class="oname">Solo el formulario, con la IA arriba</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="gr"><span class="fi on"><span>Receta</span><i>Añadir ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="chips"><span class="chip on">✦ Escribirla con IA</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i></i></span><span class="fi"><span>Ingredientes</span><i>Uno por línea</i></span><span class="fi"><span>Pasos</span><i>Un paso por línea</i></span></span></span></span><span class="pie">Escribir o pedirla.</span></span><span class="obody">Más sencillo. Pero <b>para usar una receta que ya tienes, el plato tiene que llamarse igual</b>, que es como se enlazan ahora.</span></button>
+<button class="opt" data-t="B3" aria-pressed="false">
+<span class="optrow"><span class="tok">B3</span><span class="oname">Primero, elegir cómo</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Menú</span><b>Ensalada</b><span>🗑︎</span></span><span class="gr"><span class="fi"><span>Qué</span><i>Ensalada</i></span><span class="fi"><span>Cantidad</span><i>2 fuentes</i></span><span class="fi"><span>Parte</span><i>Entrante ›</i></span><span class="fi"><span>Lo trae</span><i>La casa ›</i></span><span class="fi"><span>Nota</span><i></i></span></span><span class="gr"><span class="fi on"><span>Receta</span><i>Añadir ›</i></span></span></span><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span></span></span><span class="gr"><span class="fi"><span>✦ Escribirla con IA</span><i>›</i></span><span class="fi"><span>Escribirla a mano</span><i>›</i></span><span class="fi"><span>Elegir del recetario</span><i>›</i></span></span></span></span><span class="pie">Una pantalla con tres filas.</span></span><span class="obody">Cada camino queda claro y sin campos vacíos delante. <b>Cuesta un toque más siempre</b>, también cuando ya sabes lo que quieres.</span></button>
+<button class="opt none" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a B</summary><textarea id="notaB" data-n="B" aria-label="Nota a B" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<section class="q" data-q="C"><p class="qhead">Pregunta C · Qué hace la IA</p><p class="qtitle">Al pedirla, ¿cómo la escribe?</p><p class="qwhy">En las tres, lo que escribe cae en los campos y no se guarda hasta que tocas «Crear».</p>
+<div class="opts"><button class="opt" data-t="C1" aria-pressed="false">
+<span class="optrow"><span class="tok">C1</span><span class="oname">Rellena el formulario con lo que sabe del plato</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="chips"><span class="chip on">✦ Escribirla con IA</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i></i></span><span class="fi"><span>Ingredientes</span><i>Uno por línea</i></span><span class="fi"><span>Pasos</span><i>Un paso por línea</i></span></span></span><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="chips"><span class="chip">✦ Otra versión</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i>20</i></span><span class="fi"><span>Ingredientes</span><i>3 escarolas…</i></span><span class="fi"><span>Pasos</span><i>1. Lavar y secar…</i></span></span></span></span><span class="pie">Un toque y queda escrita, para corregirla.</span></span><span class="obody">Usa el nombre, la cantidad, la nota y los comensales. <b>Es lo más rápido, pero no puedes orientarla</b>: si no es como la hacéis, toca corregir o pedir otra.</span></button>
+<button class="opt" data-t="C2" aria-pressed="false">
+<span class="optrow"><span class="tok">C2</span><span class="oname">Lo mismo, con una línea para orientarla</span><span class=rec>RECOMENDADA</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="gr"><span class="fi"><span>Cómo</span><i>sin queso</i></span></span><span class="chips"><span class="chip on">✦ Escribirla con IA</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i></i></span><span class="fi"><span>Ingredientes</span><i>Uno por línea</i></span><span class="fi"><span>Pasos</span><i>Un paso por línea</i></span></span></span><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="gr"><span class="fi"><span>Cómo</span><i>sin queso</i></span></span><span class="chips"><span class="chip">✦ Otra versión</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i>20</i></span><span class="fi"><span>Ingredientes</span><i>3 escarolas…</i></span><span class="fi"><span>Pasos</span><i>1. Lavar y secar…</i></span></span></span></span><span class="pie">La línea es opcional: vacía funciona como C1.</span></span><span class="obody">En «Cómo» escribes «sin queso» o «la de siempre, al horno» y parte de ahí. <b>Se acerca más a la primera</b> y sirve también para pedir un cambio. A cambio, un campo más.</span></button>
+<button class="opt" data-t="C3" aria-pressed="false">
+<span class="optrow"><span class="tok">C3</span><span class="oname">Tres versiones para elegir</span></span>
+<span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Ensalada</span><b>Receta</b><span>Crear</span></span><span class="chips"><span class="chip on">✦ Escribirla con IA</span></span><span class="gr"><span class="fi"><span>Nombre</span><i>Ensalada</i></span><span class="fi"><span>Minutos</span><i></i></span><span class="fi"><span>Ingredientes</span><i>Uno por línea</i></span><span class="fi"><span>Pasos</span><i>Un paso por línea</i></span></span></span><span class="tel"><span class="nav"><span>‹ Receta</span><b>Elige una</b><span></span></span><span class="gr"><span class="fi"><span>Con granada y nueces</span><i>20 min ›</i></span><span class="fi"><span>Con naranja y bacalao</span><i>30 min ›</i></span><span class="fi"><span>Con queso y membrillo</span><i>15 min ›</i></span></span><span class="chips"><span class="chip">✦ Otras tres</span></span></span></span><span class="pie">Al tocar una, se rellena el formulario.</span></span><span class="obody">Útil cuando no sabes qué hacer. <b>Tarda más y añade un paso</b> cuando el plato ya está decidido, que en un menú es lo normal.</span></button>
+<button class="opt none" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div>
+<details class="note"><summary>Añadir una nota a C</summary><textarea id="notaC" data-n="C" aria-label="Nota a C" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
+<div class="foot"><p><strong>Decidido: A1 · B1 · C2.</strong> Construido en la 2.10.0.</p><p>En todos los casos: si la IA falla o no hay conexión, lo que hayas escrito se queda; y los ingredientes de la receta sirven después para el repaso de la compra.</p><pre id="bloque" hidden></pre></div></div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy">Copiar</button></div></div>
+<script>  const KEY = "options.receta-en-platos-sin-receta";
+  const TITLE = document.title;
+  const SECTIONS = [...document.querySelectorAll(".q")];
+  const LETTERS = SECTIONS.map((q) => q.dataset.q);
+  // A question opts into combining by carrying data-multi="true".
+  const MULTI = new Set(SECTIONS.filter((q) => q.dataset.multi === "true").map((q) => q.dataset.q));
+
+  // Picks are held per letter as a list of tokens, so a single-pick question and
+  // a combining one share one shape. An empty list means undecided; the list
+  // ["A0"] means the options were seen and none served.
+  const state = { picks: {}, notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || "{}");
+    if (saved.notes) state.notes = saved.notes;
+    for (const [l, v] of Object.entries(saved.picks || {})) {
+      const list = Array.isArray(v) ? v : v ? [v] : [];
+      if (list.length) state.picks[l] = list;
+    }
+  } catch {}
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+  const count = document.getElementById("count");
+  const copy = document.getElementById("copy");
+
+  const picked = (l) => state.picks[l] || [];
+  const rank = (t) => parseInt(t.slice(1), 10);
+  const tokens = (l) => picked(l).join("+");
+
+  function toggle(t) {
+    const l = t[0];
+    const none = l + "0";
+    const list = picked(l);
+    const on = list.includes(t);
+    let next;
+    if (!MULTI.has(l)) {
+      next = on ? [] : [t];
+    } else if (on) {
+      next = list.filter((x) => x !== t);
+    } else if (t === none) {
+      next = [t]; // "none of these" stands alone
+    } else {
+      next = [...list.filter((x) => x !== none), t].sort((a, b) => rank(a) - rank(b));
+    }
+    if (next.length) state.picks[l] = next;
+    else delete state.picks[l];
+  }
+
+  function block() {
+    const done = LETTERS.filter((l) => picked(l).length);
+    const lines = ["Opciones — " + TITLE + ": " + (done.map(tokens).join(" · ") || "(nada elegido)")];
+    for (const l of LETTERS) {
+      const note = (state.notes[l] || "").trim();
+      if (note) lines.push(l + ": " + note);
+    }
+    const legend = [];
+    if (done.some((l) => picked(l).includes(l + "0"))) legend.push("0 = ninguna de estas");
+    if (done.some((l) => picked(l).length > 1)) legend.push("+ = todas esas");
+    if (legend.length) lines.push("(" + legend.join("; ") + ")");
+    return lines.join("\n");
+  }
+
+  function paint() {
+    for (const btn of document.querySelectorAll(".opt")) {
+      const t = btn.dataset.t;
+      btn.setAttribute("aria-pressed", String(picked(t[0]).includes(t)));
+    }
+    const done = LETTERS.filter((l) => picked(l).length);
+    const missing = LETTERS.filter((l) => !picked(l).length);
+    count.innerHTML = done.length
+      ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
+        (missing.length ? " — falta: " + missing.join(", ") : "")
+      : "Toca una opción de cada pregunta.";
+    copy.disabled = done.length === 0;
+  }
+
+  document.querySelectorAll(".opt").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      toggle(btn.dataset.t);
+      keep();
+      paint();
+    });
+  });
+
+  document.querySelectorAll("textarea[data-n]").forEach((area) => {
+    area.value = state.notes[area.dataset.n] || "";
+    if (area.value) area.closest("details").open = true;
+    area.addEventListener("input", () => {
+      state.notes[area.dataset.n] = area.value;
+      keep();
+    });
+  });
+
+  copy.addEventListener("click", async () => {
+    const text = block();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const t = document.createElement("textarea");
+      t.value = text;
+      document.body.appendChild(t);
+      t.select();
+      try { ok = document.execCommand("copy"); } catch {}
+      t.remove();
+    }
+    copy.textContent = ok ? "Copiado" : "Cópialo abajo";
+    if (!ok) { const b = document.getElementById("bloque"); b.textContent = text; b.hidden = false; b.scrollIntoView(); }
+    setTimeout(() => { copy.textContent = "Copiar"; }, 2000);
+  });
+
+  paint();
+</script></body></html>

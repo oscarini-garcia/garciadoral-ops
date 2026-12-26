@@ -50,6 +50,7 @@ Las secciones son fijas: Frutas y verduras, Carne, Pescado, Lácteos y huevos, P
 - **Quién viene** (2.7.0): se elige por familias o persona a persona, y lo elegido son los participantes del evento. Los comensales pasan a ser los que tienen nombre más los que no: poner nombre a alguien gasta uno de los que venían sin él. Son los de Gente; no se invita a nadie desde aquí.
 - **Menú:** los platos, por orden y parte (aperitivo, entrante, principal, guarnición, postre, bebida). Al escribir se ofrecen los del recetario.
 - **Cantidad y nota** en cada plato (2.7.0): un texto libre, «2 kg» o «9 a 10 litros», que se lee en el menú y no entra en la cuenta de la compra. La receta del plato, si la tiene, se abre desde su hoja.
+- **La receta desde el plato** (2.10.0; `specs/propuesta-receta-en-un-plato.html`, A1 · B1 · C2). La fila «Receta» está siempre: sin receta dice «Añadir» y abre el formulario con el nombre del plato y sus comensales. Se escribe a mano, se pide a la IA o se elige del recetario, y queda enlazada; «Cambiar de receta» pone otra o ninguna. La IA rellena los campos y no guarda nada. «Cómo la quieres» la orienta y, sobre algo ya escrito, pide un cambio. Tampoco aquí se envía la dieta de casa.
 - **«Lo trae…»:** se elige entre la gente (2.8.0; `specs/propuesta-pantallas-y-quien-lo-trae.html`, C4 · D1): una persona, varias, una familia entera o la casa donde se come, que va siempre la primera. Arriba están los tres últimos elegidos en ese teléfono; debajo, el buscador y todos por familias. El plato sigue en el menú y no suma nada a la compra.
 - **«Repasar los ingredientes»** y **«Compra · 12 por comprar»**, que abre la lista de esa comida.
 
@@ -73,6 +74,8 @@ Un plato entra en el recetario cuando se aceptan sus ingredientes; «Jamón» si
 - no sale en «De las de siempre» ni en lo que la IA lee para proponer las cenas de diario;
 - sí se ofrece al escribir el menú de otra comida con invitados;
 - la marca se cambia desde la receta.
+
+«Para cuántos» (2.10.0) son las raciones de los ingredientes escritos; vacío son los de casa.
 
 Una receta de diario usada en una comida con invitados sigue siendo de diario.
 

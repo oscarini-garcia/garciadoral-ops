@@ -5,7 +5,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componerMaterialDeReceta, interpretarReceta } from '../src/redaccion.js';
+import { componerMaterialDeBorrador, componerMaterialDeReceta, interpretarReceta } from '../src/redaccion.js';
 
 test('lee ingredientes, pasos y tiempo', () => {
   const texto = [
@@ -42,4 +42,29 @@ test('el material lleva el plato, la casa y cuántos son, y solo para quien tien
   assert.ok(lineas.includes('Son 2 en casa.'));
   assert.deepEqual(componerMaterialDeReceta({ ...instantanea, cenas: undefined }, 'r1').lineas, []);
   assert.deepEqual(componerMaterialDeReceta(instantanea, 'otra').lineas, []);
+});
+
+test('la receta que se está escribiendo viaja como está, y sin la dieta de casa si es de invitados', () => {
+  const instantanea = {
+    cenas: [], cenas_casa: { cocina: 'Horno', dieta: 'Poca grasa' },
+    personas: [{ id: 'a', circulo: 'familia' }, { id: 'b', circulo: 'familia' }],
+  };
+  const de = (borrador) => componerMaterialDeBorrador(instantanea, borrador).lineas;
+  const invitados = de({ nombre: ' Ensalada ', raciones: '20', para_invitados: true, orientacion: 'sin queso' });
+  assert.ok(invitados.includes('El plato: Ensalada'));
+  assert.ok(invitados.includes('Las cantidades, para 20 personas.'));
+  assert.ok(invitados.includes('Cómo la quieren: sin queso'));
+  assert.ok(!invitados.some((l) => l.includes('Poca grasa')));
+  const diario = de({ nombre: 'Ensalada' });
+  assert.ok(diario.includes('Qué dieta siguen: Poca grasa'));
+  assert.ok(diario.includes('Las cantidades, para 2 personas.'));
+  assert.deepEqual(de({ nombre: '  ' }), []);
+  assert.deepEqual(componerMaterialDeBorrador({ ...instantanea, cenas: undefined }, { nombre: 'Ensalada' }).lineas, []);
+});
+
+test('sobre algo ya escrito se dice qué hacer: cambiarlo, dar otra versión o completarlo', () => {
+  const ultima = (borrador) => componerMaterialDeBorrador({ cenas: [] }, { nombre: 'Sopa', ingredientes: '1 puerro', ...borrador }).lineas.at(-1);
+  assert.match(ultima({ orientacion: 'sin puerro', otra: true }), /^Cambia lo escrito/);
+  assert.match(ultima({ otra: true }), /escribe otra distinta/);
+  assert.match(ultima({}), /respétalo/);
 });
