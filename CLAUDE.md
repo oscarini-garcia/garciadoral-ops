@@ -27,12 +27,16 @@ Lo único de todo esto que se escribe a mano, porque no se deduce del código.
 Actualízalo al terminar un trabajo: qué queda abierto y qué decisión está
 pendiente. El hook lo inyecta al final del mapa.
 
-- **La compra por edades (2.19.0).** `racionesDeLaComida` (reglas de dos copias)
-  pasa niños y adolescentes a raciones de adulto, 0,7 y 1,1; `extra.ninos` y
-  `extra.adolescentes` son lo dicho a mano y las fechas de nacimiento ponen el
-  mínimo. Lo que dice el menú y lo corregido a mano siguen mandando. Queda:
-  Claude lo lee pero no lo cambia, y rehacer la elección de «Quién viene», que
-  resulta confusa.
+- **Quién viene, de un toque (2.20.0).** Decidido como A1 · B1 · C2 en
+  `specs/propuesta-quien-viene.html`; manda
+  `specs/compra-y-comidas-con-invitados.md` §4. Cada familia enseña sus nombres
+  (`vistas/comensales.js`). La edad es de la persona: `persona.edad` (migración
+  `0045`), y con fecha de nacimiento manda la fecha (`edadEn`); los contadores de
+  la 2.19.0 se retiraron. Los acompañantes van en `extra.acompanantes`, por grupo.
+  `racionesDeLaComida` (reglas de dos copias) pasa niños y adolescentes a raciones
+  de adulto, 0,7 y 1,1; lo que dice el menú y lo corregido a mano siguen mandando.
+  Queda: Claude lee las edades pero no las cambia, y marcar las de la familia
+  extendida.
 - **Un evento en un enlace (2.18.0).** Decidido como A3 · B1+B2+B3+B4 · C3 · D1 ·
   E1 en `specs/propuesta-evento-en-un-enlace.html`; manda
   `specs/pagina-para-invitados.md`. La página es `pwa/publico/e/` con

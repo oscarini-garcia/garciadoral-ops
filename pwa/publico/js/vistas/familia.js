@@ -1020,10 +1020,16 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
 
     // Lo esencial arriba —quién es y de qué círculo— y lo demás detrás de «Más»
     // (`specs/propuesta-formularios-fechas-regalos.html`, A1).
+    const edad = seleccion(
+      [{ valor: '', texto: 'Adulto' }, { valor: 'adolescente', texto: 'Adolescente, de 12 a 17' }, { valor: 'nino', texto: 'Niño, hasta 11 años' }],
+      persona?.edad || '',
+      { 'aria-label': 'Come como' },
+    );
     const mas = masOpciones('cómo la llamáis, nacimiento, santo, género, acceso', { abierto: Boolean(persona) });
     mas.cuerpo.append(
       campo('Cómo la llamáis', apodo, 'El apodo que sale en la semana, en Lío y en lo que redacta la IA.'),
       campoNacimiento,
+      campo('Come como', edad, 'Para la compra de una comida con invitados. Con la fecha de nacimiento puesta, manda la fecha.'),
       campoSanto,
       campo('Género', genero, 'Solo para nombrar bien: «mamá» o «papá».'),
     );
@@ -1088,6 +1094,7 @@ export function abrirFormularioPersona(ctx, { id = null, circulo = 'extendida' }
               ? otro.value.trim()
               : parentesco.value,
             genero: genero.value || null,
+            edad: edad.value || null,
             circulo: grupo.value,
             tiene_cuenta: rol.value ? 1 : 0,
             rol: rol.value || null,
