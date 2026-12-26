@@ -1,8 +1,8 @@
 /**
  * La página que abre un invitado: un evento en solo lectura, sin cuenta y sin la aplicación.
  *
- * `specs/pagina-para-invitados.md` §2. Portada, y a un toque el menú, quién
- * viene y cada receta. La credencial va detrás de `#`, que es lo único que no
+ * `specs/pagina-para-invitados.md` §2. Portada, y a un toque el menú, lo
+ * que trae él, quién viene y cada receta. La credencial va detrás de `#`, que es lo único que no
  * viaja al pedir la página, y se manda en la cabecera. Se vuelve a pedir cada
  * vez que se mira: quien la dejó abierta tiene que ver lo de ahora.
  */
@@ -29,11 +29,13 @@ export function cuandoEs({ inicio, fin, jornada_completa: entero }) {
   return [dia[0].toUpperCase() + dia.slice(1), entero ? null : formatearHora(de)];
 }
 
+const loSuyo = () => pagina.menu.map((p, i) => ({ ...p, i })).filter((p) => p.tuyo);
+const queTrae = () => (pagina.para.length !== 1 ? 'Qué traéis' : 'Qué traes');
+
 function portada() {
   const cara = partirEmoji(pagina.titulo);
   const varios = pagina.para.length !== 1;
   const nombres = pagina.quien.find((q) => q.tuyo)?.nombres;
-  const suyos = pagina.menu.filter((p) => p.tuyo);
   document.title = cara.resto;
   return [
     el('div', { class: 'portada' }, [
@@ -42,13 +44,10 @@ function portada() {
       el('h1', { tabindex: '-1', texto: cara.resto }),
       ...cuandoEs(pagina).filter(Boolean).map((t) => el('p', { class: 'cuando', texto: t })),
       pagina.ubicacion ? el('p', { class: 'sitio', texto: pagina.ubicacion }) : null,
-      suyos.length ? el('div', { class: 'traes' }, [
-        varios ? 'Traéis' : 'Traes',
-        ...suyos.map((p) => el('strong', { texto: [p.nombre, p.cantidad].filter(Boolean).join(' · ') })),
-      ]) : null,
     ]),
     el('div', { class: 'botones' }, [
       pagina.menu.length ? boton('Ver el menú', () => ir('menu')) : null,
+      loSuyo().length ? boton(queTrae(), () => ir('traes'), 'suave') : null,
       pagina.quien.length ? boton('Quién viene', () => ir('quien'), pagina.menu.length ? 'segundo' : 'principal') : null,
     ]),
   ];
@@ -57,30 +56,36 @@ function portada() {
 const volver = () => boton('‹ Volver', () => history.back(), 'volver');
 const titulo = (texto) => el('h2', { tabindex: '-1', texto });
 
+/** Los platos en una lista; el que tiene receta, la abre. `pieDe` es la segunda línea. */
+const listaDePlatos = (platos, pieDe, senalar) => el('ul', { class: 'lista' }, platos.map((p) => {
+  const pie = pieDe(p);
+  const dentro = [
+    el('span', {}, [p.nombre, pie ? el('small', { texto: pie }) : null]),
+    p.receta ? el('i', { texto: 'Receta ›' }) : null,
+  ];
+  const tuyo = { 'data-tuyo': senalar && p.tuyo ? 'si' : null };
+  return el('li', {}, [p.receta
+    ? el('button', { class: 'fila', type: 'button', ...tuyo, onclick: () => ir('receta', p.i) }, dentro)
+    : el('div', { class: 'fila', ...tuyo }, dentro)]);
+}));
+
+const traes = () => [volver(), titulo(queTrae()), listaDePlatos(loSuyo(), (p) => p.cantidad, false)];
+
 function menu() {
   const deParte = (parte) => pagina.menu.map((p, i) => ({ ...p, i })).filter((p) => p.parte === parte.id);
   return [volver(), titulo('El menú'), ...PARTES.map((parte) => [parte, deParte(parte)]).filter(([, platos]) => platos.length)
     .flatMap(([parte, platos]) => [
       el('h3', { texto: parte.nombre }),
-      el('ul', { class: 'lista' }, platos.map((p) => {
-        const pie = [p.cantidad, p.trae || 'Lo pone la casa'].filter(Boolean).join(' · ');
-        const dentro = [
-          el('span', {}, [p.nombre, pie ? el('small', { texto: pie }) : null]),
-          p.receta ? el('i', { texto: 'Receta ›' }) : null,
-        ];
-        const tuyo = { 'data-tuyo': p.tuyo ? 'si' : null };
-        return el('li', {}, [p.receta
-          ? el('button', { class: 'fila', type: 'button', ...tuyo, onclick: () => ir('receta', p.i) }, dentro)
-          : el('div', { class: 'fila', ...tuyo }, dentro)]);
-      })),
+      listaDePlatos(platos, (p) => [p.cantidad, p.trae || 'Lo pone la casa'].filter(Boolean).join(' · '), true),
     ])];
 }
 
 function quien() {
+  const pie = (q) => (q.casa ? 'En casa' : q.familia);
   return [volver(), titulo('Quién viene'),
     el('ul', { class: 'lista' }, pagina.quien.map((q) => el('li', {}, [
       el('div', { class: 'fila', 'data-tuyo': q.tuyo ? 'si' : null }, [
-        el('span', {}, [q.nombres, q.casa ? el('small', { texto: 'En casa' }) : null]),
+        el('span', {}, [q.nombres, pie(q) ? el('small', { texto: pie(q) }) : null]),
       ]),
     ]))),
     pagina.comensales ? el('p', { class: 'nota', texto: `Somos ${pagina.comensales}.` }) : null];
@@ -107,6 +112,7 @@ function contenido() {
   if (pagina.estado === 'pasado') return cerrada('Esto ya pasó', 'El enlace ya no enseña nada.');
   const { en, plato } = donde();
   if (en === 'menu' && pagina.menu.length) return menu();
+  if (en === 'traes' && loSuyo().length) return traes();
   if (en === 'quien') return quien();
   if (en === 'receta' && pagina.menu[plato]?.receta) return receta(pagina.menu[plato]);
   return portada();

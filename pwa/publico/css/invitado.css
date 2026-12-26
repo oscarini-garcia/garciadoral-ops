@@ -28,12 +28,11 @@ h1:focus, h2:focus { outline: none; }
 .portada h1 { font-size: 40px; line-height: 1.1; margin: 4px 0 14px; }
 .portada .cuando { font-size: 19px; }
 .portada .sitio { color: var(--suave); overflow-wrap: anywhere; }
-.traes { margin-top: 22px; padding: 12px 18px; border-radius: 14px; background: var(--verde-suave); max-width: 100%; overflow-wrap: anywhere; }
-.traes strong { display: block; font-weight: 600; }
 .botones { display: flex; flex-direction: column; gap: 10px; }
 button { font: inherit; color: inherit; background: none; border: 0; min-height: 48px; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
 .principal { background: var(--verde); color: var(--sobre-verde); border-radius: 14px; font-weight: 600; }
+.suave { background: var(--verde-suave); color: var(--verde); border-radius: 14px; font-weight: 600; }
 .segundo { color: var(--verde); }
 .volver { align-self: flex-start; color: var(--verde); margin-left: -4px; padding: 0 12px 0 4px; }
 h2 { font-size: 30px; line-height: 1.15; margin: 4px 0 18px; }

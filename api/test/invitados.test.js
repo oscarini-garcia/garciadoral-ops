@@ -79,6 +79,11 @@ test('cada uno ve lo suyo señalado, y nada de lo que es de casa', async () => {
   assert.equal(cuerpo.menu[1].trae, null);
   assert.deepEqual(cuerpo.menu[2].receta, { raciones: 4, ingredientes: '3 huevos', pasos: 'Batir' });
   assert.doesNotMatch(JSON.stringify(cuerpo), /secret|p-|familia:|f1/);
+  const familias = (quien) => quien.map((q) => [q.casa, q.familia]);
+  assert.deepEqual(familias(cuerpo.quien), [[false, 'Familia Ruiz'], [false, null], [true, null]]);
+  env.DB.sqlite.exec("UPDATE familia SET nombre = 'Pérez-Soler? (los del barco)'");
+  const { cuerpo: otra } = await pedir(env, 'GET', '/api/invitado', await crear(env, 'familia:f1'));
+  assert.equal(otra.quien[0].familia, 'Familia Pérez-Soler', 'lo que se apunta en casa junto al nombre no sale');
 });
 
 test('pedirlo dos veces da el mismo, y quitarlo lo cierra sin tocar los demás', async () => {
