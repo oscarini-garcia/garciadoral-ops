@@ -18,6 +18,12 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.18.4',
+    fecha: '2026-12-26',
+    titulo: 'El botón de la compra, más discreto',
+    lineas: ['En una comida con invitados, «Hacer la compra» y «Actualizar la compra» son un botón pequeño, como en la cesta.'],
+  },
+  {
     version: '2.18.3',
     fecha: '2026-12-26',
     titulo: 'La compra entiende las piezas',

@@ -405,7 +405,7 @@ export function bloqueDeComida(evento, ctx) {
       filaConFlecha('Compra', () => abrirCompraDeComida(ctx, evento.id), { nota: articulos.length ? resumenDe(articulos) : 'Sin hacer' }),
       filaDePagina(fresco, ctx),
       filaDeOtrosAnios(ctx, fresco),
-    ]), ...verboDeCompra(ctx, fresco));
+    ]), ...verboDeCompra(ctx, fresco, { mini: true }));
 
     const partes = PARTES.map((p) => ({ ...p, platos: menu.filter((m) => m.parte === p.id) })).filter((p) => p.platos.length);
     nodo.append(el('div', { class: 'grupo' }, [
