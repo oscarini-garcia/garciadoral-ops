@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>La receta en texto</title>
-<meta name="claude:search" content="Ronda de opciones con cuatro preguntas: cómo se ve una receta en modo texto mientras se afina en un chat, cómo se corrige a mano, qué se pinta de otro color al cambiar y cuánto dura ese color. Se toca para elegir, se copia la decisión y la página se cierra.">
+<meta name="claude:search" content="Ronda de opciones con cuatro preguntas: cómo se ve una receta en modo texto mientras se afina en un chat, cómo se corrige a mano, qué se pinta de otro color al cambiar y cuánto dura ese color. Se toca para elegir, se envía la decisión a Claude o se copia, y los ejemplos se mueven.">
 <style>
   :root {
     --bg: #f1f4f8;
@@ -247,8 +247,18 @@
   .h { display: block; color: var(--sub); font-size: 11px; padding: 6px 2px 2px; } .d { display: block; color: var(--sub); font-size: 11px; padding: 0 2px 2px; }
   .escribe { display: block; border: 1.5px solid var(--ac); border-radius: 6px; padding: 2px 5px; margin: 1px -2px; background: var(--card); }
   .yo.u1 { background: var(--mk); color: var(--bg); } .yo.u2 { background: #8d63d6; color: #fff; } .tel { min-height: 262px; }
+
+  /* Moving previews: an element is on screen from step data-from until step
+     data-to; .swap stacks a before and an after in the same place. */
+  .swap { display: grid; } .swap > * { grid-area: 1 / 1; }
+  [data-from], [data-to] { transition: opacity .35s ease, transform .35s ease; }
+  .off { opacity: 0; transform: translateY(4px); }
+  .play { background: none; border: 0; padding: 0 0 4px; color: var(--sub); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; min-height: 36px; }
+  .copy.second { background: none; color: var(--ac); padding-inline: 6px; }
+  @media (prefers-reduced-motion: reduce) { [data-from], [data-to] { transition: none; } }
 </style></head><body>
-<div class="wrap"><h1>La receta, en texto</h1><p class="stand"><b>Decidido: A1 · B1 · C1 · D1</b> (26 de Diciembre de 2026).</p><p class="stand">Elijas lo que elijas: el chat sigue abajo, <b>al salir se guarda</b> y el resumen del plato queda al día. Nombre, minutos, cuándo se hace, nota y etiquetas se corrigen tocándolos, sin recuadros.</p><p class="stand">Los dibujos llevan datos de ejemplo.</p><section class="q" data-q="A"><p class="qhead">Pregunta A · La receta en texto</p><p class="qtitle">¿Cómo se ve mientras la afinas?</p><p class="qwhy">En las tres desaparecen los recuadros con etiqueta: leerla y afinarla son la misma pantalla, y le hablas sin abrir nada.</p>
+<div class="wrap"><h1>La receta, en texto</h1><p class="stand"><b>Decidido: A1 · B1 · C1 · D1</b> (26 de Diciembre de 2026).</p><p class="stand">Elijas lo que elijas: el chat sigue abajo, <b>al salir se guarda</b> y el resumen del plato queda al día. Nombre, minutos, cuándo se hace, nota y etiquetas se corrigen tocándolos, sin recuadros.</p><p class="stand">Los dibujos llevan datos de ejemplo.</p><button class="play" id="play" type="button" hidden></button>
+<section class="q" data-q="A"><p class="qhead">Pregunta A · La receta en texto</p><p class="qtitle">¿Cómo se ve mientras la afinas?</p><p class="qwhy">En las tres desaparecen los recuadros con etiqueta: leerla y afinarla son la misma pantalla, y le hablas sin abrir nada.</p>
 <div class="opts"><button class="opt" type="button" data-t="A1" aria-pressed="false"><span class="optrow"><span class="tok">A1</span><span class="oname">Como una receta de libro</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="d" style="display:flex;justify-content:space-between;gap:4px;align-items:center"><span class="mm">Para <u>−</u>8<u>+</u></span><span>70 min</span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t">450 ml de leche</span><span class="t">100 g de comté</span><span class="t">1 diente de ajo</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="t"><b>3.</b> Hornear 50 min.</span><span class="pie2"><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="n">550 ml</span> de leche</span><span class="h">Pasos</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="pie2"><span class="yo ">Sin nata</span><span class="ia">Quito la nata y subo la leche. <span class="ac">↶</span></span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">A la derecha, después de pedir un cambio.</span></span><span class="obody">Ingredientes y pasos seguidos, cada uno en su línea. Se lee de arriba abajo y se ve bien qué cambia. <b>Una receta larga obliga a desplazarse</b>; al cambiar algo, la pantalla va sola hasta allí.</span></button>
 <button class="opt" type="button" data-t="A2" aria-pressed="false"><span class="optrow"><span class="tok">A2</span><span class="oname">Ingredientes y pasos, cada uno en su lado</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="d" style="display:flex;justify-content:space-between;gap:4px;align-items:center"><span class="mm">Para <u>−</u>8<u>+</u></span><span>70 min</span></span><span class="seg2"><span class="on">Ingredientes</span><span>Pasos</span></span><span class="t">1 kg de patatas</span><span class="t">450 ml de leche</span><span class="t">100 g de comté</span><span class="t">1 diente de ajo</span><span class="pie2"><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="d" style="display:flex;justify-content:space-between;gap:4px;align-items:center"><span class="mm">Para <u>−</u>8<u>+</u></span><span>70 min</span></span><span class="seg2"><span>Ingredientes</span><span class="on">Pasos <span class="n">•</span></span></span><span class="t"><b>1.</b> Laminar la patata.</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="t"><b>3.</b> Hornear 50 min.</span><span class="pie2"><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">El punto avisa de que ahí también hay cambios.</span></span><span class="obody">Cada mitad cabe casi entera sin desplazarse. <b>Un cambio suele tocar las dos</b>, así que hay que ir a mirar la otra.</span></button>
 <button class="opt" type="button" data-t="A3" aria-pressed="false"><span class="optrow"><span class="tok">A3</span><span class="oname">Cada paso con lo que lleva</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="d" style="display:flex;justify-content:space-between;gap:4px;align-items:center"><span class="mm">Para <u>−</u>8<u>+</u></span><span>70 min</span></span><span class="t"><b>1.</b> Laminar la patata.</span><span class="d">1 kg de patatas</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="d">450 ml de leche · 1 diente de ajo</span><span class="t"><b>3.</b> Cubrir y hornear 50 min.</span><span class="d">100 g de comté</span><span class="pie2"><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="t"><b>1.</b> Laminar la patata.</span><span class="d">1 kg de patatas</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="d"><span class="n">550 ml</span> de leche · 1 diente de ajo</span><span class="pie2"><span class="yo ">Sin nata</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">A la derecha, después de pedir un cambio.</span></span><span class="obody">La más cómoda para cocinar. <b>Pierdes la lista de ingredientes de un vistazo</b>, y las recetas que ya tienes habría que repartirlas con la IA.</span></button>
@@ -259,20 +269,21 @@
 <button class="opt" type="button" data-t="B3" aria-pressed="false"><span class="optrow"><span class="tok">B3</span><span class="oname">Un lápiz que abre el formulario de ahora</span></span><span class="mock"><span class="par"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span>✎</span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t">450 ml de leche</span><span class="t">100 g de comté</span><span class="t">1 diente de ajo</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="t"><b>2.</b> Calentar la leche con el ajo.</span><span class="t"><b>3.</b> Hornear 50 min.</span><span class="pie2"><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="pq">Nombre</span><span class="gr"><span class="lin">Gratinado</span></span><span class="pq">Ingredientes</span><span class="gr"><span class="lin">1 kg de patatas</span><span class="lin">450 ml de leche</span></span><span class="pq">Pasos</span><span class="gr"><span class="lin">1. Laminar la patata.</span></span></span></span><span class="pie">Los recuadros con etiqueta quedan detrás del lápiz.</span></span><span class="obody">Lo que ya conoces, para quien prefiera campos. <b>Son dos pantallas</b> y al corregir a mano vuelves a lo que querías quitar.</span></button>
 <button class="opt none" type="button" data-t="B0" aria-pressed="false"><span class="optrow"><span class="tok">B0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a B</summary><textarea id="notaB" data-n="B" aria-label="Nota a B" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
 <section class="q" data-q="C"><p class="qhead">Pregunta C · El color de los cambios</p><p class="qtitle">¿Qué se pinta de otro color?</p><p class="qwhy">Ejemplo: has pedido «Sin nata». El color es distinto del verde de los botones.</p>
-<div class="opts"><button class="opt" type="button" data-t="C1" aria-pressed="false"><span class="optrow"><span class="tok">C1</span><span class="oname">Solo lo que cambia, y lo quitado tachado</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="n">550 ml</span> <s>450 ml</s> de leche</span><span class="t"><s>100 ml de nata</s></span><span class="t">100 g de comté</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="t"><b>2.</b> Calentar <span class="n">solo la leche</span> con el ajo.</span><span class="pie2"><span class="yo ">Sin nata</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Se ve de un vistazo qué había y qué hay. <b>Si reescribe un paso entero</b>, ese paso sale entero en color, sin el texto anterior.</span></button>
-<button class="opt" type="button" data-t="C2" aria-pressed="false"><span class="optrow"><span class="tok">C2</span><span class="oname">La línea entera, sin lo quitado</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="n">550 ml de leche</span></span><span class="t">100 g de comté</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="t"><span class="n"><b>2.</b> Calentar solo la leche con el ajo.</span></span><span class="pie2"><span class="yo ">Sin nata</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">La más limpia de leer. <b>No dice qué ha desaparecido</b> ni cuánto había antes: solo lo cuenta el chat.</span></button>
-<button class="opt" type="button" data-t="C3" aria-pressed="false"><span class="optrow"><span class="tok">C3</span><span class="oname">Un color por petición</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="n">550 ml</span> de leche</span><span class="t">100 g de comté</span><span class="t"><span class="n2">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo u1">Sin nata</span><span class="yo u2">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">El mensaje y sus cambios comparten color.</span></span><span class="obody">Sabes qué petición hizo cada cosa. <b>A la tercera o cuarta hay muchos colores</b> y cuesta leer la receta.</span></button>
+<div class="opts"><button class="opt" type="button" data-t="C1" aria-pressed="false"><span class="optrow"><span class="tok">C1</span><span class="oname">Solo lo que cambia, y lo quitado tachado</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2"><span class="n">550 ml</span> <s>450 ml</s> de leche</span></span><span class="swap"><span class="t" data-to="1">100 ml de nata</span><span class="t" data-from="2"><s>100 ml de nata</s></span></span><span class="t">100 g de comté</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="swap"><span class="t" data-to="1"><b>2.</b> Calentar leche y nata con el ajo.</span><span class="t" data-from="2"><b>2.</b> Calentar <span class="n">solo la leche</span> con el ajo.</span></span><span class="pie2"><span class="yo " data-from="1">Sin nata</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Se ve de un vistazo qué había y qué hay. <b>Si reescribe un paso entero</b>, ese paso sale entero en color, sin el texto anterior.</span></button>
+<button class="opt" type="button" data-t="C2" aria-pressed="false"><span class="optrow"><span class="tok">C2</span><span class="oname">La línea entera, sin lo quitado</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2"><span class="n">550 ml de leche</span></span></span><span class="t">100 g de comté</span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="swap"><span class="t" data-to="1"><b>2.</b> Calentar leche y nata con el ajo.</span><span class="t" data-from="2"><span class="n"><b>2.</b> Calentar solo la leche con el ajo.</span></span></span><span class="pie2"><span class="yo " data-from="1">Sin nata</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">La más limpia de leer. <b>No dice qué ha desaparecido</b> ni cuánto había antes: solo lo cuenta el chat.</span></button>
+<button class="opt" type="button" data-t="C3" aria-pressed="false"><span class="optrow"><span class="tok">C3</span><span class="oname">Un color por petición</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2"><span class="n">550 ml</span> de leche</span></span><span class="t">100 g de comté</span><span class="t" data-from="4"><span class="n2">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo u1" data-from="1">Sin nata</span><span class="yo u2" data-from="3">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">El mensaje y sus cambios comparten color.</span></span><span class="obody">Sabes qué petición hizo cada cosa. <b>A la tercera o cuarta hay muchos colores</b> y cuesta leer la receta.</span></button>
 <button class="opt none" type="button" data-t="C0" aria-pressed="false"><span class="optrow"><span class="tok">C0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a C</summary><textarea id="notaC" data-n="C" aria-label="Nota a C" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
 <section class="q" data-q="D"><p class="qhead">Pregunta D · Cuánto dura el color</p><p class="qtitle">¿Hasta cuándo se queda pintado?</p><p class="qwhy">Deshacer funciona igual en las tres, con el icono de cada cambio.</p>
-<div class="opts"><button class="opt" type="button" data-t="D1" aria-pressed="false"><span class="optrow"><span class="tok">D1</span><span class="oname">Hasta la petición siguiente</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t">550 ml de leche</span><span class="t">100 g de comté</span><span class="t"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo ">Sin nata</span><span class="yo ">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">La leche ya no está en color: era de la petición anterior.</span></span><span class="obody">Siempre ves lo que acaba de hacer. <b>Si pides varias seguidas</b>, las de antes solo quedan en el chat.</span></button>
-<button class="opt" type="button" data-t="D2" aria-pressed="false"><span class="optrow"><span class="tok">D2</span><span class="oname">Hasta que sales</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="n">550 ml</span> de leche</span><span class="t">100 g de comté</span><span class="t"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo ">Sin nata</span><span class="yo ">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Un repaso completo de todo lo tocado antes de guardar. <b>No distingue lo último</b> de lo anterior.</span></button>
-<button class="opt" type="button" data-t="D3" aria-pressed="false"><span class="optrow"><span class="tok">D3</span><span class="oname">Lo último fuerte y lo anterior más suave</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="t"><span class="ns">550 ml</span> de leche</span><span class="t">100 g de comté</span><span class="t"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo ">Sin nata</span><span class="yo ">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Las dos cosas a la vez. <b>Los dos tonos se parecen</b> con poca luz.</span></button>
+<div class="opts"><button class="opt" type="button" data-t="D1" aria-pressed="false"><span class="optrow"><span class="tok">D1</span><span class="oname">Hasta la petición siguiente</span><span class="rec">RECOMENDADA</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2" data-to="3"><span class="n">550 ml</span> de leche</span><span class="t" data-from="4">550 ml de leche</span></span><span class="t">100 g de comté</span><span class="t" data-from="4"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo " data-from="1">Sin nata</span><span class="yo " data-from="3">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span><span class="pie">La leche ya no está en color: era de la petición anterior.</span></span><span class="obody">Siempre ves lo que acaba de hacer. <b>Si pides varias seguidas</b>, las de antes solo quedan en el chat.</span></button>
+<button class="opt" type="button" data-t="D2" aria-pressed="false"><span class="optrow"><span class="tok">D2</span><span class="oname">Hasta que sales</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2" data-to="3"><span class="n">550 ml</span> de leche</span><span class="t" data-from="4"><span class="n">550 ml</span> de leche</span></span><span class="t">100 g de comté</span><span class="t" data-from="4"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo " data-from="1">Sin nata</span><span class="yo " data-from="3">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Un repaso completo de todo lo tocado antes de guardar. <b>No distingue lo último</b> de lo anterior.</span></button>
+<button class="opt" type="button" data-t="D3" aria-pressed="false"><span class="optrow"><span class="tok">D3</span><span class="oname">Lo último fuerte y lo anterior más suave</span></span><span class="mock"><span class="solo"><span class="tel"><span class="nav"><span>‹ Volver</span><b>Gratinado</b><span></span></span><span class="h">Ingredientes</span><span class="t">1 kg de patatas</span><span class="swap"><span class="t" data-to="1">450 ml de leche</span><span class="t" data-from="2" data-to="3"><span class="n">550 ml</span> de leche</span><span class="t" data-from="4"><span class="ns">550 ml</span> de leche</span></span><span class="t">100 g de comté</span><span class="t" data-from="4"><span class="n">1 pizca de nuez moscada</span></span><span class="h">Pasos</span><span class="t"><b>1.</b> Laminar la patata.</span><span class="pie2"><span class="yo " data-from="1">Sin nata</span><span class="yo " data-from="3">Con nuez moscada</span><span class="esc"><span>Qué cambiarías</span><b>↑</b></span></span></span></span></span><span class="obody">Las dos cosas a la vez. <b>Los dos tonos se parecen</b> con poca luz.</span></button>
 <button class="opt none" type="button" data-t="D0" aria-pressed="false"><span class="optrow"><span class="tok">D0</span><span class="oname">Ninguna de estas</span></span><span class="obody">Cuéntalo en la nota.</span></button></div><details class="note"><summary>Añadir una nota a D</summary><textarea id="notaD" data-n="D" aria-label="Nota a D" placeholder="Va con la letra en lo que se copia."></textarea></details></section>
 </div>
-<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy" type="button">Copiar y cerrar</button></div></div>
+<div class="bar"><div class="barin"><span class="count" id="count"></span><button class="copy" id="copy" type="button">Copiar</button>
+    <button class="copy" id="send" type="button" hidden>Enviar a Claude</button></div></div>
 <div class="done" id="done" role="status" tabindex="-1" hidden>
-  <h2>Copiado</h2>
-  <p>Ya puedes cerrar esta página y pegar la decisión en la conversación.</p>
+  <h2></h2>
+  <p></p>
   <pre id="doneblock"></pre>
   <button id="reopen" type="button">Volver a las opciones</button>
 </div>
@@ -349,7 +360,7 @@
       ? '<span class="mono">' + done.map(tokens).join(" · ") + "</span>" +
         (missing.length ? " — falta: " + missing.join(", ") : "")
       : "Toca una opción de cada pregunta.";
-    copy.disabled = done.length === 0;
+    copy.disabled = send.disabled = done.length === 0;
   }
 
   document.querySelectorAll(".opt").forEach((btn) => {
@@ -369,21 +380,24 @@
     });
   });
 
-  // Copying ends the round, so the page closes itself. Where the viewer does
-  // not let a page close (most do not), it gives way to a closing screen.
+  // ---- Sending the decision ----
+  // A page cannot close its own viewer, but it can hand the decision straight to
+  // the conversation as a comment for Claude. Copying stays as the fallback.
   const done = document.getElementById("done");
+  const send = document.getElementById("send");
   const shell = document.querySelectorAll(".wrap, .bar");
-  function finish(text, ok) {
+  function finish(title, why, text) {
+    done.querySelector("h2").textContent = title;
+    done.querySelector("p").textContent = why;
     document.getElementById("doneblock").textContent = text;
     shell.forEach((n) => { n.inert = true; });
     done.hidden = false;
     done.focus();
-    if (ok) { try { window.close(); } catch {} }
   }
   document.getElementById("reopen").addEventListener("click", () => {
     done.hidden = true;
     shell.forEach((n) => { n.inert = false; });
-    copy.focus();
+    (send.hidden ? copy : send).focus();
   });
 
   copy.addEventListener("click", async () => {
@@ -400,10 +414,56 @@
       try { ok = document.execCommand("copy"); } catch {}
       t.remove();
     }
-    // If the copy failed the page must not close: the block is shown instead.
-    done.querySelector("h2").textContent = ok ? "Copiado" : "Selecciónalo y cópialo";
-    finish(text, ok);
+    if (ok) finish("Copiado", "Pégalo en la conversación.", text);
+    else finish("Selecciónalo y cópialo", "Pégalo en la conversación.", text);
   });
+
+  let comments = null;
+  (async () => {
+    try {
+      comments = await window.claude?.use("comments");
+      if (!comments || (await comments.canSendToClaude()) !== "available") return;
+      send.hidden = false;
+      copy.classList.add("second");
+    } catch {}
+  })();
+  send.addEventListener("click", async () => {
+    const text = block();
+    send.disabled = true;
+    send.textContent = "Enviando…";
+    try {
+      await comments.sendToClaude({ anchor: await comments.anchorFor(document.querySelector("h1")), text });
+      finish("Enviada", "La decisión ya está en la conversación. No hay que pegar nada.", text);
+    } catch {
+      // It may or may not have gone out: never resend on its own.
+      finish("No se ha podido confirmar el envío", "Copia esto y pégalo en la conversación.", text);
+    }
+    send.textContent = "Enviar a Claude";
+    paint();
+  });
+
+  // ---- Moving previews ----
+  const play = document.getElementById("play");
+  const mocks = [...document.querySelectorAll(".mock")].map((m) => {
+    const parts = [...m.querySelectorAll("[data-from], [data-to]")];
+    return { parts, last: Math.max(0, ...parts.map((p) => Math.max(+p.dataset.from || 0, p.dataset.to ? +p.dataset.to + 1 : 0))) };
+  }).filter((m) => m.parts.length);
+  let step = 0;
+  // The last step stays two beats longer, so the result can be read.
+  const show = () => mocks.forEach(({ parts, last }) => {
+    const now = Math.min(step % (last + 3), last);
+    parts.forEach((p) => p.classList.toggle("off", now < (+p.dataset.from || 0) || now > +(p.dataset.to ?? 99)));
+  });
+  let clock = null;
+  const run = (on) => {
+    clearInterval(clock);
+    clock = on ? setInterval(() => { step += 1; show(); }, 1300) : null;
+    if (!on) { step = -1; mocks.forEach(({ parts, last }) => parts.forEach((p) => p.classList.toggle("off", last < (+p.dataset.from || 0) || last > +(p.dataset.to ?? 99)))); }
+    play.textContent = on ? "Parar los ejemplos" : "Animar los ejemplos";
+  };
+  play.hidden = !mocks.length;
+  play.addEventListener("click", () => { const on = !clock; if (on) { step = 0; show(); } run(on); });
+  if (mocks.length) { show(); run(!matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
   paint();
 </script></body></html>
