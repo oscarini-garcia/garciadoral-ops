@@ -61,10 +61,10 @@ const crear = async (env, para) => {
   return cuerpo.invitados.find((i) => i.para === para).url.split('#')[1];
 };
 
-test('cada familia y cada suelto tienen su línea, y los de casa no', async () => {
+test('hay uno general, y cada familia y cada suelto tienen su línea, y los de casa no', async () => {
   const env = casa();
   const { cuerpo } = await pedir(env, 'GET', `${RUTA}?evento=ev`, await sesion());
-  assert.deepEqual(cuerpo.invitados.map((i) => [i.para, i.url]).sort(), [['familia:f1', null], ['p-pablo', null]]);
+  assert.deepEqual(cuerpo.invitados.map((i) => [i.para, i.url]).sort(), [['familia:f1', null], ['p-pablo', null], ['todos', null]]);
   assert.equal(cuerpo.hasta, dia(4));
 });
 
@@ -79,6 +79,11 @@ test('cada uno ve lo suyo señalado, y nada de lo que es de casa', async () => {
   assert.equal(cuerpo.menu[1].trae, null);
   assert.deepEqual(cuerpo.menu[2].receta, { raciones: 4, ingredientes: '3 huevos', pasos: 'Batir' });
   assert.doesNotMatch(JSON.stringify(cuerpo), /secret|p-|familia:|f1/);
+  const familias = (quien) => quien.map((q) => [q.casa, q.familia]);
+  assert.deepEqual(familias(cuerpo.quien), [[false, 'Familia Ruiz'], [false, null], [true, null]]);
+  env.DB.sqlite.exec("UPDATE familia SET nombre = 'Pérez-Soler? (los del barco)'");
+  const { cuerpo: otra } = await pedir(env, 'GET', '/api/invitado', await crear(env, 'familia:f1'));
+  assert.equal(otra.quien[0].familia, 'Familia Pérez-Soler', 'lo que se apunta en casa junto al nombre no sale');
 });
 
 test('pedirlo dos veces da el mismo, y quitarlo lo cierra sin tocar los demás', async () => {
@@ -140,13 +145,12 @@ test('mirarla desde casa no cuenta como abierta, y la agenda solo sabe cuántas 
   assert.equal((await pedir(env, 'GET', '/api/sync', await sesion('p-fuera'))).cuerpo.enlaces_evento, undefined);
 });
 
-test('sin nadie apuntado hay uno para todos, y con gente sin nombre también', async () => {
+test('el general va el primero, está también sin nadie apuntado y no señala nada', async () => {
   const env = casa();
-  env.DB.sqlite.exec(`UPDATE evento SET extra = '{"comensales":9}'`);
   const leer = async () => (await pedir(env, 'GET', `${RUTA}?evento=ev`, await sesion())).cuerpo.invitados.map((i) => i.nombre);
-  assert.equal((await leer()).at(-1), 'Los demás');
+  assert.equal((await leer())[0], 'Todos');
   env.DB.sqlite.exec('DELETE FROM participante_evento');
-  assert.deepEqual(await leer(), ['Los invitados']);
+  assert.deepEqual(await leer(), ['Todos']);
   const { cuerpo } = await pedir(env, 'GET', '/api/invitado', await crear(env, 'todos'));
   assert.deepEqual([cuerpo.para, cuerpo.menu.some((p) => p.tuyo)], [[], false]);
 });

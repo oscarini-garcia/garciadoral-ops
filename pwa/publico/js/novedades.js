@@ -18,12 +18,30 @@
  */
 export const NOVEDADES = [
   {
-    version: '2.18.2',
+    version: '2.18.3',
     fecha: '2026-12-26',
     titulo: 'La compra entiende las piezas',
     lineas: [
       'Si el menú dice «2 piernas» o «3 de unos 2,5 kg», la compra pide esas piezas y ajusta el resto de la receta.',
       'Las recetas escritas se compran con sus propias cantidades, sin que la IA las recalcule.',
+    ],
+  },
+  {
+    version: '2.18.2',
+    fecha: '2026-12-26',
+    titulo: 'Un enlace para todos',
+    lineas: [
+      '«Página para invitados» tiene un enlace «Para todos», para enviarlo a un grupo.',
+      'Los de cada invitado siguen debajo.',
+    ],
+  },
+  {
+    version: '2.18.1',
+    fecha: '2026-12-26',
+    titulo: 'La página para invitados, más clara',
+    lineas: [
+      'Lo que trae cada invitado está en su propio botón, «Qué traes».',
+      'En «Quién viene» se lee la familia de cada uno.',
     ],
   },
   {

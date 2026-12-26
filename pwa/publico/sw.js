@@ -14,7 +14,7 @@
 // Los módulos y los estilos se sirven de la caché antes que de la red, así que
 // un cambio en ellos no llega a quien ya tiene la aplicación abierta hasta que
 // esta constante cambia: es lo que reinstala el armazón y borra el anterior.
-const VERSION = 'agenda-v149';
+const VERSION = 'agenda-v150';
 
 // Lo que se espera a la red al abrir antes de enseñar lo guardado. Con mala
 // cobertura la petición no falla: se queda colgada, y la pantalla en blanco.

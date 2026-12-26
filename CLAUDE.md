@@ -43,7 +43,7 @@ pendiente. El hook lo inyecta al final del mapa.
   copias; lo elegido va en `plato.se_compra` y `plato.para` (migración `0043`).
   **«Lo trae…» ya no deja fuera lo que trae alguien de casa**, y la cantidad del
   menú sí entra en la cuenta: corrige lo que digan la 2.7.0 y la 1.102.0. Queda:
-  probarlo en el teléfono con las comidas de verdad. Desde la 2.18.2 compara
+  probarlo en el teléfono con las comidas de verdad. Desde la 2.18.3 compara
   también piezas («2 piernas») y la IA copia las cantidades de una receta escrita
   (`tal_cual`): quien las ajusta es el teléfono.
 - **Con el teclado abierto (2.16.1).** iOS no encoge la página, la sube: la
