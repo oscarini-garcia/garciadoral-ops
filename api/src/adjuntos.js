@@ -28,6 +28,10 @@ export const TOPE_POR_OBJETO = 12;
 /** Las columnas que viajan en la instantánea: todo menos los bytes. */
 export const FICHA = 'id, objeto_tipo, objeto_id, nombre, tipo_mime, tamano, ancho, alto, autor_id, activo, creado_en, actualizado_en';
 
+/** El identificador lo pone el teléfono, para que repetir una subida cuya
+ *  respuesta se perdió no la duplique. Uno raro se ignora y lo pone el Worker. */
+export const idDelTelefono = (cuerpo) => (/^[A-Za-z0-9-]{8,64}$/.test(String(cuerpo?.id || '')) ? String(cuerpo.id) : null);
+
 const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 
 /** Los bytes que ocupa un base64, sin decodificarlo. */

@@ -24,14 +24,38 @@ import { autorizacionDeAppleNativa, esNativo, nombreDe } from './native.js';
 
 const SDK = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/es_ES/appleid.auth.js';
 
-export async function cargarConfiguracion() {
+const CLAVE_CONFIGURACION = 'agenda.configuracion';
+const PLAZO_DE_CONFIGURACION = 1500;
+
+function configuracionGuardada() {
   try {
-    const respuesta = await fetch('/config.json', { cache: 'no-cache' });
-    if (respuesta.ok) return respuesta.json();
+    return JSON.parse(localStorage.getItem(CLAVE_CONFIGURACION) || 'null');
   } catch {
-    /* sin configuración solo funciona la demostración */
+    return null;
   }
-  return {};
+}
+
+/**
+ * La configuración del despliegue, y la última que se leyó si no hay red.
+ *
+ * Sin guardarla, abrir sin conexión dejaba la aplicación sin dirección de la
+ * API: al volver la cobertura no sincronizaba nada hasta cerrarla y abrirla. Y
+ * habiendo una guardada no se espera a la red más de un momento, porque esto
+ * va antes de pintar nada.
+ */
+export async function cargarConfiguracion() {
+  const guardada = configuracionGuardada();
+  const leida = fetch('/config.json', { cache: 'no-cache' })
+    .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
+    .then((nueva) => {
+      if (nueva?.api) localStorage.setItem(CLAVE_CONFIGURACION, JSON.stringify(nueva));
+      return nueva;
+    })
+    .catch(() => null);
+  // Sin configuración ninguna solo funciona la demostración.
+  if (!guardada) return (await leida) || {};
+  const plazo = new Promise((resolver) => { setTimeout(resolver, PLAZO_DE_CONFIGURACION, null); });
+  return (await Promise.race([leida, plazo])) || guardada;
 }
 
 function cargarSdkDeApple() {
