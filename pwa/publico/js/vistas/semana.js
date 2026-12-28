@@ -1359,7 +1359,7 @@ export function abrirDetalleEvento(eventoId, ctx, aparicion = null) {
         el('p', { class: 'grupo-titulo', texto: 'Quién va' }),
         el('div', { class: 'opciones' }, gente.map((id) => {
           const persona = ctx.vista.persona(id);
-          return persona ? el('span', { class: 'etiqueta' }, [persona.nombre]) : null;
+          return persona ? el('span', { class: 'etiqueta' }, [ctx.vista.nombreDistinto(id)]) : null;
         })),
       ]));
     }

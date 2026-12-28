@@ -145,7 +145,7 @@ function vistaIdeas(ctx) {
       ...personas.map((persona) => el('button', {
         class: 'opcion', type: 'button', 'aria-pressed': filtroPersona === persona.id ? 'true' : 'false',
         onclick: () => { filtroPersona = filtroPersona === persona.id ? null : persona.id; ctx.refrescar(); },
-      }, [persona.nombre])),
+      }, [ctx.vista.nombreDistinto(persona.id)])),
     ]));
   }
 
@@ -276,7 +276,7 @@ function precioDe(idea) {
 
 function tarjetaDeIdea(idea, ctx) {
   const destinos = (idea.orientaciones || []).map((o) =>
-    o.persona_id ? ctx.vista.nombre(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
+    o.persona_id ? ctx.vista.nombreDistinto(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
   ).filter(Boolean);
 
   const precio = precioDe(idea);
@@ -1092,7 +1092,7 @@ export function abrirDetalleIdea(ideaId, ctx) {
   if (!idea || !estaActivo(idea, 'activa')) return;
 
   const destinos = (idea.orientaciones || []).map((o) =>
-    o.persona_id ? ctx.vista.nombre(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
+    o.persona_id ? ctx.vista.nombreDistinto(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre,
   ).filter(Boolean);
 
   abrirPantalla(idea.titulo, (cuerpo) => {
@@ -1453,7 +1453,7 @@ export function abrirSelectorDeRegalo(
       const puesta = marcadas.has(idea.id);
       const destinos = conDestino
         ? (idea.orientaciones || [])
-          .map((o) => (o.persona_id ? ctx.vista.nombre(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre))
+          .map((o) => (o.persona_id ? ctx.vista.nombreDistinto(o.persona_id) : ctx.vista.etiqueta(o.etiqueta_id)?.nombre))
           .filter(Boolean)
         : [];
       // En lo que ha pedido la propia persona, «de Marta» sobra: lo dice el

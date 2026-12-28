@@ -14,8 +14,9 @@
  *   escribe son los últimos que se eligieron en este teléfono, y al escribir
  *   pasa a ser el resultado. Nunca las dos a la vez, de modo que el hueco es el
  *   mismo antes y después de teclear.
- * - Se busca por nombre y por parentesco, sin acentos ni mayúsculas: «abu»
- *   encuentra a los dos abuelos, «tía» encuentra a Rosa.
+ * - Se busca por nombre, apellidos y parentesco, sin acentos ni mayúsculas:
+ *   «abu» encuentra a los dos abuelos, «tía» encuentra a Rosa.
+ * - Si dos se llaman igual, su pastilla lleva los apellidos.
  *
  * Va dentro del formulario que esté abierto: elegir a alguien no es salir de él.
  *
@@ -26,7 +27,7 @@
 
 import { el, vaciar, campo, entrada } from './ui.js';
 import { recordarElegidos, ultimosElegidos } from './almacen.js';
-import { normalizar } from './modelo.js';
+import { nombreCompleto, normalizar } from './modelo.js';
 
 /** Cuántos se enseñan al abrir. Con cuatro, la lista entra en una línea y no
  *  empuja el formulario hacia abajo. */
@@ -95,7 +96,7 @@ export function campoDeGente(ctx, {
         if (alElegir) alElegir();
         pintar();
       },
-    }, [persona.nombre, marcada && !unica ? el('span', { class: 'opcion-quitar', texto: '×' }) : null]);
+    }, [ctx.vista.nombreDistinto(persona.id), marcada && !unica ? el('span', { class: 'opcion-quitar', texto: '×' }) : null]);
   };
 
   function pintarFila() {
@@ -158,7 +159,7 @@ export function campoDeGente(ctx, {
     }
 
     const hallados = candidatos.filter(
-      (p) => normalizar(p.nombre).includes(aguja) || normalizar(p.parentesco).includes(aguja),
+      (p) => normalizar(nombreCompleto(p)).includes(aguja) || normalizar(p.parentesco).includes(aguja),
     );
     rotulo.textContent = hallados.length ? 'Resultados' : 'Nadie con ese nombre';
     // Elegir buscando cierra: se venía a por una persona concreta.
