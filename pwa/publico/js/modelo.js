@@ -106,6 +106,22 @@ export const nombreCompleto = (persona) =>
   [persona?.nombre, persona?.apellidos].filter(Boolean).join(' ');
 
 /**
+ * El nombre de alguien donde hay que saber cuál es: con los apellidos solo si
+ * otra persona de Gente se llama igual.
+ *
+ * Quien es de casa se queda con el nombre a secas mientras no lo comparta con
+ * otro de casa: es a quien se nombra a diario, y los demás ya se distinguen por
+ * llevar los apellidos.
+ */
+export function nombreQueDistingue(persona, personas) {
+  const deCasa = (p) => p.circulo === 'familia';
+  const suyo = normalizar(persona?.nombre).trim();
+  const repetido = personas.some((p) => p.id !== persona?.id
+    && normalizar(p.nombre).trim() === suyo && (!deCasa(persona) || deCasa(p)));
+  return repetido ? nombreCompleto(persona) : persona?.nombre || '';
+}
+
+/**
  * «de Marta», pero «del abuelo».
  *
  * Aquí hay gente dada de alta con el artículo dentro del nombre —«la abuela»,
@@ -334,6 +350,8 @@ export function crearVista(instantanea) {
 
     persona: (id) => personas.get(id) || null,
     nombre: (id) => personas.get(id)?.nombre || '—',
+    // Para elegir y para etiquetas: con apellidos si hay otro que se llame igual.
+    nombreDistinto: (id) => (personas.has(id) ? nombreQueDistingue(personas.get(id), api.personas()) : '—'),
     personas: () => [...personas.values()].filter((p) => estaActivo(p, 'activa')),
     personasConCuenta: () => api.personas().filter((p) => p.tiene_cuenta),
     personasSinCuenta: () => api.personas().filter((p) => !p.tiene_cuenta),

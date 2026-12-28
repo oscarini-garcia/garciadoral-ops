@@ -52,7 +52,7 @@ Estas resoluciones no dependen de la arquitectura elegida y deberían adoptarse 
 
 **El panel "Por aquí no se mira".** Sobre el contenido propio, un panel siempre presente con esa leyenda, sin recuento ni fecha. Al ser constante, no informa de nada: ni su aparición ni su desaparición pueden interpretarse.
 
-**Selección por reconocimiento.** Los selectores de persona muestran iniciativa, nombre y próxima ocasión relevante. Los de idea muestran título, precio orientativo y quién la propuso.
+**Selección por reconocimiento.** Los selectores de persona muestran iniciativa, nombre y próxima ocasión relevante; el nombre lleva los apellidos cuando otra persona se llama igual, salvo en quien es de casa si es el único de casa con ese nombre. Los de idea muestran título, precio orientativo y quién la propuso.
 
 **Aprendizaje contextual.** Sin recorrido guiado inicial. Las indicaciones aparecen en el momento en que se necesitan: la advertencia de que las etiquetas no ocultan surge al escribir la primera etiqueta, no en una pantalla de bienvenida.
 

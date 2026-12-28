@@ -18,6 +18,15 @@
  */
 export const NOVEDADES = [
   {
+    version: '2.21.2',
+    fecha: '2026-12-28',
+    titulo: 'Con apellidos si se llaman igual',
+    lineas: [
+      'Al elegir a alguien, si hay varias personas con el mismo nombre, salen también los apellidos.',
+      'En ese buscador ya se puede escribir también el apellido.',
+    ],
+  },
+  {
     version: '2.21.1',
     fecha: '2026-12-26',
     titulo: 'La compra avisa solo si hay algo que ajustar',
